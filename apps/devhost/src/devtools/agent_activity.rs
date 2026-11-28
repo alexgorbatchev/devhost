@@ -123,13 +123,15 @@ pub(super) async fn websocket(
     if handle.agents.cancel.is_cancelled() || *handle.live.events.stopping.borrow() {
         return diagnostic(StatusCode::SERVICE_UNAVAILABLE, "Devhost is stopping");
     }
-    let state = match tempfile::Builder::new()
-        .prefix("devhost-agent-activity-")
-        .permissions(std::fs::Permissions::from_mode(0o700))
-        .tempdir()
-    {
+    let state = match handle.live.scratch_dir().and_then(|scratch| {
+        tempfile::Builder::new()
+            .prefix("devhost-agent-activity-")
+            .permissions(std::fs::Permissions::from_mode(0o700))
+            .tempdir_in(&scratch)
+            .map_err(|error| format!("create {}: {error}", scratch.display()))
+    }) {
         Ok(state) => state,
-        Err(error) => return diagnostic(StatusCode::INTERNAL_SERVER_ERROR, &error.to_string()),
+        Err(error) => return diagnostic(StatusCode::INTERNAL_SERVER_ERROR, &error),
     };
     // Reserve before the upgrade: shutdown also waits for pending upgrade callbacks.
     let tracked = handle.agents.tasks.token();

@@ -1,8 +1,9 @@
 use std::{
     env, fs,
-    io::{Read, Seek, SeekFrom},
+    io::{self, Read},
     path::{Path, PathBuf},
-    process::Command,
+    process::{Command, Stdio},
+    sync::mpsc,
     thread,
     time::{Duration, Instant},
 };
@@ -315,18 +316,15 @@ pub(super) fn run_git_with_timeout(
     args: &[&str],
     timeout: Duration,
 ) -> Result<String, String> {
-    // Drain into owned files while polling: Git output can exceed a pipe's
-    // capacity before it exits, including worktree and remote-ref listings.
-    let mut stdout = ctx(tempfile::tempfile(), "create Git stdout")?;
-    let mut stderr = ctx(tempfile::tempfile(), "create Git stderr")?;
     let mut command = Command::new("git");
     command
         .arg("-C")
         .arg(cwd)
         .args(args)
         .env_clear()
-        .stdout(ctx(stdout.try_clone(), "capture Git stdout")?)
-        .stderr(ctx(stderr.try_clone(), "capture Git stderr")?);
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped());
     for (key, value) in env::vars_os() {
         let key_str = key.to_string_lossy();
         if key_str.starts_with("GIT_") || key_str == "LC_ALL" {
@@ -337,6 +335,12 @@ pub(super) fn run_git_with_timeout(
     command.env("LC_ALL", "C").env("GIT_TERMINAL_PROMPT", "0");
 
     let mut child = path_ctx(command.spawn(), "git in", cwd)?;
+    let timed_out = || format!("git in {}: timed out", cwd.display());
+    // Drain both pipes while Git runs: worktree and remote-ref listings can
+    // exceed a pipe's capacity before Git exits. Reading in memory keeps this
+    // independent of the inherited TMPDIR, which a long-lived daemon can outlive.
+    let stdout = drain(child.stdout.take());
+    let stderr = drain(child.stderr.take());
     let deadline = Instant::now() + timeout;
     let status = loop {
         match path_ctx(child.try_wait(), "git in", cwd)? {
@@ -345,18 +349,21 @@ pub(super) fn run_git_with_timeout(
             None => {
                 let _ = child.kill();
                 let _ = child.wait();
-                return Err(format!("git in {}: timed out", cwd.display()));
+                return Err(timed_out());
             }
         }
     };
-    let read = |file: &mut fs::File| -> Result<String, String> {
-        ctx(file.seek(SeekFrom::Start(0)), "rewind Git output")?;
-        let mut text = String::new();
-        ctx(file.read_to_string(&mut text), "read Git output")?;
-        Ok(text)
+    // A descendant that inherited a pipe can hold it open after Git exits;
+    // abandon its reader at the deadline instead of blocking on it.
+    let collect = |output: mpsc::Receiver<io::Result<String>>| -> Result<String, String> {
+        let remaining = deadline.saturating_duration_since(Instant::now());
+        match output.recv_timeout(remaining) {
+            Ok(text) => ctx(text, "read Git output"),
+            Err(_) => Err(timed_out()),
+        }
     };
     if !status.success() {
-        let stderr = read(&mut stderr)?;
+        let stderr = collect(stderr)?;
         return Err(format!(
             "git in {}: {}: {}",
             cwd.display(),
@@ -364,8 +371,21 @@ pub(super) fn run_git_with_timeout(
             stderr.trim()
         ));
     }
-    let stdout = read(&mut stdout)?;
+    let stdout = collect(stdout)?;
     Ok(stdout.strip_suffix('\n').unwrap_or(&stdout).to_owned())
+}
+
+fn drain(pipe: Option<impl Read + Send + 'static>) -> mpsc::Receiver<io::Result<String>> {
+    let (sender, receiver) = mpsc::channel();
+    thread::spawn(move || {
+        let mut text = String::new();
+        let result = match pipe {
+            Some(mut pipe) => pipe.read_to_string(&mut text).map(|_| text),
+            None => Ok(text),
+        };
+        let _ = sender.send(result);
+    });
+    receiver
 }
 
 fn stop_process(pid: i32, grace_period: Duration, output: &ServiceOutput) -> Result<(), String> {
@@ -442,6 +462,44 @@ mod tests {
     use cli_command_kit::Mode;
 
     use super::*;
+
+    #[test]
+    fn run_git_drains_large_output_reports_failures_and_bounds_held_pipes() {
+        let root = tempfile::tempdir().unwrap();
+        let repository = root.path();
+        run_git(repository, &["init", "-q"]).unwrap();
+        // Larger than a pipe's capacity, so Git blocks unless output is drained.
+        let large = "x".repeat(1 << 20);
+        fs::write(repository.join("large"), &large).unwrap();
+        let blob = run_git(repository, &["hash-object", "-w", "large"]).unwrap();
+        assert_eq!(
+            run_git(repository, &["cat-file", "-p", &blob]).unwrap(),
+            large
+        );
+
+        let error = run_git(repository, &["cat-file", "-p", "missing"]).unwrap_err();
+        assert!(error.contains("missing"), "{error}");
+
+        let error = run_git_with_timeout(repository, &["status"], Duration::ZERO).unwrap_err();
+        assert_eq!(error, format!("git in {}: timed out", repository.display()));
+
+        // A descendant that keeps stdout open must not hold the caller past the deadline.
+        let pid_file = repository.join("held.pid");
+        let alias = format!("alias.hold=!sleep 30 & echo $! > '{}'", pid_file.display());
+        let started = Instant::now();
+        let error =
+            run_git_with_timeout(repository, &["-c", &alias, "hold"], Duration::from_secs(1))
+                .unwrap_err();
+        let pid: i32 = fs::read_to_string(&pid_file)
+            .unwrap()
+            .trim()
+            .parse()
+            .unwrap();
+        // SAFETY: the PID belongs to the sleep this test just started.
+        unsafe { libc::kill(pid, libc::SIGKILL) };
+        assert_eq!(error, format!("git in {}: timed out", repository.display()));
+        assert!(started.elapsed() < Duration::from_secs(10));
+    }
 
     #[derive(Clone, Default)]
     struct SharedBuf(Arc<Mutex<Vec<u8>>>);

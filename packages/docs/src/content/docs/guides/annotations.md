@@ -101,7 +101,7 @@ Conversations belong to the running stack, not the page. Reloading or closing th
 
 After a reload, chat restores whether it was open, expanded or compact, its side, your unsent text, the harness and model, the selected conversation, and the scroll position. That state is stored in the browser for each project and origin; pages that differ only in path, query, or fragment share it. A closed or missing conversation is never restarted on its own, and prompts or approvals are never sent again. Selections, drawings, screenshot shares, pasted images, and queued follow-ups do not survive a reload.
 
-Stopping devhost ends every conversation's process. devhost keeps the history it streams back to pages in private temporary files on disk, which grow with the conversation and are freed when the stack stops. If writing them fails, devhost stops that conversation and reports an error. After a restart, resume a conversation through the CLI's own saved history.
+Stopping devhost ends every conversation's process. devhost keeps the history it streams back to pages in private files under the state directory, which grow with the conversation and are freed when the stack stops. If writing them fails, devhost stops that conversation and reports an error. After a restart, resume a conversation through the CLI's own saved history.
 
 ## Activity in the terminal
 

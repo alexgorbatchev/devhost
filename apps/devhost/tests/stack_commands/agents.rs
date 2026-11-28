@@ -2,9 +2,11 @@ use super::*;
 
 type ActivitySocket = async_tungstenite::WebSocketStream<async_tungstenite::tokio::ConnectStream>;
 
-fn activity_directories() -> std::collections::BTreeSet<PathBuf> {
-    fs::read_dir(std::env::temp_dir())
-        .unwrap()
+fn activity_directories(runtime: &Runtime) -> std::collections::BTreeSet<PathBuf> {
+    let Ok(entries) = fs::read_dir(runtime.state().join("tmp")) else {
+        return Default::default();
+    };
+    entries
         .map(|entry| entry.unwrap().path())
         .filter(|path| {
             path.file_name()
@@ -164,6 +166,9 @@ fn native_agent_discovery_and_activity_keep_sessions_private_and_checkout_scoped
     command
         .current_dir(&project)
         .args(["start", "--local"])
+        // The shared daemon outlives the session that started it, so the stack
+        // must keep working after that session's TMPDIR is gone.
+        .env("TMPDIR", runtime.root.path().join("deleted session tmp"))
         .env("HOME", &home)
         .env("XDG_DATA_HOME", home.join(".local/share"))
         .env("OPENCODE_DB_PATH", &broken_database)
@@ -312,7 +317,7 @@ fn native_agent_discovery_and_activity_keep_sessions_private_and_checkout_scoped
         .enable_all()
         .build()
         .unwrap();
-    let prior_activity_directories = activity_directories();
+    let prior_activity_directories = activity_directories(&runtime);
     io.block_on(async {
         use futures_util::StreamExt;
         let refused = async_tungstenite::tokio::connect_async(format!(
@@ -379,7 +384,7 @@ fn native_agent_discovery_and_activity_keep_sessions_private_and_checkout_scoped
             "ws://127.0.0.1:{port}/__devhost__/ws/agents/activity?{query}"
         )).await.unwrap();
         activity_event(&mut selected, "selected worktree run_started", |value| value["eventType"] == "run_started" && value["pid"] == linked_agent.0.id()).await;
-        let owned_activity_directories: Vec<_> = activity_directories().difference(&prior_activity_directories).cloned().collect();
+        let owned_activity_directories: Vec<_> = activity_directories(&runtime).difference(&prior_activity_directories).cloned().collect();
         assert_eq!(owned_activity_directories.len(), 3);
         for directory in &owned_activity_directories {
             assert_eq!(fs::metadata(directory).unwrap().permissions().mode() & 0o777, 0o700);

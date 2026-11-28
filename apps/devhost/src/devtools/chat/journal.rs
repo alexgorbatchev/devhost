@@ -1,5 +1,8 @@
 use serde_json::{Value, json};
-use std::io::{Read, Seek, SeekFrom, Write};
+use std::{
+    io::{Read, Seek, SeekFrom, Write},
+    path::Path,
+};
 
 pub(super) struct Journal {
     file: std::fs::File,
@@ -8,10 +11,11 @@ pub(super) struct Journal {
 }
 
 impl Journal {
-    pub fn new() -> Result<Self, String> {
+    pub fn new_in(directory: &Path) -> Result<Self, String> {
         // tempfile is private and unlinked immediately, including on a crash.
         Ok(Self {
-            file: tempfile::tempfile().map_err(|e| format!("create chat replay: {e}"))?,
+            file: tempfile::tempfile_in(directory)
+                .map_err(|e| format!("create chat replay: {e}"))?,
             sequence: 0,
             error: None,
         })
@@ -65,12 +69,25 @@ mod tests {
 
     #[test]
     fn replay_reports_corruption_and_read_failures_instead_of_partial_history() {
-        let mut journal = Journal::new().unwrap();
+        let directory = tempfile::tempdir().unwrap();
+        let mut journal = Journal::new_in(directory.path()).unwrap();
         journal.append(&json!({"type":"native"})).unwrap();
         journal.file.write_all(b"broken\n").unwrap();
         assert!(journal.events().is_err());
-        let directory = tempfile::tempdir().unwrap();
         journal.file = std::fs::File::open(directory.path()).unwrap();
         assert!(journal.events().is_err());
+    }
+
+    #[test]
+    fn replay_is_created_in_the_given_directory_and_unlinked_at_once() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut journal = Journal::new_in(directory.path()).unwrap();
+        journal.append(&json!({"type":"native"})).unwrap();
+        assert_eq!(std::fs::read_dir(directory.path()).unwrap().count(), 0);
+        assert_eq!(journal.events().unwrap().len(), 1);
+        let error = Journal::new_in(&directory.path().join("missing"))
+            .err()
+            .unwrap();
+        assert!(error.starts_with("create chat replay: "), "{error}");
     }
 }

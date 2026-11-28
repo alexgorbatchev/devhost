@@ -131,6 +131,26 @@ impl LiveState {
         self.view.read().expect("live view").caddy_dir.clone()
     }
 
+    /// Private scratch space under the devhost state directory.
+    ///
+    /// Stacks run inside a long-lived shared daemon whose inherited `TMPDIR`
+    /// can be deleted by whichever session first started it, so stack-owned
+    /// temporary files live here instead of in the system temporary directory.
+    pub fn scratch_dir(&self) -> Result<PathBuf, String> {
+        use std::os::unix::fs::DirBuilderExt as _;
+        let caddy_dir = self.caddy_dir();
+        let Some(state_dir) = caddy_dir.parent().filter(|_| caddy_dir.is_absolute()) else {
+            return Err("devhost state directory is not configured".into());
+        };
+        let scratch = state_dir.join("tmp");
+        std::fs::DirBuilder::new()
+            .recursive(true)
+            .mode(0o700)
+            .create(&scratch)
+            .map_err(|error| format!("create {}: {error}", scratch.display()))?;
+        Ok(scratch)
+    }
+
     pub fn config_files(&self) -> Vec<(PathBuf, &'static str)> {
         let view = self.view.read().expect("live view");
         let mut files = Vec::new();
@@ -601,6 +621,30 @@ mod tests {
             },
         )
         .unwrap()
+    }
+
+    #[test]
+    fn scratch_dir_is_private_under_the_state_directory_and_requires_one() {
+        use std::os::unix::fs::PermissionsExt as _;
+        let live = LiveState::default();
+        assert_eq!(
+            live.scratch_dir().unwrap_err(),
+            "devhost state directory is not configured"
+        );
+        let root = tempfile::tempdir().unwrap();
+        live.configure(&root.path().join("state/caddy"), None);
+        let scratch = live.scratch_dir().unwrap();
+        assert_eq!(scratch, root.path().join("state/tmp"));
+        let mode = fs::metadata(&scratch).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o700);
+        assert_eq!(live.scratch_dir().unwrap(), scratch);
+        fs::remove_dir(&scratch).unwrap();
+        fs::write(&scratch, "").unwrap();
+        let error = live.scratch_dir().unwrap_err();
+        assert!(
+            error.starts_with(&format!("create {}: ", scratch.display())),
+            "{error}"
+        );
     }
 
     #[test]

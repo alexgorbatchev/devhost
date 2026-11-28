@@ -637,7 +637,8 @@ fn native_discovery_and_startup_failures_are_bounded_and_cleaned() {
 
 #[test]
 fn replay_is_disk_backed_ordered_and_native_request_ids_are_exact() {
-    let mut journal = journal::Journal::new().unwrap();
+    let directory = tempfile::tempdir().unwrap();
+    let mut journal = journal::Journal::new_in(directory.path()).unwrap();
     for n in 0..200 {
         assert_eq!(
             journal.append(&json!({"text":"private","n":n})).unwrap(),

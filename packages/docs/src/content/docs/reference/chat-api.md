@@ -89,7 +89,7 @@ The list is ordered by who needs attention: waiting, working, unknown, then idle
 
 `/__devhost__/agents/activity` is a page, and `/__devhost__/ws/agents/activity` its stream, taking the same query. Both answer only on the control server's own address, `http://127.0.0.1:<port>`, which `config.json` names as `controlOrigin`: routed hostnames get `403`. The control API has no token, so its origin is the only boundary, and a transcript must never reach an origin that application scripts share.
 
-Each stream message is one event: `harness`, `pid`, `eventType`, `timestamp`, and optionally `role`, `toolName`, `text`, and `isError`. Event types are those of [agent-parser](https://github.com/alexgorbatchev/agent-parser), and `text` stops at 4 KiB. A stream follows the top-level agents in the directory from the moment it opens, without history, and stops watching when it closes. Its temporary cursor state is private to your operating-system account and is removed after its watcher stops. An agent that resumes an old session after the stream opens replays that session.
+Each stream message is one event: `harness`, `pid`, `eventType`, `timestamp`, and optionally `role`, `toolName`, `text`, and `isError`. Event types are those of [agent-parser](https://github.com/alexgorbatchev/agent-parser), and `text` stops at 4 KiB. A stream follows the top-level agents in the directory from the moment it opens, without history, and stops watching when it closes. Its cursor state lives in `<state>/tmp/`, is private to your operating-system account, and is removed after its watcher stops. An agent that resumes an old session after the stream opens replays that session.
 
 ## Panel position
 
@@ -150,7 +150,7 @@ Closing a session closes its socket with code `1000`; stopping the stack uses `1
 
 ## History storage
 
-devhost keeps each session's full event history in a private temporary file and streams it to every page that attaches. On Unix systems the file is unlinked as soon as it opens, so its space is freed when devhost closes it, even after a crash. A closed session keeps its history until it is resumed or the stack stops.
+devhost keeps each session's full event history in a private file under `<state>/tmp/` and streams it to every page that attaches. On Unix systems the file is unlinked as soon as it opens, so its space is freed when devhost closes it, even after a crash. A closed session keeps its history until it is resumed or the stack stops.
 
 The history grows with the conversation. If devhost cannot write it, it stops that session's process and reports an error rather than dropping events. The history does not survive a stack restart; resume through the CLI's own saved conversations.
 

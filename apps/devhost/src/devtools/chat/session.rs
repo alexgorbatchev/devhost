@@ -69,7 +69,7 @@ impl Store {
                     status: "starting".into(),
                     error: String::new(),
                 },
-                journal: Some(Journal::new()?),
+                journal: Some(Journal::new_in(&handle.live.scratch_dir()?)?),
                 pending: BTreeMap::new(),
                 clients: BTreeMap::new(),
                 active: false,
