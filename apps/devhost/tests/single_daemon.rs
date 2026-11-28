@@ -53,6 +53,9 @@ fn wait_child_with_timeout(child: &mut Child, timeout: Duration) -> ExitStatus {
 #[path = "support/ports.rs"]
 mod fixture_ports;
 
+#[path = "support/launch_shell.rs"]
+mod launch_shell;
+
 /// A port for a server a subprocess binds later, such as Caddy. The shared helper keeps it outside the kernel's
 /// ephemeral range, so an outbound connection cannot take it between this release and that bind.
 fn free_port() -> u16 {
@@ -756,8 +759,10 @@ fn restart_upgrades_legacy_per_stack_process_into_shared_daemon() {
         "trap 'exit 0' TERM; printf ready > ready.$$; while :; do sleep 0.05; done\n",
     )
     .unwrap();
-    let mut legacy_cmd = Command::new("sh");
+    // The upgrade replays this launch, so restart must read its environment.
+    let mut legacy_cmd = Command::new(launch_shell::launch_shell(&env.root_path));
     legacy_cmd
+        .env_remove("BASH_ENV")
         .arg("start")
         .arg("--manifest")
         .arg(&manifest_path)

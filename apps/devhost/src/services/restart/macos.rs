@@ -78,6 +78,12 @@ fn parse_launch(bytes: &[u8]) -> io::Result<Launch> {
         args.push(OsString::from_vec(take_entry(&mut bytes)?.to_vec()));
     }
     let mut environment = Vec::new();
+    if bytes.is_empty() {
+        // macOS 26 ends the vector after argv for processes whose environment
+        // it withholds, such as Apple platform binaries. Report no environment
+        // so callers can say so instead of calling the vector incomplete.
+        return Ok(Launch { args, environment });
+    }
     loop {
         let entry = take_entry(&mut bytes)?;
         if entry.is_empty() {
@@ -113,7 +119,20 @@ mod tests {
         let mut empty = 2i32.to_ne_bytes().to_vec();
         empty.extend_from_slice(b"/bin/sh\0\0sh\0start\0\0executable_file=ignored\0");
         assert!(parse_launch(&empty).unwrap().environment.is_empty());
-        for invalid in [b"".as_slice(), &bytes[..3], &bytes[..8], &bytes[..20]] {
+        let mut withheld = 2i32.to_ne_bytes().to_vec();
+        withheld.extend_from_slice(b"/bin/sleep\0\0\0sleep\x0030\0");
+        let withheld = parse_launch(&withheld).unwrap();
+        assert_eq!(withheld.args, ["sleep", "30"].map(OsString::from));
+        assert!(withheld.environment.is_empty());
+        let mut truncated_environment = 1i32.to_ne_bytes().to_vec();
+        truncated_environment.extend_from_slice(b"/bin/sh\0sh\0NAME=val");
+        for invalid in [
+            b"".as_slice(),
+            &bytes[..3],
+            &bytes[..8],
+            &bytes[..20],
+            &truncated_environment,
+        ] {
             assert_eq!(
                 parse_launch(invalid).unwrap_err().kind(),
                 io::ErrorKind::InvalidData

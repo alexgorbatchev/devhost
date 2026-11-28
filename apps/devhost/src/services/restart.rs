@@ -1025,6 +1025,10 @@ fn stop_stack(stack: &LiveStack, caddy_dir: &Path) -> Result<(), String> {
 }
 
 #[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
+#[path = "../../tests/support/launch_shell.rs"]
+mod launch_shell;
+
+#[cfg(all(test, any(target_os = "linux", target_os = "macos")))]
 mod tests {
     use super::*;
     use cli_command_kit::Mode;
@@ -1065,35 +1069,41 @@ mod tests {
         assert!(validate_serve_launch(&["serve".into(), "--unknown".into()], root).is_err());
     }
 
-    struct Process(Child);
+    /// A fixture process. Its shell's directory is removed after the child stops.
+    struct Process {
+        child: Child,
+        _shell: tempfile::TempDir,
+    }
     impl Drop for Process {
         fn drop(&mut self) {
-            let group = -(self.0.id() as i32);
+            let group = -(self.child.id() as i32);
             // SAFETY: this fixture created and owns the child's session.
             unsafe {
                 libc::kill(group, libc::SIGTERM);
             }
             let deadline = Instant::now() + Duration::from_secs(3);
-            while self.0.try_wait().ok().flatten().is_none() && Instant::now() < deadline {
+            while self.child.try_wait().ok().flatten().is_none() && Instant::now() < deadline {
                 thread::sleep(Duration::from_millis(10));
             }
             // SAFETY: terminate any surviving members of the owned session.
             unsafe {
                 libc::kill(group, libc::SIGKILL);
             }
-            let _ = self.0.wait();
+            let _ = self.child.wait();
         }
     }
 
     fn process(root: &Path, empty_environment: bool) -> Process {
-        // Keep sh's launch vector in /proc rather than exec'ing sleep.
+        // Keep the shell's launch vector readable rather than exec'ing sleep.
         fs::write(
             root.join("start"),
             "trap 'exit 0' TERM; printf ready > ready.$$; while :; do sleep 0.05; done\n",
         )
         .unwrap();
-        let mut command = Command::new("sh");
+        let shell = tempfile::tempdir().unwrap();
+        let mut command = Command::new(super::launch_shell::launch_shell(shell.path()));
         command
+            .env_remove("BASH_ENV")
             .arg("start")
             .current_dir(root)
             .stdin(Stdio::null())
@@ -1112,8 +1122,11 @@ mod tests {
                 }
             });
         }
-        let child = Process(command.spawn().unwrap());
-        let ready = root.join(format!("ready.{}", child.0.id()));
+        let child = Process {
+            child: command.spawn().unwrap(),
+            _shell: shell,
+        };
+        let ready = root.join(format!("ready.{}", child.child.id()));
         let deadline = Instant::now() + Duration::from_secs(3);
         while !ready.exists() {
             assert!(Instant::now() < deadline, "shell did not open its script");
@@ -1288,7 +1301,7 @@ mod tests {
     fn captures_os_launch_and_refuses_unrecoverable_or_changed_processes() {
         let fixture = tempfile::tempdir().unwrap();
         let child = process(fixture.path(), false);
-        let mut live = stack(child.0.id() as i32);
+        let mut live = stack(child.child.id() as i32);
         let (args, directory, environment) = capture_launch(&live, false).unwrap().unwrap();
         assert_eq!(args, ["start", "--remote=false", "--local=true"]);
         assert_eq!(directory, fixture.path());
@@ -1310,7 +1323,7 @@ mod tests {
         );
         let empty = process(fixture.path(), true);
         assert!(
-            capture_launch(&stack(empty.0.id() as i32), false)
+            capture_launch(&stack(empty.child.id() as i32), false)
                 .unwrap_err()
                 .contains("did not provide the launch environment")
         );
@@ -1320,12 +1333,12 @@ mod tests {
         fs::remove_file(removed.join("start")).unwrap();
         fs::remove_dir(&removed).unwrap();
         assert!(
-            capture_launch(&stack(lost.0.id() as i32), false)
+            capture_launch(&stack(lost.child.id() as i32), false)
                 .unwrap_err()
                 .contains("working directory")
         );
         assert!(
-            capture_launch(&stack(lost.0.id() as i32), true)
+            capture_launch(&stack(lost.child.id() as i32), true)
                 .unwrap()
                 .is_none()
         );
@@ -1336,7 +1349,7 @@ mod tests {
         let fixture = tempfile::tempdir().unwrap();
         let root = fixture.path();
         let child = process(root, false);
-        let first = stack(child.0.id() as i32);
+        let first = stack(child.child.id() as i32);
         record(&root.join("caddy"), &first);
         let mut invalid = Command::new("sleep").arg("300").spawn().unwrap();
         let mut last = stack(invalid.id() as i32);
@@ -1411,7 +1424,7 @@ mod tests {
                 .contains("output closed")
         );
         let child = process(root, false);
-        let live = stack(child.0.id() as i32);
+        let live = stack(child.child.id() as i32);
         record(&root.join("caddy"), &live);
         assert!(
             restart_stacks(None, root, &broken)
@@ -1425,7 +1438,7 @@ mod tests {
     fn replacement_revalidates_registration_before_signaling() {
         let fixture = tempfile::tempdir().unwrap();
         let child = process(fixture.path(), false);
-        let stack = stack(child.0.id() as i32);
+        let stack = stack(child.child.id() as i32);
         let launch = StackLaunch {
             stack,
             spec: StoredLaunchSpec {
