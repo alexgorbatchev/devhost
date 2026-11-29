@@ -42,6 +42,7 @@ mod serve_cli;
 
 fn main() -> Result<ExitCode, Box<dyn Error>> {
     let options = HelpOptions {
+        disable_completion: true,
         catalog: BTreeMap::from([(
             "devhost serve".to_owned(),
             TechInfo {

@@ -53,11 +53,12 @@ See [Route apps over HTTPS](../../guides/managed-caddy/) for how these fit toget
 
 ## Other commands
 
-| Command                                          | Does                                                                                                                                                 |
-| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `devhost --version`, `-v`                        | Prints the version.                                                                                                                                  |
-| `devhost skill`                                  | Prints how to install the devhost skill for AI coding agents.                                                                                        |
-| `devhost completion bash\|zsh\|fish\|powershell` | Prints a shell completion script. `--no-descriptions` leaves out command descriptions; `devhost completion <shell> --help` says where to install it. |
+| Command                                          | Does                                                                                                                                                           |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `devhost --version`, `-v`                        | Prints the version.                                                                                                                                            |
+| `devhost skill`                                  | Prints how to install the devhost skill for AI coding agents.                                                                                                  |
+| `devhost skill install <dir>`                    | Uses Git to install the guide and companion files in `<dir>/devhost`. Creates missing parents, rejects an existing destination, and prints the installed path. |
+| `devhost completion bash\|zsh\|fish\|powershell` | Prints a shell completion script. `--no-descriptions` leaves out command descriptions; `devhost completion <shell> --help` says where to install it.           |
 
 Load completions for the current shell session:
 

@@ -4,11 +4,15 @@ description: Use when running devhost, serving static files or Markdown, launchi
 author: alexgorbatchev
 metadata:
   created_on: 2026-06-26 14:23
-  last_modified: 2026-11-25 13:37
+  last_modified: 2026-11-29 09:56
   status: current
 ---
 
 Resolve a service's relative `watch` paths from its `cwd`, including services loaded through `includes`. For `cwd = "apps/playground"`, use `watch = ["../../packages/connector/src/"]` to watch a sibling package. Absolute watch paths stay absolute. A path outside both the root manifest directory and the service `cwd` prints a warning and remains watched when it exists, so a service run from a sibling repository watches its own files there without one.
+
+## Install the skill
+
+Run `devhost skill install <dir>` to fetch the configured skill and its companion files using Git. It creates missing parent directories, rejects an existing `<dir>/devhost`, and prints `installed: <path>` on success. Run `devhost help skill install` for argument help.
 
 ## Manifest file serving
 
