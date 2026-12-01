@@ -66,6 +66,7 @@ Another process can take a service's automatic port while the service is stopped
 ## Health check messages
 
 While a service starts, its log names the TCP address or HTTP URL being checked, the time spent, and the timeout. A failure keeps that target in the error, in the terminal and on the recovery page.
+For HTTP checks, the error reports the last response status or explains that the request failed to get a response or reached the startup deadline.
 
 Before stopping a service that failed its health check, devhost explains that it is sending `SIGTERM (signal 15)`. A message from your tool such as `exited with code 143` that follows is reporting that stop. When the TCP check fails on one loopback address but the other one answers, devhost suggests a `bindHost`; see [Vite bind-host mismatch](../../guides/troubleshooting/#vite-bind-host-mismatch).
 

@@ -380,10 +380,11 @@ DATABASE_URL = "postgres://postgres:postgres@[::1]:{{ services.db.port }}/mydb"
 # `http = "http://[::1]:{{ services.api.port }}/healthz"`.
 # `{{ services.<name>.host }}` is the public hostname; use `url` for direct health checks.
 http = "/healthz"
-# `interval` sets the delay between HTTP health-check attempts.
+# `interval` sets how long to wait after a failed HTTP health-check attempt before retrying.
 # - integer milliseconds `>= 1`; `200` is the default.
 interval = 500
 # `timeout` sets the maximum total wait time for this health check.
+# Each HTTP request can use the remaining time before this deadline.
 # - integer milliseconds `>= 1`; `30000` is the default.
 timeout = 5000
 # `retries` limits retries after the first failed attempt.

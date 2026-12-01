@@ -29,19 +29,30 @@ pub enum HealthWaitError {
     Failed(String),
 }
 
-pub fn probe_timeout_for(health: &ResolvedHealthConfig) -> Duration {
+fn tcp_probe_timeout(health: &ResolvedHealthConfig) -> Duration {
     Duration::from_millis(health.interval_ms).max(MIN_PROBE_TIMEOUT)
 }
 
-pub fn check_service_health(health: &ResolvedHealthConfig) -> bool {
-    probe_service_health(health, &AtomicBool::new(false)).unwrap_or(false)
+pub fn check_service_health(health: &ResolvedHealthConfig, timeout: Duration) -> bool {
+    probe_service_health_with_timeout(health, timeout, &AtomicBool::new(false)).unwrap_or(false)
 }
 
 pub fn probe_service_health(health: &ResolvedHealthConfig, cancel: &AtomicBool) -> Option<bool> {
+    let timeout = match health.kind {
+        HealthKind::Http => Duration::from_millis(health.timeout_ms),
+        _ => tcp_probe_timeout(health),
+    };
+    probe_service_health_with_timeout(health, timeout, cancel)
+}
+
+fn probe_service_health_with_timeout(
+    health: &ResolvedHealthConfig,
+    timeout: Duration,
+    cancel: &AtomicBool,
+) -> Option<bool> {
     if cancel.load(Ordering::Relaxed) {
         return None;
     }
-    let timeout = probe_timeout_for(health);
     match health.kind {
         HealthKind::Process => Some(true),
         HealthKind::Tcp => {
@@ -60,12 +71,13 @@ pub fn probe_service_health(health: &ResolvedHealthConfig, cancel: &AtomicBool) 
             let Some(url) = health.url.as_deref() else {
                 return Some(false);
             };
-            probe_http_cancelable(url, timeout, cancel)
+            probe_http_cancelable(url, Instant::now() + timeout, cancel, || false)
+                .map(|result| result.is_ok())
         }
     }
 }
 
-pub fn wait_for_service_health<F, P>(
+fn wait_for_service_health<F, P>(
     health: &ResolvedHealthConfig,
     service_name: &str,
     cancel: &AtomicBool,
@@ -89,32 +101,89 @@ where
     let deadline = start + timeout;
     let mut consecutive_failures = 0u64;
     let mut attempts = 0usize;
+    let mut last_http_failure = None;
+    let http_url = health
+        .url
+        .as_deref()
+        .filter(|_| health.kind == HealthKind::Http);
 
     while Instant::now() < deadline {
-        match probe_service_health(health, cancel) {
-            None => return Err(HealthWaitError::Canceled),
-            Some(true) => return Ok(()),
-            Some(false) => {}
+        check_exited(service_name, &mut read_exit_code)?;
+        if let Some(url) = http_url {
+            let mut exit_code = None;
+            let result = probe_http_cancelable(url, deadline, cancel, || {
+                exit_code = read_exit_code();
+                if exit_code.is_none() {
+                    on_progress(attempts, start.elapsed());
+                }
+                exit_code.is_some()
+            });
+            match result {
+                None => {
+                    check_exited(service_name, &mut || exit_code)?;
+                    return Err(HealthWaitError::Canceled);
+                }
+                Some(Ok(())) => return Ok(()),
+                Some(Err(failure)) => last_http_failure = Some(failure),
+            }
+        } else {
+            match probe_service_health_with_timeout(
+                health,
+                tcp_probe_timeout(health).min(deadline.saturating_duration_since(Instant::now())),
+                cancel,
+            ) {
+                None => return Err(HealthWaitError::Canceled),
+                Some(true) => return Ok(()),
+                Some(false) => {}
+            }
         }
 
         consecutive_failures += 1;
         attempts += 1;
-        if health.retries > 0 && consecutive_failures > health.retries {
-            return Err(HealthWaitError::Failed(format!(
-                "Service {service_name} failed its health check {consecutive_failures} consecutive times."
-            )));
-        }
         check_exited(service_name, &mut read_exit_code)?;
+        if Instant::now() >= deadline {
+            break;
+        }
+        if health.retries > 0 && consecutive_failures > health.retries {
+            return Err(health_wait_failure(
+                format!(
+                    "Service {service_name} failed its health check {consecutive_failures} consecutive times."
+                ),
+                http_url.zip(last_http_failure),
+            ));
+        }
         on_progress(attempts, start.elapsed());
-        if !sleep_interruptible(interval, cancel) {
+        if !sleep_interruptible(
+            interval.min(deadline.saturating_duration_since(Instant::now())),
+            cancel,
+        ) {
             return Err(HealthWaitError::Canceled);
         }
     }
 
-    Err(HealthWaitError::Failed(format!(
-        "Service {service_name} did not pass its health check within {}ms.",
-        health.timeout_ms
-    )))
+    Err(health_wait_failure(
+        format!(
+            "Service {service_name} did not pass its health check within {}ms.",
+            health.timeout_ms
+        ),
+        http_url.zip(last_http_failure),
+    ))
+}
+
+fn health_wait_failure(message: String, http: Option<(&str, HttpProbeFailure)>) -> HealthWaitError {
+    let Some((url, failure)) = http else {
+        return HealthWaitError::Failed(message);
+    };
+    let detail = match failure {
+        HttpProbeFailure::TimedOut => {
+            "did not receive a response before the startup deadline".to_owned()
+        }
+        HttpProbeFailure::Status(status) => {
+            format!("received HTTP {status}; expected a 2xx response")
+        }
+        HttpProbeFailure::NoResponse => "could not get an HTTP response".to_owned(),
+    };
+    HealthWaitError::Failed(format!("{message} HTTP health check for {url} {detail}."))
 }
 
 pub fn wait_for_startup_health<F>(
@@ -217,15 +286,10 @@ where
                 "{base} TCP health check could not connect to {address}. {mismatch}"
             )))
         }
-        HealthKind::Http => {
-            if let Some(url) = service.health.url.as_deref() {
-                return Err(HealthWaitError::Failed(format!(
-                    "{base} HTTP health check requires a 2xx response from {url}. Check the app's startup logs and services.{}.health.http.",
-                    service.name
-                )));
-            }
-            Err(HealthWaitError::Failed(base))
-        }
+        HealthKind::Http => Err(HealthWaitError::Failed(format!(
+            "{base} Check the app's startup logs and services.{}.health.http.",
+            service.name
+        ))),
         HealthKind::Process => Err(HealthWaitError::Failed(base)),
     }
 }
@@ -335,30 +399,42 @@ fn probe_tcp_cancelable(addr: SocketAddr, timeout: Duration, cancel: &AtomicBool
     })
 }
 
-fn probe_http_cancelable(url: &str, timeout: Duration, cancel: &AtomicBool) -> Option<bool> {
+#[derive(Debug, PartialEq, Eq)]
+enum HttpProbeFailure {
+    NoResponse,
+    Status(u16),
+    TimedOut,
+}
+
+fn probe_http_cancelable(
+    url: &str,
+    deadline: Instant,
+    cancel: &AtomicBool,
+    mut on_pending: impl FnMut() -> bool,
+) -> Option<Result<(), HttpProbeFailure>> {
     let Ok(uri) = url.parse::<http::Uri>() else {
-        return Some(false);
+        return Some(Err(HttpProbeFailure::NoResponse));
     };
     let https = match uri.scheme_str() {
         Some("http") => false,
         Some("https") => true,
-        _ => return Some(false),
+        _ => return Some(Err(HttpProbeFailure::NoResponse)),
     };
     let Ok(request) = http::Request::get(uri).body(Empty::<Bytes>::new()) else {
-        return Some(false);
+        return Some(Err(HttpProbeFailure::NoResponse));
     };
     let Ok(runtime) = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
     else {
-        return Some(false);
+        return Some(Err(HttpProbeFailure::NoResponse));
     };
     runtime.block_on(async {
         let response = async {
-            if https {
+            let response = if https {
                 let Ok(connector) = hyper_rustls::HttpsConnectorBuilder::new().with_native_roots()
                 else {
-                    return false;
+                    return Err(HttpProbeFailure::NoResponse);
                 };
                 let client = Client::builder(TokioExecutor::new())
                     .build(connector.https_only().enable_http1().enable_http2().build());
@@ -367,11 +443,26 @@ fn probe_http_cancelable(url: &str, timeout: Duration, cancel: &AtomicBool) -> O
                 let client = Client::builder(TokioExecutor::new()).build_http::<Empty<Bytes>>();
                 client.request(request).await
             }
-            .is_ok_and(|response| response.status().is_success())
+            .map_err(|_| HttpProbeFailure::NoResponse)?;
+            let status = response.status();
+            if status.is_success() {
+                Ok(())
+            } else {
+                Err(HttpProbeFailure::Status(status.as_u16()))
+            }
+        };
+        let interrupted = async {
+            loop {
+                if cancel.load(Ordering::Relaxed) || on_pending() {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
         };
         tokio::select! {
-            _ = wait_for_cancel(cancel) => None,
-            _ = tokio::time::sleep(timeout) => Some(false),
+            biased;
+            _ = interrupted => None,
+            _ = tokio::time::sleep_until(deadline.into()) => Some(Err(HttpProbeFailure::TimedOut)),
             ready = response => Some(ready),
         }
     })
@@ -435,7 +526,7 @@ fn startup_bind_mismatch(service: &ResolvedService) -> String {
     let Some(alt_host) = read_alternative_bind_host(host) else {
         return String::new();
     };
-    if !can_connect_to_port(alt_host, port, probe_timeout_for(health)) {
+    if !can_connect_to_port(alt_host, port, tcp_probe_timeout(health)) {
         return String::new();
     }
     format!(
@@ -516,8 +607,9 @@ mod tests {
             let started = Instant::now();
             let result = probe_http_cancelable(
                 &format!("{scheme}://{address}/health"),
-                Duration::from_secs(30),
+                Instant::now() + Duration::from_secs(30),
                 &cancel,
+                || false,
             );
             trigger.join().unwrap();
             let closed = server.join().unwrap();
@@ -532,8 +624,13 @@ mod tests {
             assert!(started.elapsed() < Duration::from_secs(2), "{scheme}");
         }
         assert_eq!(
-            probe_http_cancelable("file:///health", MIN_PROBE_TIMEOUT, &AtomicBool::new(false)),
-            Some(false)
+            probe_http_cancelable(
+                "file:///health",
+                Instant::now() + MIN_PROBE_TIMEOUT,
+                &AtomicBool::new(false),
+                || false
+            ),
+            Some(Err(HttpProbeFailure::NoResponse))
         );
     }
 
@@ -550,7 +647,7 @@ mod tests {
             timeout_ms: 500,
             url: None,
         };
-        assert!(check_service_health(&proc_health));
+        assert!(check_service_health(&proc_health, MIN_PROBE_TIMEOUT));
         assert!(
             wait_for_service_health(&proc_health, "worker", &cancel, || None, |_, _| {}).is_ok()
         );
@@ -576,7 +673,7 @@ mod tests {
             timeout_ms: 500,
             url: None,
         };
-        assert!(check_service_health(&tcp_health));
+        assert!(check_service_health(&tcp_health, MIN_PROBE_TIMEOUT));
         drop(tcp_listener);
 
         let retry_health = ResolvedHealthConfig {
@@ -597,28 +694,33 @@ mod tests {
             )
         );
 
-        // Serve a 200 OK HTTP endpoint and verify HTTP health check passes.
+        // The response must outlast the old 200 ms per-probe timeout.
         let http_listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let http_port = http_listener.local_addr().unwrap().port();
         let server = thread::spawn(move || {
             if let Ok((mut stream, _)) = http_listener.accept() {
                 let mut buf = [0u8; 512];
+                stream
+                    .set_read_timeout(Some(Duration::from_secs(2)))
+                    .unwrap();
                 let _ = stream.read(&mut buf);
+                thread::sleep(Duration::from_millis(400));
                 let _ = stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok");
             }
         });
         let http_health = ResolvedHealthConfig {
             fixed_tcp_port: false,
             host: None,
-            interval_ms: 50,
+            interval_ms: 200,
             kind: HealthKind::Http,
             port: None,
             retries: 0,
-            timeout_ms: 1000,
+            timeout_ms: 2000,
             url: Some(format!("http://127.0.0.1:{http_port}/healthz")),
         };
-        assert!(check_service_health(&http_health));
+        let result = wait_for_service_health(&http_health, "api", &cancel, || None, |_, _| {});
         server.join().unwrap();
+        assert_eq!(result, Ok(()));
 
         assert_eq!(read_alternative_bind_host("127.0.0.1"), Some("::1"));
         assert_eq!(read_alternative_bind_host("::"), Some("127.0.0.1"));
@@ -670,7 +772,7 @@ mod tests {
         let HealthWaitError::Failed(msg) = err else {
             panic!("expected failed http health");
         };
-        assert!(msg.contains("HTTP health check requires a 2xx response"));
+        assert!(msg.contains("could not get an HTTP response"));
 
         // Cancellation returns Canceled immediately.
         let canceled = AtomicBool::new(true);

@@ -4,7 +4,7 @@ description: Use when running devhost, serving static files or Markdown, launchi
 author: alexgorbatchev
 metadata:
   created_on: 2026-06-26 14:23
-  last_modified: 2026-11-29 09:56
+  last_modified: 2026-12-01 15:11
   status: current
 ---
 
@@ -212,7 +212,7 @@ When modifying or generating configurations inside `devhost.toml`, you **must** 
   - Omit `health` to use TCP readiness on the assigned port, or set timing alone (for example, `health = { timeout = 60000 }`) to customize it. Timing-only tables also work with fixed ports; services without a port select a probe.
   - Select at most one explicit probe: a fixed numeric `tcp` target, an `http` URL/path, or `process = true` for managed, non-routed foreground services.
   - Set `health.http = "/health"` as shorthand for the current service’s direct HTTP endpoint; it requires a service port. The equivalent template is `"{{ services.<name>.url }}/health"`. Absolute http/https targets resolve to `127.0.0.1`, `localhost`, or `::1` before launch.
-  - Keep `timeout` as the total startup readiness budget in milliseconds (default `30000`), `interval` as the delay between attempts (default `200` milliseconds), and `retries = 0` for timeout-bounded attempts. A positive retry value permits that many retries after the first failure. Port retries, reloads, and stack restarts rebuild health URL references while retaining timing and probe kinds.
+  - Keep `timeout` as the total startup readiness budget in milliseconds (default `30000`), `interval` as the delay between attempts (default `200` milliseconds), and `retries = 0` for timeout-bounded attempts. An HTTP request can use the remaining startup budget. A positive retry value permits that many retries after the first failure. Port retries, reloads, and stack restarts rebuild health URL references while retaining timing and probe kinds.
   - Inter-service discovery must use late-binding template placeholders (e.g., `{{ services.db.bindHost }}:{{ services.db.port }}`) or query the auto-injected environment variable `DEVHOST_PORT_<SERVICE_NAME_UPPERCASE>`.
 - **Daemon Lifecycle Services (`[services.<name>.lifecycle]` table)**:
   - Must use `mode = "daemon"`, keep `managed = true`, and define both `lifecycle.start` and `lifecycle.stop` (optionally `lifecycle.status`).

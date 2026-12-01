@@ -576,9 +576,7 @@ impl LiveState {
 }
 
 fn bounded_health(service: &ResolvedService) -> bool {
-    let mut health = service.health.clone();
-    health.interval_ms = 1000;
-    super::super::health::check_service_health(&health)
+    super::super::health::check_service_health(&service.health, Duration::from_secs(1))
 }
 
 pub(crate) fn now() -> String {

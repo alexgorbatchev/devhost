@@ -78,8 +78,8 @@ $ devhost start --detach
 devhost | Startup log tail:
 api     | listening on :4000
 hello   | Waiting for service api to pass its HTTP health check on http://127.0.0.1:4000/healthz (elapsed: 2s; timeout: 3s)...
-hello   | Service api did not pass its health check within 3000ms. HTTP health check requires a 2xx response from http://127.0.0.1:4000/healthz. Check the app's startup logs and services.api.health.http. Stopping service api because its startup health check failed; sending SIGTERM (signal 15).
-devhost | [ERROR] Service api did not pass its health check within 3000ms. HTTP health check requires a 2xx response from http://127.0.0.1:4000/healthz. Check the app's startup logs and services.api.health.http.
+hello   | Service api did not pass its health check within 3000ms. HTTP health check for http://127.0.0.1:4000/healthz did not receive a response before the startup deadline. Check the app's startup logs and services.api.health.http. Stopping service api because its startup health check failed; sending SIGTERM (signal 15).
+devhost | [ERROR] Service api did not pass its health check within 3000ms. HTTP health check for http://127.0.0.1:4000/healthz did not receive a response before the startup deadline. Check the app's startup logs and services.api.health.http.
 devhost | [ERROR] service api did not become ready
 devhost | [INFO] Read the full log in ~/.local/state/devhost/logs/stack-<sha256>.log.
 ```
