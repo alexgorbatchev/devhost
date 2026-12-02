@@ -661,6 +661,136 @@ fn machine_config_watch_rejects_invalid_routing_and_applies_caddy_port_without_r
     );
 }
 
+/// One response through the fixture Caddy: its status, every `CDN-Cache-Control` value, every `Cache-Control`
+/// value, and its `Location`. `None` while a reload closes the connection.
+fn cache_headers(
+    runtime: &Runtime,
+    host: &str,
+    path: &str,
+) -> Option<(u16, Vec<String>, Vec<String>, String)> {
+    let agent: ureq::Agent = ureq::Agent::config_builder()
+        .proxy(None)
+        .http_status_as_error(false)
+        .max_redirects(0)
+        .timeout_global(Some(Duration::from_secs(5)))
+        .build()
+        .into();
+    let port = runtime.settings.http_port;
+    // The control server answers devtools requests only for an address this stack routes, port included.
+    let response = agent
+        .get(format!("http://127.0.0.1:{port}{path}"))
+        .header("Host", format!("{host}:{port}"))
+        .call()
+        .ok()?;
+    let values = |name: &str| -> Vec<String> {
+        response
+            .headers()
+            .get_all(name)
+            .iter()
+            .map(|value| value.to_str().unwrap().to_owned())
+            .collect()
+    };
+    Some((
+        response.status().as_u16(),
+        values("cdn-cache-control"),
+        values("cache-control"),
+        values("location").concat(),
+    ))
+}
+
+#[test]
+fn machine_config_cdn_cache_reaches_running_routes_assets_and_serve_sessions_without_restart() {
+    let runtime = Runtime::start();
+    let _session = runtime.start_serve();
+    wait_until(|| runtime.serve_response().is_some());
+    let project = runtime.root.path().join("cdn-watch");
+    fs::create_dir_all(project.join("public")).unwrap();
+    fs::write(project.join("public/note.txt"), "cdn watch").unwrap();
+    fs::write(
+        project.join("devhost.toml"),
+        "name='cdn-watch'\n[worktrees]\nenabled=false\n[services.files]\nserve='public'\nhost='cdn-watch'\n",
+    )
+    .unwrap();
+    let mut process = launch(&runtime, &project, &[]);
+    let host = "cdn-watch.localhost";
+    let session = "restart-serve.localhost";
+    wait_until(|| response(&runtime, host).as_deref() == Some("cdn watch"));
+    let caddy_pid_path = runtime.state().join("caddy/caddy.pid");
+    let caddy_pid = fs::read_to_string(&caddy_pid_path).unwrap();
+    let no_store = vec!["no-store".to_owned()];
+
+    // The devtools script redirects to its content-versioned URL, which browsers keep for a year.
+    let (status, cdn, _, asset) = cache_headers(&runtime, host, "/__devhost__/inject.js").unwrap();
+    assert_eq!((status, &cdn), (307, &no_store));
+    let immutable = vec!["public, max-age=31536000, immutable".to_owned()];
+    // While a stack runs, the stack directory proxies to a control server instead of serving its idle page.
+    let caddy_dir = runtime.state().join("caddy");
+    assert!(
+        fs::read_to_string(caddy_dir.join("stack-directory.caddy"))
+            .unwrap()
+            .contains("reverse_proxy")
+    );
+    // (host, path): a devtools asset, a manifest file service, a `devhost serve` session, and the stack directory.
+    let targets = [
+        (host, asset.as_str()),
+        (host, "/note.txt"),
+        (session, "/"),
+        ("devhost.localhost", "/"),
+    ];
+    let mut browser = Vec::new();
+    for (host, path) in targets {
+        let (status, cdn, cache_control, _) = cache_headers(&runtime, host, path).unwrap();
+        assert_eq!((status, &cdn), (200, &no_store), "{host}{path}");
+        browser.push(cache_control);
+    }
+    assert_eq!(browser[0], immutable);
+
+    // Saving the machine config reaches the stack that watches it and the session that shares its Caddy. During
+    // a reload the configuration being replaced can still answer a new connection, and devhost records the
+    // applied settings only after the reload returned: each change waits for that record before it asserts.
+    let applied_cdn_cache = || {
+        caddy::files::read_applied_settings(&caddy_dir)
+            .ok()
+            .flatten()
+            .map(|applied| applied.cdn_cache)
+    };
+    let config_path = runtime.config.join("config.toml");
+    let original = fs::read_to_string(&config_path).unwrap();
+    fs::write(&config_path, format!("{original}cdnCache = true\n")).unwrap();
+    wait_until(|| applied_cdn_cache() == Some(true));
+    wait_log(&project, "Applied the shared Caddy settings from ");
+    for ((host, path), cache_control) in targets.into_iter().zip(&browser) {
+        assert_eq!(
+            cache_headers(&runtime, host, path).unwrap(),
+            (200, Vec::new(), cache_control.clone(), String::new()),
+            "cdnCache = true: {host}{path}"
+        );
+    }
+    assert_eq!(fs::read_to_string(&caddy_pid_path).unwrap(), caddy_pid);
+
+    // Removing the key restores the default through the same watcher.
+    fs::write(&config_path, original).unwrap();
+    wait_until(|| applied_cdn_cache() == Some(false));
+    for ((host, path), cache_control) in targets.into_iter().zip(&browser) {
+        assert_eq!(
+            cache_headers(&runtime, host, path).unwrap(),
+            (200, no_store.clone(), cache_control.clone(), String::new()),
+            "default restored: {host}{path}"
+        );
+    }
+    assert_eq!(fs::read_to_string(&caddy_pid_path).unwrap(), caddy_pid);
+    assert!(process.0.try_wait().unwrap().is_none());
+
+    let output = runtime
+        .command()
+        .current_dir(&project)
+        .arg("stop")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    wait_until(|| process.0.try_wait().unwrap().is_some());
+}
+
 #[test]
 fn rejected_reload_preserves_routes_and_new_include_glob_recovers_match() {
     let runtime = Runtime::start();

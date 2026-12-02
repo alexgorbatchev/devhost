@@ -118,6 +118,7 @@ impl IsolatedEnv {
             https_port: free_port(),
             stack_directory_host: "stacks.localhost".to_owned(),
             stack_directory_allow_remote: false,
+            cdn_cache: false,
         };
         fs::write(
             config_dir.join("config.toml"),

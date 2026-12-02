@@ -48,10 +48,12 @@ stackDirectoryHost = "stacks.localhost"
 stackDirectoryAllowRemote = false
 bindHost = "0.0.0.0"
 adminAddress = "127.0.0.1:22000"
+cdnCache = false     # keep CDNs from storing responses
 ```
 
 | Key                         | Default               | Meaning                                                                             |
 | --------------------------- | --------------------- | ----------------------------------------------------------------------------------- |
+| `cdnCache`                  | `false`               | Let a CDN in front of devhost store responses. See [CDN caching](#cdn-caching).     |
 | `stackDirectoryAllowRemote` | `false`               | Allow other devices to read the stack directory, including raw configuration files. |
 | `stackDirectoryHost`        | `"devhost.localhost"` | Hostname of the read-only running-stack directory.                                  |
 | `httpsPort`                 | `443`                 | Port of the HTTPS listener.                                                         |
@@ -71,6 +73,21 @@ Turn on `http = true` when a tunnel or another proxy connects to devhost over pl
 Set `stackDirectoryHost` to a hostname that resolves to this machine, such as `stacks.localhost` or a hostname in your own development domain. Supply the hostname without a scheme, port, or path. The directory uses HTTPS and the shared `httpsPort`. With `http = true`, it also serves HTTP on `httpPort`, including requests from a TLS-terminating tunnel or reverse proxy.
 
 Saving the file moves the directory to the new hostname without restarting stacks. That hostname is reserved for the directory; a setting that conflicts with a running project's hostname is rejected, retaining the previous settings. Clearing the key restores `devhost.localhost`; an empty string is invalid. Access defaults to clients on the devhost machine. Set `stackDirectoryAllowRemote = true` to read the directory from other devices. They can read stack URLs and raw configuration files; the page has no authentication. Read-only methods, same-origin checks, and the separation from stack controls remain enforced. The per-stack snapshot endpoint stays local-only. Setting the option back to `false` withdraws remote access on reload.
+
+### CDN caching
+
+Every response the proxy serves carries `CDN-Cache-Control: no-store`: your applications' responses, devtools assets, `devhost serve` sessions, the 404 page, the stack directory, and error responses. The header tells a CDN in front of devhost, such as the one at a [remote preview](../../stacks/remote-previews/) gateway, to store none of them. Browsers ignore it, so they keep caching exactly as each response's `Cache-Control` says.
+
+devhost sends it by default for two reasons:
+
+- A gateway that checks login behind its CDN answers a stored file before that check runs. A file one signed-in visitor loaded would then reach a request with no session.
+- A CDN can rewrite how long browsers keep the responses it stores, so a restarted preview would keep serving development files from its previous run.
+
+While `cdnCache` is `false`, devhost's value replaces a `CDN-Cache-Control` your application sends. CDNs that implement targeted cache control ([RFC 9213](https://www.rfc-editor.org/rfc/rfc9213)) follow the header, with two exceptions. A caching rule configured at the CDN itself can still take precedence. A header your application addresses to one CDN, such as `Cloudflare-CDN-Cache-Control`, passes through unchanged, and that CDN follows it instead.
+
+Set `cdnCache = true` when your gateway authenticates requests before its cache and you want edge caching. The proxy then adds no `CDN-Cache-Control`, and a value your application sends reaches the CDN unchanged.
+
+After upgrading from a devhost version without this setting, [restart the running stacks](../stack-lifecycle/#restart-after-upgrading-devhost). Until the supervisor runs the new version, the routes it renders are served without the header.
 
 ### Listen on loopback only
 

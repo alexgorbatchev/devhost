@@ -252,6 +252,7 @@ impl LiveCaddyGuard {
             https_port: free_port(),
             stack_directory_host: String::new(),
             stack_directory_allow_remote: false,
+            cdn_cache: false,
         };
         Self {
             caddy_dir,

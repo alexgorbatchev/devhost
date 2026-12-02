@@ -185,6 +185,14 @@ fn error(status: StatusCode, message: &'static str) -> Response<Body> {
         "X-Content-Type-Options",
         header::HeaderValue::from_static("nosniff"),
     );
+    // These answers describe the route at this moment and never reach Caddy,
+    // which marks every other response. A CDN that stored the 404 of a stopped
+    // stack would keep serving it after the stack starts. They are never worth
+    // storing, so the machine's `cdnCache` setting does not apply to them.
+    response.headers_mut().insert(
+        "CDN-Cache-Control",
+        header::HeaderValue::from_static("no-store"),
+    );
     response
 }
 

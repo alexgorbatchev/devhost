@@ -21,6 +21,16 @@ pub(crate) struct AppliedCaddySettings {
     pub(crate) https_port: u16,
     pub(crate) stack_directory_host: String,
     pub(crate) stack_directory_allow_remote: bool,
+    /// Absent in a record written by a devhost that predates the setting. That devhost rendered every site
+    /// without `CDN-Cache-Control`, so the setting reads as its default and the sites are rendered again.
+    pub(crate) cdn_cache: Option<bool>,
+}
+
+impl AppliedCaddySettings {
+    /// Whether the devhost that wrote this record rendered the sites the way this one does.
+    pub(crate) fn rendered_by_current_devhost(&self) -> bool {
+        self.cdn_cache.is_some()
+    }
 }
 
 impl From<AppliedCaddySettings> for CaddySettings {
@@ -33,6 +43,7 @@ impl From<AppliedCaddySettings> for CaddySettings {
             https_port: value.https_port,
             stack_directory_host: value.stack_directory_host,
             stack_directory_allow_remote: value.stack_directory_allow_remote,
+            cdn_cache: value.cdn_cache.unwrap_or_default(),
         }
     }
 }
@@ -47,6 +58,8 @@ pub struct CaddySettings {
     pub https_port: u16,
     pub stack_directory_host: String,
     pub stack_directory_allow_remote: bool,
+    /// Whether CDNs may store responses. While `false`, every site answers with `CDN-Cache-Control: no-store`.
+    pub cdn_cache: bool,
 }
 
 impl CaddySettings {
@@ -69,6 +82,7 @@ impl Default for CaddySettings {
             https_port: 443,
             stack_directory_host: String::new(),
             stack_directory_allow_remote: false,
+            cdn_cache: false,
         }
     }
 }
@@ -89,6 +103,7 @@ const CADDY_KEYS: &[&str] = &[
     "httpsPort",
     "stackDirectoryHost",
     "stackDirectoryAllowRemote",
+    "cdnCache",
 ];
 const REMOTE_KEYS: &[&str] = &[
     "serverURL",
@@ -315,6 +330,13 @@ fn apply_caddy(table: &Table, settings: &mut CaddySettings, issues: &mut Vec<Str
             issues.push("caddy.http must be a boolean.".to_owned());
         }
     }
+    if let Some(value) = table.get("cdnCache") {
+        if let Some(enabled) = value.as_bool() {
+            settings.cdn_cache = enabled;
+        } else {
+            issues.push("caddy.cdnCache must be a boolean.".to_owned());
+        }
+    }
     for (name, target) in [
         ("httpPort", &mut settings.http_port),
         ("httpsPort", &mut settings.https_port),
@@ -457,5 +479,42 @@ mod tests {
         );
         let empty_home = BTreeMap::from([("OTHER".to_owned(), "1".to_owned())]);
         assert!(path_from_env(&empty_home).is_err());
+    }
+
+    #[test]
+    fn cdn_cache_is_off_by_default_accepts_booleans_and_rejects_other_types_by_name() {
+        let path = Path::new("/config/config.toml");
+        let cdn_cache = |contents: &str| parse(path, contents).map(|config| config.caddy.cdn_cache);
+        assert_eq!(cdn_cache(""), Ok(false));
+        assert_eq!(cdn_cache("[caddy]\nhttp = true\n"), Ok(false));
+        assert_eq!(cdn_cache("[caddy]\ncdnCache = false\n"), Ok(false));
+        assert_eq!(cdn_cache("[caddy]\ncdnCache = true\n"), Ok(true));
+        for value in ["'true'", "1", "[true]"] {
+            let error = cdn_cache(&format!("[caddy]\ncdnCache = {value}\n")).unwrap_err();
+            assert!(
+                error.contains("caddy.cdnCache must be a boolean."),
+                "{error}"
+            );
+            // The key is known: only its value is wrong.
+            assert!(!error.contains("Unrecognized key"), "{error}");
+        }
+        // The config editor offers the key and marks a rejected value on it.
+        assert!(
+            editor_schema()["tables"]["caddy"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|key| key == "cdnCache")
+        );
+        assert_eq!(
+            issue_key_path("caddy.cdnCache must be a boolean."),
+            "caddy.cdnCache"
+        );
+        // Other spellings stay unknown, like every key outside camelCase.
+        let error = cdn_cache("[caddy]\ncdn_cache = true\n").unwrap_err();
+        assert!(
+            error.contains("Unrecognized key: \"caddy.cdn_cache\""),
+            "{error}"
+        );
     }
 }

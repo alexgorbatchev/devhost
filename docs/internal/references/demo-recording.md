@@ -194,14 +194,15 @@ When a change adds or alters a user-visible feature, update its row in the same 
 
 ### Routing
 
-| Feature                                                               | Documented in                                                                   | Shown in                                         |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
-| HTTPS hostnames through the managed Caddy                             | `guides/managed-caddy.md`, "Route a service"                                    | `managed-caddy` step-3; promo line-2             |
-| Routing services by path on one hostname                              | `guides/managed-caddy.md`, "Share a hostname between services"                  | `managed-caddy` step-1, step-4, step-5           |
-| Multiple hostnames for one service                                    | `guides/managed-caddy.md`, "Multiple hostnames for one service"                 | No demo                                          |
-| Shared Caddy settings in `config.toml`: plain HTTP and listener ports | `guides/shared-managed-caddy-settings.md`                                       | `shared-managed-caddy-settings` step-1 to step-5 |
-| Saving `config.toml` moves the running shared Caddy                   | `guides/shared-managed-caddy-settings.md`, "Changing settings while stacks run" | No demo                                          |
-| Upgraded runtime policy restarts the shared Caddy once on startup     | `guides/managed-caddy.md`, "Hostnames and DNS"                                  | No demo                                          |
+| Feature                                                                                                                 | Documented in                                                                   | Shown in                                         |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------ |
+| HTTPS hostnames through the managed Caddy                                                                               | `guides/managed-caddy.md`, "Route a service"                                    | `managed-caddy` step-3; promo line-2             |
+| Routing services by path on one hostname                                                                                | `guides/managed-caddy.md`, "Share a hostname between services"                  | `managed-caddy` step-1, step-4, step-5           |
+| Multiple hostnames for one service                                                                                      | `guides/managed-caddy.md`, "Multiple hostnames for one service"                 | No demo                                          |
+| Shared Caddy settings in `config.toml`: plain HTTP and listener ports                                                   | `guides/shared-managed-caddy-settings.md`                                       | `shared-managed-caddy-settings` step-1 to step-5 |
+| Saving `config.toml` moves the running shared Caddy                                                                     | `guides/shared-managed-caddy-settings.md`, "Changing settings while stacks run" | No demo                                          |
+| Upgraded runtime policy restarts the shared Caddy once on startup                                                       | `guides/managed-caddy.md`, "Hostnames and DNS"                                  | No demo                                          |
+| Every response tells CDNs not to store it (`CDN-Cache-Control: no-store`); `[caddy] cdnCache = true` allows CDN caching | `guides/shared-managed-caddy-settings.md`, "CDN caching"                        | No demo                                          |
 
 ### Devtools
 

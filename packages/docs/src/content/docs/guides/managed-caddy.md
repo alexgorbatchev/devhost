@@ -144,6 +144,6 @@ Stopping a stack removes only its routes. Caddy keeps running with its settings,
 
 ## Caddy settings
 
-Caddy's ports, bind address, admin address, and plain-HTTP listener are machine settings in `config.toml`, not in a manifest. See [Proxy ports and listeners](../shared-managed-caddy-settings/).
+Caddy's ports, bind address, admin address, plain-HTTP listener, and whether CDNs may store its responses are machine settings in `config.toml`, not in a manifest. See [Proxy ports and listeners](../shared-managed-caddy-settings/).
 
 Each [state directory](../../reference/cli/#files-and-directories) has its own Caddy, so setting `DEVHOST_STATE_DIR` gives you a separate proxy.

@@ -14,17 +14,39 @@ use crate::{
     statuspage::{self, RouteLink},
 };
 
+/// The directives every site opens with while `[caddy] cdnCache` is off. The first sets the field before any
+/// handler runs, so a response Caddy writes for a handler error carries it: the second never sees those. The
+/// second sets the field again as the response is written, which replaces a value the proxied application sent
+/// instead of adding to it.
+const CDN_NO_STORE_DIRECTIVES: [&str; 2] = [
+    "header CDN-Cache-Control no-store",
+    "header >CDN-Cache-Control no-store",
+];
+
+/// The directives a site block renders at its top level to keep CDNs from storing its responses; none when the
+/// machine config allows CDN caching.
+pub(crate) fn cdn_cache_directives(settings: &CaddySettings) -> &'static [&'static str] {
+    if settings.cdn_cache {
+        &[]
+    } else {
+        &CDN_NO_STORE_DIRECTIVES
+    }
+}
+
 pub fn read_applied_settings(directory: &Path) -> Result<Option<CaddySettings>, String> {
+    Ok(read_applied_record(directory)?.map(CaddySettings::from))
+}
+
+pub(crate) fn read_applied_record(
+    directory: &Path,
+) -> Result<Option<AppliedCaddySettings>, String> {
     let path = directory.join("applied.json");
     match fs::read(&path) {
-        Ok(contents) => {
-            let applied: AppliedCaddySettings = path_ctx(
-                serde_json::from_slice(&contents),
-                "parse applied managed Caddy settings",
-                &path,
-            )?;
-            Ok(Some(applied.into()))
-        }
+        Ok(contents) => Ok(Some(path_ctx(
+            serde_json::from_slice(&contents),
+            "parse applied managed Caddy settings",
+            &path,
+        )?)),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
         Err(error) => Err(format!("read applied managed Caddy settings: {error}")),
     }
@@ -53,6 +75,7 @@ pub fn write_applied_settings(directory: &Path, settings: &CaddySettings) -> Res
         https_port: settings.https_port,
         stack_directory_host: settings.stack_directory_host.clone(),
         stack_directory_allow_remote: settings.stack_directory_allow_remote,
+        cdn_cache: Some(settings.cdn_cache),
     };
     let text = serde_json::to_string_pretty(&applied).expect("serialize applied Caddy settings");
     let target = directory.join("applied.json");
@@ -328,11 +351,15 @@ fn write_stack_directory_site(
     stacks: &[LiveStackSummary],
     not_found_dir: &Path,
 ) -> Result<(), String> {
-    let mut lines = vec![
+    let mut lines: Vec<String> = cdn_cache_directives(settings)
+        .iter()
+        .map(|directive| format!("    {directive}"))
+        .collect();
+    lines.extend([
         "    route {".to_owned(),
         "    header Cache-Control no-store".to_owned(),
         "    header Referrer-Policy no-referrer".to_owned(),
-    ];
+    ]);
     if !settings.stack_directory_allow_remote {
         lines.push("    @remote not remote_ip 127.0.0.0/8 ::1".to_owned());
         lines.push(
@@ -539,9 +566,9 @@ fn render_caddyfile(directory: &Path, settings: &CaddySettings) -> Result<String
         settings.https_port
     };
     if settings.http_enabled {
-        append_fallback(&mut contents, directory, "http", http_port);
+        append_fallback(&mut contents, directory, settings, "http", http_port);
     }
-    append_fallback(&mut contents, directory, "https", https_port);
+    append_fallback(&mut contents, directory, settings, "https", https_port);
     Ok(contents)
 }
 
@@ -549,7 +576,13 @@ fn quote(path: &Path) -> String {
     serde_json::to_string(path.to_string_lossy().as_ref()).expect("serialize Caddyfile path")
 }
 
-fn append_fallback(document: &mut String, directory: &Path, protocol: &str, port: u16) {
+fn append_fallback(
+    document: &mut String,
+    directory: &Path,
+    settings: &CaddySettings,
+    protocol: &str,
+    port: u16,
+) {
     let address = format_site_address(protocol, port, "");
     let root = quote(&directory.join("route-not-found"));
     let tls = if protocol == "https" {
@@ -557,11 +590,33 @@ fn append_fallback(document: &mut String, directory: &Path, protocol: &str, port
     } else {
         ""
     };
+    let cdn: String = cdn_cache_directives(settings)
+        .iter()
+        .map(|directive| format!("    {directive}\n"))
+        .collect();
     writeln!(
         document,
-        "\n{address} {{\n{tls}    root * {root}\n\n    @devhost_route_not_found_asset file {{path}}\n    handle @devhost_route_not_found_asset {{\n        file_server\n    }}\n\n    handle {{\n        error 404\n    }}\n\n    handle_errors 404 {{\n        rewrite /index.html\n        file_server\n    }}\n}}"
+        "\n{address} {{\n{tls}{cdn}    root * {root}\n\n    @devhost_route_not_found_asset file {{path}}\n    handle @devhost_route_not_found_asset {{\n        file_server\n    }}\n\n    handle {{\n        error 404\n    }}\n\n    handle_errors 404 {{\n        rewrite /index.html\n        file_server\n    }}\n}}"
     )
     .expect("append to Caddyfile");
+}
+
+/// Each site block of a rendered Caddy file, by address, with the directives in it that name `CDN-Cache-Control`.
+#[cfg(test)]
+pub(crate) fn site_cdn_directives(document: &str) -> Vec<(String, Vec<String>)> {
+    let mut sites: Vec<(String, Vec<String>)> = Vec::new();
+    for line in document.lines() {
+        if line.starts_with("http")
+            && let Some(address) = line.strip_suffix(" {")
+        {
+            sites.push((address.to_owned(), Vec::new()));
+        } else if line.contains("CDN-Cache-Control")
+            && let Some((_, directives)) = sites.last_mut()
+        {
+            directives.push(line.trim().to_owned());
+        }
+    }
+    sites
 }
 
 #[cfg(test)]
@@ -570,6 +625,82 @@ mod tests {
     use std::os::unix::fs::PermissionsExt;
 
     use super::*;
+
+    #[test]
+    fn fallback_and_stack_directory_sites_carry_the_cdn_directives_unless_cdn_caching_is_allowed() {
+        let fixture = tempfile::tempdir().unwrap();
+        prepare_directories(fixture.path()).unwrap();
+        for (http_enabled, cdn_cache) in [(false, false), (true, false), (true, true)] {
+            let settings = CaddySettings {
+                http_enabled,
+                cdn_cache,
+                ..CaddySettings::default()
+            };
+            write_config(fixture.path(), &settings).unwrap();
+            let directives: Vec<String> = if cdn_cache {
+                Vec::new()
+            } else {
+                vec![
+                    "header CDN-Cache-Control no-store".to_owned(),
+                    "header >CDN-Cache-Control no-store".to_owned(),
+                ]
+            };
+            // Every site of both files, HTTP ones included, so no site is left to answer without the header.
+            for (file, https, http) in [
+                ("Caddyfile", "https://", "http://"),
+                (
+                    "stack-directory.caddy",
+                    "https://devhost.localhost",
+                    "http://devhost.localhost",
+                ),
+            ] {
+                let mut expected = vec![(https.to_owned(), directives.clone())];
+                if http_enabled {
+                    expected.push((http.to_owned(), directives.clone()));
+                }
+                let mut sites =
+                    site_cdn_directives(&fs::read_to_string(fixture.path().join(file)).unwrap());
+                sites.sort();
+                expected.sort();
+                assert_eq!(
+                    sites, expected,
+                    "{file} http={http_enabled} cdnCache={cdn_cache}"
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn applied_settings_record_cdn_cache_and_an_older_record_reads_as_the_default() {
+        let fixture = tempfile::tempdir().unwrap();
+        let allowed = CaddySettings {
+            cdn_cache: true,
+            ..CaddySettings::default()
+        };
+        write_applied_settings(fixture.path(), &allowed).unwrap();
+        assert_eq!(
+            read_applied_settings(fixture.path()).unwrap(),
+            Some(allowed)
+        );
+        let record = read_applied_record(fixture.path()).unwrap().unwrap();
+        assert!(record.rendered_by_current_devhost());
+
+        // A devhost that predates the setting wrote the same record without the field.
+        let path = fixture.path().join("applied.json");
+        let mut older: serde_json::Value =
+            serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        assert_eq!(
+            older.as_object_mut().unwrap().remove("cdnCache"),
+            Some(true.into())
+        );
+        fs::write(&path, serde_json::to_vec(&older).unwrap()).unwrap();
+        assert_eq!(
+            read_applied_settings(fixture.path()).unwrap(),
+            Some(CaddySettings::default())
+        );
+        let record = read_applied_record(fixture.path()).unwrap().unwrap();
+        assert!(!record.rendered_by_current_devhost());
+    }
 
     #[test]
     fn a_registration_removed_after_listing_is_skipped_and_other_read_failures_are_reported() {

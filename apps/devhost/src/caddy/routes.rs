@@ -809,11 +809,17 @@ pub fn apply_managed_settings(
     quiet: bool,
 ) -> Result<bool, String> {
     let _lock = route_lock(caddy_dir)?;
-    let (running, has_applied) = match files::read_applied_settings(caddy_dir)? {
-        Some(applied) => (applied, true),
+    let applied = files::read_applied_record(caddy_dir)?;
+    // A record from an older devhost names sites that devhost rendered its own way, so equal settings do not
+    // mean the files on disk are the ones this devhost writes: render and reload once, then record.
+    let rendered_here = applied
+        .as_ref()
+        .is_some_and(|record| record.rendered_by_current_devhost());
+    let (running, has_applied) = match applied {
+        Some(applied) => (CaddySettings::from(applied), true),
         None => (settings.clone(), false),
     };
-    if has_applied && running == *settings {
+    if has_applied && rendered_here && running == *settings {
         return Ok(false);
     }
     if let Err(error) = render_managed_settings(caddy_dir, settings) {
@@ -989,6 +995,7 @@ fn render_host_route_snippet(
             root_reg,
             &non_root,
             false,
+            settings,
             caddy_dir,
         )?);
     }
@@ -997,6 +1004,7 @@ fn render_host_route_snippet(
         root_reg,
         &non_root,
         true,
+        settings,
         caddy_dir,
     )?);
     Ok(lines.join("\n"))
@@ -1007,12 +1015,19 @@ fn render_site_block(
     root: Option<&RouteRegistration>,
     non_root: &[&RouteRegistration],
     use_tls: bool,
+    settings: &CaddySettings,
     caddy_dir: &Path,
 ) -> Result<Vec<String>, String> {
     let mut lines = vec![format!("{site_address} {{")];
     if use_tls {
         lines.push("    tls internal".to_owned());
     }
+    // Site-level, so the header covers every handler below and the responses Caddy writes for their errors.
+    lines.extend(
+        files::cdn_cache_directives(settings)
+            .iter()
+            .map(|directive| format!("    {directive}")),
+    );
     lines.push(String::new());
 
     let access_log_name = root
@@ -1515,6 +1530,84 @@ mod tests {
         )
         .unwrap();
         claim_fixed_port(&caddy_dir, "::", 3124, "/tmp/a/devhost.toml").unwrap();
+    }
+
+    #[test]
+    fn host_sites_carry_the_cdn_directives_until_the_settings_allow_cdn_caching() {
+        let fixture = tempfile::tempdir().unwrap();
+        let caddy_dir = fixture.path().join("caddy");
+        files::prepare_directories(&caddy_dir).unwrap();
+        let (log, _log) = crate::cliout::capture::combined(cli_command_kit::Mode::Agent);
+        let route = |service: &str, host: &str, path: &str| ActivateRouteOptions {
+            proxy_local_origin: service == "web",
+            app_bind_host: "127.0.0.1".to_owned(),
+            app_port: 3000,
+            devtools_control_port: (service == "web").then_some(4100),
+            document_injection_port: (service == "web").then_some(4101),
+            host: host.to_owned(),
+            path: path.to_owned(),
+            service_name: service.to_owned(),
+            access_log_name: String::new(),
+        };
+        // A root route with devtools and a path route share one host; another host has a path route only, so its
+        // root answers with Caddy's own 404.
+        replace_routes(
+            &caddy_dir,
+            &[],
+            &[
+                route("web", "app.localhost", "/"),
+                route("api", "app.localhost", "/api/*"),
+                route("only", "paths.localhost", "/api/*"),
+            ],
+            "/tmp/a/devhost.toml",
+            &log,
+            true,
+        )
+        .unwrap();
+        let no_store = vec![
+            "header CDN-Cache-Control no-store".to_owned(),
+            "header >CDN-Cache-Control no-store".to_owned(),
+        ];
+        let sites = |host: &str| {
+            files::site_cdn_directives(
+                &fs::read_to_string(host_route_path(&caddy_dir, host)).unwrap(),
+            )
+        };
+        // Without an applied record the routes render for the default settings.
+        for host in ["app.localhost", "paths.localhost"] {
+            assert_eq!(
+                sites(host),
+                vec![(format!("https://{host}"), no_store.clone())]
+            );
+        }
+        // A settings change renders every registered host again, whichever stack owns it.
+        for (http_enabled, cdn_cache) in
+            [(true, false), (true, true), (false, true), (false, false)]
+        {
+            let settings = CaddySettings {
+                http_enabled,
+                cdn_cache,
+                ..CaddySettings::default()
+            };
+            render_managed_settings(&caddy_dir, &settings).unwrap();
+            let directives = if cdn_cache {
+                Vec::new()
+            } else {
+                no_store.clone()
+            };
+            for host in ["app.localhost", "paths.localhost"] {
+                let mut expected = Vec::new();
+                if http_enabled {
+                    expected.push((format!("http://{host}"), directives.clone()));
+                }
+                expected.push((format!("https://{host}"), directives.clone()));
+                assert_eq!(
+                    sites(host),
+                    expected,
+                    "{host} http={http_enabled} cdnCache={cdn_cache}"
+                );
+            }
+        }
     }
 
     #[test]

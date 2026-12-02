@@ -27,6 +27,7 @@ impl Machine {
             https_port: free_port(),
             stack_directory_host: String::new(),
             stack_directory_allow_remote: false,
+            cdn_cache: false,
         };
         fs::write(root.path().join("config/config.toml"), format!(
             "[caddy]\nadminAddress = {:?}\nbindHost = '127.0.0.1'\nhttp = {}\nhttpPort = {}\nhttpsPort = {}\n[remote]\nserverURL = {:?}\ncredentialFile = {:?}\nfingerprint = {:?}\nremotePort = {}\ndomainSuffix = '.preview.example.test'\n",
@@ -869,6 +870,27 @@ fn proxy_preserves_origin_and_forwarding_headers_upgrades_and_reports_backend_er
         response.contains("The local preview is unavailable."),
         "unreachable backend response: {response:.512}\n{}",
         stack.logs()
+    );
+    // The connector's own answers never reach Caddy, so it tells CDNs itself
+    // not to store them: one would outlive the fault it reports.
+    assert!(
+        response
+            .to_ascii_lowercase()
+            .contains("\r\ncdn-cache-control: no-store\r\n"),
+        "unreachable backend response: {response:.512}"
+    );
+    let response = request(
+        relay.reverse_port,
+        "GET",
+        "absent.preview.example.test",
+        "/app.js",
+    );
+    assert!(
+        response.starts_with("HTTP/1.1 404 ")
+            && response
+                .to_ascii_lowercase()
+                .contains("\r\ncdn-cache-control: no-store\r\n"),
+        "unrouted host response: {response:.512}"
     );
     stack.stop();
     machine.wait_stopped();

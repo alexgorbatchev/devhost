@@ -216,11 +216,18 @@ fn machine_suffix_and_listener_validation_preserves_boundaries_before_mutation()
         false,
         "caddy.adminAddress",
     ));
-    for field in ["http", "stackDirectoryAllowRemote"] {
+    for field in ["http", "stackDirectoryAllowRemote", "cdnCache"] {
         cases.push((
             format!("[caddy]\nadminAddress = '127.0.0.1:0'\n{field} = 'yes'\n"),
             false,
             field,
+        ));
+    }
+    for enabled in [false, true] {
+        cases.push((
+            format!("[caddy]\nadminAddress = '127.0.0.1:0'\ncdnCache = {enabled}\n"),
+            true,
+            "caddy.cdnCache",
         ));
     }
     for (content, valid, field) in cases {

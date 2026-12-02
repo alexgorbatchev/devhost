@@ -271,6 +271,7 @@ impl Runtime {
             https_port: ports[2],
             stack_directory_host: String::new(),
             stack_directory_allow_remote: false,
+            cdn_cache: false,
         };
         drop(listeners);
         let config = root.path().join("config");
