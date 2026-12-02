@@ -770,7 +770,9 @@ fn run_managed_command(
     if background {
         return run_background_command(&mut command, &canonical);
     }
-    let output = command.stdin(Stdio::inherit()).output();
+    let output = crate::sockets::inherit_standard_streams_only(&mut command)
+        .stdin(Stdio::inherit())
+        .output();
     match output {
         Ok(output) => {
             let success = output.status.success();
@@ -800,7 +802,7 @@ fn run_background_command(
     let stdout_dup = ctx(stdout_file.try_clone(), "duplicate stdout log")?;
     let stderr_dup = ctx(stderr_file.try_clone(), "duplicate stderr log")?;
 
-    let status = command
+    let status = crate::sockets::inherit_standard_streams_only(command)
         // The background server outlives the command that starts it. Terminal
         // interrupts must reach that command without stopping shared routing.
         .process_group(0)

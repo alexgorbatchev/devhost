@@ -314,6 +314,7 @@ fn spawn_daemon(state_dir: &Path, executable: &Path) -> Result<DaemonEndpoint, F
             }
         });
     }
+    crate::sockets::inherit_standard_streams_only(&mut command);
     let mut child = match command.spawn() {
         Ok(child) => child,
         Err(error) => {

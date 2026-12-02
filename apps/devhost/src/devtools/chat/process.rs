@@ -98,7 +98,7 @@ impl Process {
         } else {
             command.arg("app-server");
         }
-        let mut child = command
+        let mut child = crate::sockets::inherit_standard_streams_only(&mut command)
             .current_dir(root)
             .process_group(0)
             .stdin(Stdio::piped())

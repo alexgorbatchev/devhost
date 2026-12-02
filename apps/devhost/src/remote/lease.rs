@@ -210,6 +210,7 @@ fn spawn_worker(state_directory: &Path) -> io::Result<WorkerRecord> {
             });
         }
     }
+    crate::sockets::inherit_standard_streams_only(&mut command);
     let mut child = command.spawn()?;
     let identity = Owner::for_pid(child.id() as i32);
     let worker = identity.map(|owner| WorkerRecord {

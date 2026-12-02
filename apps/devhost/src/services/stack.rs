@@ -1523,6 +1523,7 @@ fn start_service_process(
         cmd.env(key, value);
     }
 
+    crate::sockets::inherit_standard_streams_only(&mut cmd);
     let mut child = match cmd.spawn() {
         Ok(child) => child,
         Err(err) => {
@@ -1910,6 +1911,7 @@ fn run_service_command_status(
     ) {
         cmd.env(key, value);
     }
+    crate::sockets::inherit_standard_streams_only(&mut cmd);
     let mut child = caddy::ctx(
         cmd.spawn(),
         &format!("start service {} {command_label} command", service.name),
