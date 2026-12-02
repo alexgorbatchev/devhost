@@ -258,7 +258,7 @@ impl ServiceOutput {
         self.log(Level::Info, subject, message)
     }
 
-    /// Reports a problem that devhost works around, on stderr.
+    /// Reports a problem that devhost works around, on stdout.
     pub fn warn<'a>(&self, subject: impl Into<Subject<'a>>, message: &str) {
         let _ = self.log(Level::Warn, subject, message);
     }
@@ -268,8 +268,8 @@ impl ServiceOutput {
         let _ = self.log(Level::Error, subject, message);
     }
 
-    /// Writes every line of `message` at `level`: information to stdout,
-    /// warnings and errors to stderr.
+    /// Writes every line of `message` at `level`: information and warnings to
+    /// stdout, errors to stderr.
     pub fn log<'a>(
         &self,
         level: Level,
@@ -277,8 +277,8 @@ impl ServiceOutput {
         message: &str,
     ) -> io::Result<()> {
         let stream = match level {
-            Level::Info => Stream::Stdout,
-            Level::Warn | Level::Error => Stream::Stderr,
+            Level::Info | Level::Warn => Stream::Stdout,
+            Level::Error => Stream::Stderr,
         };
         self.log_to(stream, level, subject, message)
     }
@@ -578,11 +578,11 @@ mod tests {
         output.warn(("api", 42), "slow");
         output.error("", "broken");
         output.service_line(Stream::Stderr, ("web", 7), "listening");
-        assert_eq!(stdout.text(), "[api] INFO ready\n[api] INFO line two\n");
         assert_eq!(
-            stderr.text(),
-            "[api:42] WARN slow\n[devhost] ERROR broken\n[web:7] listening\n"
+            stdout.text(),
+            "[api] INFO ready\n[api] INFO line two\n[api:42] WARN slow\n"
         );
+        assert_eq!(stderr.text(), "[devhost] ERROR broken\n[web:7] listening\n");
         assert_eq!(output.colors(), (false, false));
         let colored =
             ServiceOutput::new(Mode::Agent, Box::new(io::sink()), Box::new(io::sink()), &[])
@@ -594,10 +594,10 @@ mod tests {
     fn human_lines_align_tags_and_levels_in_columns() {
         let (output, stdout, stderr) = human(&["devhost", "api"], false);
         output.info("api", "ready");
-        output.warn("devhost", "careful");
         output.service_line(Stream::Stdout, "api", "raw");
         output.info(("frontend", 1234), "wide");
         output.info("api", "after");
+        output.error("devhost", "careful");
         // "devhost" plus brackets and room for a PID sets the first column.
         let pad = |tag: &str| " ".repeat(7 + 2 + PID_WIDTH - tag.len());
         assert_eq!(
@@ -611,7 +611,10 @@ mod tests {
         );
         assert_eq!(
             stderr.text(),
-            format!("[devhost]{} WARN  careful\n", pad("[devhost]"))
+            format!(
+                "[devhost]{} ERROR careful\n",
+                " ".repeat(10 + PID_WIDTH - 9)
+            )
         );
         assert_eq!(
             output.line_prefix(Stream::Stderr, "caddy", None),

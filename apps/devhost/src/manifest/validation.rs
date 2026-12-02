@@ -1336,7 +1336,14 @@ fn format_choices(choices: &[&str]) -> String {
 }
 
 fn write_warning(message: &str) {
-    crate::cliout::ServiceOutput::stdio(Mode::from_env(), &["devhost"]).warn("devhost", message);
+    // Manifest warnings also print during data commands such as `service list`,
+    // whose stdout carries results, so they go to stderr.
+    let _ = crate::cliout::ServiceOutput::stdio(Mode::from_env(), &["devhost"]).log_to(
+        crate::cliout::Stream::Stderr,
+        crate::cliout::Level::Warn,
+        "devhost",
+        message,
+    );
 }
 
 fn nonempty_string(value: &Value) -> bool {

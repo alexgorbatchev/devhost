@@ -647,14 +647,15 @@ fn ensure_daemon_rejects_incompatible_protocol_and_warns_on_binary_mismatch() {
     let err_buf = SharedBuf::default();
     let output = ServiceOutput::new(
         Mode::Agent,
-        Box::new(out_buf),
-        Box::new(err_buf.clone()),
+        Box::new(out_buf.clone()),
+        Box::new(err_buf),
         &["devhost"],
     );
     let endpoint = ensure_daemon(dir.path(), None, Some(&output), Mode::Agent).unwrap();
     server2.join().unwrap();
     assert_eq!(endpoint.pid, pid);
-    let stderr = String::from_utf8_lossy(&err_buf.0.lock().unwrap()).into_owned();
+    // Warnings go to stdout with progress; only errors use stderr.
+    let stderr = String::from_utf8_lossy(&out_buf.0.lock().unwrap()).into_owned();
     assert!(
         stderr.contains("different executable") && stderr.contains("devhost restart"),
         "{stderr}"

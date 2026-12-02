@@ -873,7 +873,7 @@ process = true
     drop(occupier);
     assert_eq!(code, 0);
     let logs = stdout_buf.text();
-    let warnings = stderr_buf.text();
+    let warnings = stdout_buf.text();
     assert!(
         warnings.contains("[app] WARN Retrying with a new auto port after a bind collision."),
         "expected auto-port retry log: {warnings}"

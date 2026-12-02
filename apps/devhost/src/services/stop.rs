@@ -566,7 +566,7 @@ mod tests {
         stop_process(pid, Duration::from_millis(200), &output).unwrap();
         let _ = stubborn.wait();
         assert!(
-            String::from_utf8(err.0.lock().unwrap().clone())
+            String::from_utf8(out.0.lock().unwrap().clone())
                 .unwrap()
                 .contains("Sending SIGKILL...")
         );

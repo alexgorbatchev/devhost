@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Failure,
     caddy::stacks::{LiveStack, read_live_stacks},
-    cliout::ServiceOutput,
+    cliout::{Level, ServiceOutput, Stream},
     paths::manifest_identity,
     services::resolve::ResolvedManifest,
 };
@@ -337,7 +337,12 @@ pub(crate) fn write_detached_log_tail(output: &ServiceOutput, path: &Path, offse
     let mut file = match File::open(path) {
         Ok(file) => file,
         Err(err) => {
-            output.warn("devhost", &format!("Cannot read startup log: {err}"));
+            let _ = output.log_to(
+                Stream::Stderr,
+                Level::Warn,
+                "devhost",
+                &format!("Cannot read startup log: {err}"),
+            );
             return;
         }
     };
@@ -361,7 +366,8 @@ pub(crate) fn write_detached_log_tail(output: &ServiceOutput, path: &Path, offse
     if lines.len() > LOG_TAIL_MAX_LINES {
         lines = lines[lines.len() - LOG_TAIL_MAX_LINES..].to_vec();
     }
-    output.warn("devhost", "Startup log tail:");
+    // The tail belongs to the failure that follows it, so it stays on stderr.
+    let _ = output.log_to(Stream::Stderr, Level::Info, "devhost", "Startup log tail:");
     for line in lines {
         output.write_preformatted_stderr(line);
     }

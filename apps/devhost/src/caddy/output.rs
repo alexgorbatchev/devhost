@@ -32,16 +32,14 @@ pub(crate) fn write_caddy_output(
         if !failed && matches!(entry.level.as_str(), "DEBUG" | "INFO") {
             continue;
         }
-        // Caddy's own lines are diagnostics, so they stay on stderr.
-        ctx(
-            output.log_to(
-                Stream::Stderr,
-                caddy_level(&entry.level),
-                "caddy",
-                &entry.text,
-            ),
-            "write managed Caddy log",
-        )?;
+        // A failed command's diagnostics stay on stderr with its error.
+        let level = caddy_level(&entry.level);
+        let written = if failed {
+            output.log_to(Stream::Stderr, level, "caddy", &entry.text)
+        } else {
+            output.log(level, "caddy", &entry.text)
+        };
+        ctx(written, "write managed Caddy log")?;
     }
     Ok(())
 }

@@ -15,7 +15,7 @@ A running stack prints its own messages and every service's output. Each line st
 
 A file or existing-port `devhost serve` session uses `serve-` followed by its `--domain` value, such as `serve-notes.localhost`. A command session uses its generated `<name>-<session-id>` label, and child output uses `command`. See [command sessions](../../start/serve/#launch-a-command) for naming and port discovery.
 
-After the tag, devhost's own lines carry a level: `ERROR`, `WARN`, or `INFO`. A line your service printed has no level, because devhost cannot tell how serious it is; it keeps the stream the service wrote it to. devhost's `INFO` lines go to stdout, and its `WARN` and `ERROR` lines go to stderr.
+After the tag, devhost's own lines carry a level: `ERROR`, `WARN`, or `INFO`. A line your service printed has no level, because devhost cannot tell how serious it is; it keeps the stream the service wrote it to. devhost's `INFO` and `WARN` lines go to stdout, and its `ERROR` lines go to stderr.
 
 For people (`AGENT` unset or `0`), tags and levels form aligned columns:
 
@@ -57,11 +57,11 @@ $ AGENT=1 devhost star
 [devhost] ERROR unknown command "star" for "devhost"; did you mean "stack" or "start" or "stop"?
 ```
 
-A failed command writes its error and hint to stderr, as does the log tail of a failed `devhost start --detach`. Paths under your home directory are shortened to `~/` in devhost's own messages. Output meant for other programs carries no tags and is identical in both modes: `devhost stack list`, `stack find`, `stack info` for agents, `service list`, `--version`, completion scripts, and `devhost caddy print-root-cert`, which also keep absolute paths.
+A failed command writes its error and hint to stderr, as does the log tail of a failed `devhost start --detach` and Caddy's diagnostics from a failed `devhost caddy` command. Manifest warnings also go to stderr, so they never mix with the results of a command such as `devhost service list`. Paths under your home directory are shortened to `~/` in devhost's own messages. Output meant for other programs carries no tags and is identical in both modes: `devhost stack list`, `stack find`, `stack info` for agents, `service list`, `--version`, completion scripts, and `devhost caddy print-root-cert`, which also keep absolute paths.
 
 ## Caddy's lines
 
-Lines Caddy writes are tagged `[caddy]` and go to stderr, with Caddy's own level: its warnings as `WARN`, its errors as `ERROR`, and lines without a level as `INFO`. devhost's own messages about Caddy are tagged `[devhost]`.
+Lines Caddy writes are tagged `[caddy]` and keep Caddy's own level: its warnings as `WARN`, its errors as `ERROR`, and lines without a level as `INFO`. devhost's own messages about Caddy are tagged `[devhost]`.
 
 - Successful route changes print nothing; `devhost start --debug` shows them.
 - After a command succeeds, devhost shows only Caddy's warnings and errors. After a failure it shows everything else too.
