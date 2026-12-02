@@ -639,7 +639,7 @@ dependencies = [
 
 [[package]]
 name = "devhost"
-version = "0.0.24"
+version = "0.0.25"
 dependencies = [
  "agent-watcher",
  "anstyle-parse",
