@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import type { RunningAgent } from "../../devtools/shared/readRunningAgents";
 import type { ReceivedAgentActivityEvent } from "../hooks/useAgentActivity";
-import { describeUnlistedAgent, listActivityAgents, readHarnessName } from "../listActivityAgents";
+import { listActivityAgents, readHarnessName } from "../listActivityAgents";
 
 function event(harness: string, pid: number, sequence: number): ReceivedAgentActivityEvent {
   return { harness, pid, sequence, eventType: "message", timestamp: sequence };
@@ -24,10 +24,10 @@ test("lists agents by first event, then quiet ones, with names from the running 
       running({ key: "pi:3", harness: "pi", name: "web: docs" }),
     ]),
   );
-  expect(agents.map((agent) => [agent.key, agent.shortLabel, agent.eventCount, agent.state])).toEqual([
-    ["codex:2", "relay latency", 2, "working"],
-    ["claude-code:1", "fix heading", 1, "waiting"],
-    ["pi:3", "docs", 0, "working"],
+  expect(agents.map((agent) => [agent.key, agent.shortLabel, agent.state])).toEqual([
+    ["codex:2", "relay latency", "working"],
+    ["claude-code:1", "fix heading", "waiting"],
+    ["pi:3", "docs", "working"],
   ]);
   expect(agents[0]?.detail).toBe("web: relay latency · Codex · PID 2 · apps/api");
 });
@@ -70,13 +70,7 @@ test("sessions of one harness are told apart by PID, whatever their names", () =
   expect(agents[0]?.shortLabel).not.toBe(agents[1]?.shortLabel);
 });
 
-test("an agent the running list never named is described by its harness", () => {
+test("harness names read as people write them", () => {
   expect(readHarnessName("opencode")).toBe("OpenCode");
   expect(readHarnessName("future-harness")).toBe("future-harness");
-  expect(describeUnlistedAgent("claude-code", 4)).toEqual({
-    label: "Claude Code",
-    shortLabel: "Claude Code",
-    detail: "Claude Code · PID 4",
-    toneClassName: "bg-muted-foreground",
-  });
 });

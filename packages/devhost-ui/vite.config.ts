@@ -15,6 +15,9 @@ export const optimizeDependencyEntries: string[] = [
   "@assistant-ui/react",
   "@assistant-ui/store",
   "@assistant-ui/react-markdown",
+  // The agent activity page imports these directly; discovered mid-run, they reload the test browser.
+  "@alexgorbatchev/shadcn/assistant-ui/native/thread",
+  "@alexgorbatchev/shadcn/assistant-ui/native/tool-fallback-root",
   "@base-ui/react/number-field",
   "remark-frontmatter",
   "remark-gfm",

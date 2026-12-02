@@ -56,7 +56,7 @@ pub(super) async fn page(State(handle): State<RuntimeHandle>, request: Request<B
         "Agent activity",
         "What the agents in this checkout do from now on, including agents devhost did not start.",
     );
-    match crate::statuspage::render(&page, "") {
+    match crate::statuspage::render_agent_activity(&page) {
         Ok(document) => (
             [
                 (header::CACHE_CONTROL, "no-store"),
@@ -89,9 +89,6 @@ struct ActivityEvent {
     call: Option<u64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     exit_code: Option<i64>,
-    /// Why the model stopped, such as `tool_use` when a turn continues with a tool call.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    stop_reason: Option<String>,
     #[serde(skip_serializing_if = "String::is_empty")]
     text: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -177,7 +174,6 @@ impl ActivityEvent {
             tool_input,
             call,
             exit_code: data.exit_code,
-            stop_reason: data.stop_reason.filter(|value| !value.is_empty()),
             text,
             is_error: data.is_error.unwrap_or(false),
         }
@@ -354,7 +350,6 @@ mod tests {
         event.parsed.data.content = Some(String::new());
         event.parsed.data.role = Some(String::new());
         event.parsed.data.tool_name = Some(String::new());
-        event.parsed.data.stop_reason = Some(String::new());
         event.parsed.data.is_error = Some(false);
         let wire = serde_json::to_value(ActivityEvent::project(event, &mut CallNumbers::default()))
             .unwrap();
@@ -400,11 +395,9 @@ mod tests {
         assert_eq!(second.call, Some(2));
         let mut result = tool_event("tool_result", "toolu_private_a");
         result.parsed.data.exit_code = Some(1);
-        result.parsed.data.stop_reason = Some("tool_use".into());
         let result = serde_json::to_value(ActivityEvent::project(result, &mut calls)).unwrap();
         assert_eq!(result["call"], 1);
         assert_eq!(result["exitCode"], 1);
-        assert_eq!(result["stopReason"], "tool_use");
         // A result without a call this stream saw gets a number of its own.
         let orphan =
             ActivityEvent::project(tool_event("tool_result", "toolu_private_c"), &mut calls);

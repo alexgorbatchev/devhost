@@ -34,29 +34,10 @@ test("keeps a bounded history", async () => {
   const connection = sockets.connections[0];
   assert(connection);
   await act(async () => {
-    for (let timestamp = 0; timestamp < 510; timestamp += 1) connection.send({ ...event, timestamp });
+    for (let timestamp = 0; timestamp < 2010; timestamp += 1) connection.send({ ...event, timestamp });
   });
-  expect(hook.result.current.events).toHaveLength(500);
-  expect(hook.result.current.events[0]?.timestamp).toBe(509);
-  expect(hook.result.current.receivedCount).toBe(510);
-  expect(hook.result.current.hasDroppedEvents).toBe(true);
-  let undo: VoidFunction = () => {};
-  await act(async () => {
-    undo = hook.result.current.clear();
-  });
-  expect(hook.result.current.events).toHaveLength(0);
-  expect(hook.result.current.hasDroppedEvents).toBe(false);
-  await act(async () => {
-    connection.send({ ...event, timestamp: 600 });
-  });
-  expect(hook.result.current.hasDroppedEvents).toBe(false);
-  // Undo puts the cleared events back beside what arrived since, newest first.
-  await act(async () => {
-    undo();
-  });
-  expect(hook.result.current.events).toHaveLength(500);
-  expect(hook.result.current.events.slice(0, 2).map((item) => item.timestamp)).toEqual([600, 509]);
-  expect(hook.result.current.hasDroppedEvents).toBe(true);
+  expect(hook.result.current.events).toHaveLength(2000);
+  expect(hook.result.current.events[0]?.timestamp).toBe(2009);
   hook.unmount();
 });
 

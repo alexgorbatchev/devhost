@@ -1,0 +1,16 @@
+/* The live agent activity page: the status page base plus the chat UI it shares with devhost's own chat. */
+@import "./statusPages.css";
+@import "@alexgorbatchev/shadcn/assistant-ui.css";
+@import "@alexgorbatchev/shadcn/assistant-ui/markdown.css";
+
+@source "./hooks";
+@source "./listActivityAgents.ts";
+@source "./projectActivityThread.ts";
+
+/*
+ * The page only watches agents it may not have started, so nothing can be sent from it. The shared Thread always
+ * renders a composer; this page has no use for one.
+ */
+[data-testid="AgentActivityPage"] .aui-composer-root {
+  display: none;
+}

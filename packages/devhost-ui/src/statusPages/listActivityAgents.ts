@@ -16,13 +16,11 @@ export interface IActivityAgentIdentity {
 export interface IActivityAgent extends IActivityAgentIdentity {
   /** `harness:pid`, the key the running agents list uses. */
   key: string;
-  eventCount: number;
   state?: RunningAgent["state"];
 }
 
-interface IAgentEventCount {
+interface IAgentFirstEvent {
   harness: string;
-  count: number;
   first: number;
 }
 
@@ -51,26 +49,17 @@ export function readHarnessName(harness: string): string {
   return HARNESS_NAMES[harness] ?? harness;
 }
 
-/** An agent the running agents list has not named, from its events alone. */
-export function describeUnlistedAgent(harness: string, pid: number): IActivityAgentIdentity {
-  const name = readHarnessName(harness);
-  return { label: name, shortLabel: name, detail: `${name} · PID ${pid}`, toneClassName: "bg-muted-foreground" };
-}
-
 /** Every agent the page knows: those with events, in order of first event, then those still quiet. */
 export function listActivityAgents(
   events: readonly ReceivedAgentActivityEvent[],
   running: ReadonlyMap<string, RunningAgent>,
 ): IActivityAgent[] {
-  const counts = new Map<string, IAgentEventCount>();
+  const counts = new Map<string, IAgentFirstEvent>();
   for (const event of events) {
     const key = `${event.harness}:${event.pid}`;
     const current = counts.get(key);
-    if (current === undefined) counts.set(key, { harness: event.harness, count: 1, first: event.sequence });
-    else {
-      current.count += 1;
-      current.first = Math.min(current.first, event.sequence);
-    }
+    if (current === undefined) counts.set(key, { harness: event.harness, first: event.sequence });
+    else current.first = Math.min(current.first, event.sequence);
   }
   const keys = [...counts.entries()].sort((left, right) => left[1].first - right[1].first).map(([key]) => key);
   for (const agent of running.values()) if (!counts.has(agent.key)) keys.push(agent.key);
@@ -93,7 +82,6 @@ export function listActivityAgents(
       suffix: isAmbiguous ? `#${pid.slice(-SHORT_PID_LENGTH)}` : undefined,
       detail: [label, harness === label ? undefined : harness, `PID ${pid}${where}`].filter(Boolean).join(" · "),
       toneClassName: readAgentTone(key),
-      eventCount: counts.get(key)?.count ?? 0,
       state: known?.state,
     };
   });

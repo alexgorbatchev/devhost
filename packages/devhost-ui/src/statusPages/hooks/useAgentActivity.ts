@@ -13,7 +13,6 @@ const eventSchema = z.object({
   toolInput: z.record(z.string(), z.string()).optional(),
   call: z.number().optional(),
   exitCode: z.number().optional(),
-  stopReason: z.string().optional(),
   text: z.string().optional(),
   isError: z.boolean().optional(),
 });
@@ -26,12 +25,6 @@ export type ReceivedAgentActivityEvent = AgentActivityEvent & { sequence: number
 interface IAgentActivityView {
   events: readonly ReceivedAgentActivityEvent[];
   isConnected: boolean;
-  /** Every event received since the page opened, including those the bounded list has dropped. */
-  receivedCount: number;
-  /** The list holds the newest events only, and older ones have rolled out since it was last cleared. */
-  hasDroppedEvents: boolean;
-  /** Empties the list and returns what puts it back, merged with whatever arrived since. */
-  clear: () => VoidFunction;
 }
 
 /** Inserts by timestamp, newest first. An agent's session start can arrive after later events from another agent. */
@@ -48,8 +41,6 @@ function insertByTime(
 export function useAgentActivity(streamURL: string): IAgentActivityView {
   const [events, setEvents] = useState<readonly ReceivedAgentActivityEvent[]>([]);
   const [isConnected, setIsConnected] = useState(false);
-  const [receivedCount, setReceivedCount] = useState(0);
-  const [receivedAtClear, setReceivedAtClear] = useState(0);
   useEffect(() => {
     let sequence = 0;
     const stream = openReconnectingWebSocket(streamURL, {
@@ -59,27 +50,11 @@ export function useAgentActivity(streamURL: string): IAgentActivityView {
         sequence += 1;
         const event = { ...eventSchema.parse(JSON.parse(message.data)), sequence };
         setEvents((current) => insertByTime(current, event));
-        setReceivedCount(sequence);
       },
       onDisconnect: () => setIsConnected(false),
       onEnd: () => setIsConnected(false),
     });
     return () => stream.close();
   }, [streamURL]);
-  return {
-    events,
-    isConnected,
-    receivedCount,
-    hasDroppedEvents: receivedCount - receivedAtClear > events.length,
-    clear: (): VoidFunction => {
-      const cleared = events;
-      const clearedAt = receivedAtClear;
-      setEvents([]);
-      setReceivedAtClear(receivedCount);
-      return (): void => {
-        setEvents((current) => cleared.reduce(insertByTime, [...current]));
-        setReceivedAtClear(clearedAt);
-      };
-    },
-  };
+  return { events, isConnected };
 }

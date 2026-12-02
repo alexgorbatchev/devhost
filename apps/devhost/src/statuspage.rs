@@ -2,6 +2,9 @@ use serde::{Deserialize, Serialize};
 
 pub const PAGE_CSS: &str = include_str!("../dist/statuspage/statusPages.css");
 const PAGE_SCRIPT: &str = include_str!("../dist/statuspage/statusPages.js");
+/// The live agent activity page carries the chat UI in its own bundle, so the other pages do not inline it.
+const ACTIVITY_CSS: &str = include_str!("../dist/statuspage/agentActivity.css");
+const ACTIVITY_SCRIPT: &str = include_str!("../dist/statuspage/agentActivity.js");
 const THEME_SCRIPT: &str = include_str!("../assets/statuspage/theme.js");
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -163,9 +166,23 @@ pub fn stack_directory(stacks: Vec<Stack>, query: &str) -> Result<String, String
 }
 
 pub fn render(page: &Page, stylesheet_url: &str) -> Result<String, String> {
+    render_document(page, stylesheet_url, PAGE_SCRIPT, PAGE_CSS)
+}
+
+/// The live agent activity page, with its own script and stylesheet inlined.
+pub fn render_agent_activity(page: &Page) -> Result<String, String> {
+    render_document(page, "", ACTIVITY_SCRIPT, ACTIVITY_CSS)
+}
+
+fn render_document(
+    page: &Page,
+    stylesheet_url: &str,
+    page_script: &str,
+    page_css: &str,
+) -> Result<String, String> {
     let page_json = serialize_json_for_script(page)?;
-    let script = PAGE_SCRIPT.replace("</", "<\\/");
-    let mut out = String::with_capacity(PAGE_SCRIPT.len() + 4096);
+    let script = page_script.replace("</", "<\\/");
+    let mut out = String::with_capacity(page_script.len() + page_css.len() + 4096);
 
     out.push_str("<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <title>");
     push_html_escaped(&mut out, &page.title);
@@ -174,7 +191,7 @@ pub fn render(page: &Page, stylesheet_url: &str) -> Result<String, String> {
     out.push_str("\n    </script>\n    ");
     if stylesheet_url.is_empty() {
         out.push_str("\n    <style>\n      ");
-        out.push_str(PAGE_CSS);
+        out.push_str(page_css);
         out.push_str("\n    </style>\n    ");
     } else {
         out.push_str("\n    <link rel=\"stylesheet\" href=\"");
@@ -386,6 +403,20 @@ mod tests {
         let rec_doc = render(&rec, "").unwrap();
         assert!(rec_doc.contains("Service: web · 127.0.0.1:3000"));
         assert!(rec_doc.contains("[web] line 1"));
+    }
+
+    #[test]
+    fn only_the_agent_activity_page_inlines_the_chat_bundle() {
+        let page = Page::basic("agent-activity", 200, "Agent activity", "");
+        let activity = render_agent_activity(&page).unwrap();
+        assert!(activity.contains(&ACTIVITY_SCRIPT.replace("</", "<\\/")));
+        assert!(activity.contains(ACTIVITY_CSS));
+        assert!(!activity.contains(PAGE_SCRIPT));
+
+        let not_found = render(&Page::basic("not-found", 404, "Not found", ""), "").unwrap();
+        assert!(not_found.contains(&PAGE_SCRIPT.replace("</", "<\\/")));
+        assert!(!not_found.contains(ACTIVITY_SCRIPT));
+        assert!(!not_found.contains(ACTIVITY_CSS));
     }
 
     #[test]
