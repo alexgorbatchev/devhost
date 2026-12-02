@@ -65,7 +65,7 @@ export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
           ref={edgeReference}
           aria-expanded={!isCollapsed}
           aria-label={toggleLabel}
-          className="flex min-h-6 max-w-full shrink-0 items-center gap-1 px-1 enabled:hover:bg-secondary"
+          className="flex min-h-6 max-w-full shrink-0 items-center gap-1 px-1 focus-visible:-outline-offset-2 enabled:hover:bg-secondary"
           data-testid="DevtoolsToolbar--collapse"
           title={`${toggleLabel} (${props.stackName})`}
           type="button"
