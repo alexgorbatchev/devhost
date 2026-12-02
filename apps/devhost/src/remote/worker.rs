@@ -16,7 +16,7 @@ use http::{Request, Response, StatusCode};
 use hyper::{body::Incoming, server::conn::http1, service::service_fn};
 use hyper_util::rt::{TokioIo, TokioTimer};
 use tokio::{
-    net::TcpListener,
+    net::{TcpListener, TcpStream},
     sync::{mpsc, oneshot, watch},
     task::JoinSet,
 };
@@ -89,8 +89,8 @@ async fn serve(dir: PathBuf, owner: Owner) -> io::Result<()> {
         tokio::select! {
             _ = &mut signal => break Ok(()),
             result = &mut connector => {connector_finished = true; break result;},
-            accepted = proxy_listener.accept(), if connections.len() < 128 => match accepted {
-                Ok((socket, _)) => {
+            accepted = accept_preview(&proxy_listener), if connections.len() < 128 => match accepted {
+                Ok(socket) => {
                     let dir = dir.clone();
                     let upgrades = upgrade_tx.clone();
                     connections.spawn(async move {
@@ -144,6 +144,18 @@ async fn serve(dir: PathBuf, owner: Owner) -> io::Result<()> {
     connections.shutdown().await;
     admin_connections.shutdown().await;
     result
+}
+
+/// Accepts a relayed connection on the preview proxy listener, with Nagle's
+/// algorithm off so response headers and body chunks leave as they are
+/// written instead of waiting for the connector to acknowledge the previous
+/// write.
+pub(super) async fn accept_preview(listener: &TcpListener) -> io::Result<TcpStream> {
+    let (socket, _) = listener.accept().await?;
+    // A connection its peer already reset can refuse the option (macOS answers
+    // EINVAL). That connection fails when served; the listener keeps going.
+    let _ = socket.set_nodelay(true);
+    Ok(socket)
 }
 
 async fn reconnect(

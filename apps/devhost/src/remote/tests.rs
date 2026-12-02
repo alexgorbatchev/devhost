@@ -200,3 +200,90 @@ fn relative_credentials_resolve_against_machine_configuration() {
         fixture.path().join("private/auth")
     );
 }
+
+#[test]
+fn contended_state_lock_retries_in_short_growing_steps() {
+    let fixture = tempfile::tempdir().unwrap();
+    let dir = fixture.path();
+    state::with_lock(dir, Instant::now() + Duration::from_secs(1), || Ok(())).unwrap();
+    let holder = state::private_file(&dir.join("state.lock")).unwrap();
+    holder.try_lock().unwrap();
+    let mut holder = Some(holder);
+    let mut waits = Vec::new();
+    let ran = state::with_lock_waiting(
+        dir,
+        Instant::now() + Duration::from_secs(60),
+        |wait| {
+            waits.push(wait);
+            // The holder lets go once the waiter has backed off to its ceiling.
+            if waits.len() == 12 {
+                holder.take();
+            }
+        },
+        || Ok(true),
+    )
+    .unwrap();
+    assert!(ran);
+    assert_eq!(waits.len(), 12);
+    // Every preview request takes this lock, so the first collisions must cost
+    // a fraction of a millisecond, not a poll interval each.
+    assert!(waits[0] <= Duration::from_micros(200), "{waits:?}");
+    assert!(
+        waits[..4].iter().sum::<Duration>() < Duration::from_millis(4),
+        "{waits:?}"
+    );
+    // A holder that keeps the lock is still polled at the poll interval.
+    assert!(waits[11] >= state::POLL_INTERVAL / 2, "{waits:?}");
+    assert!(
+        waits.iter().all(|wait| *wait <= state::POLL_INTERVAL),
+        "{waits:?}"
+    );
+}
+
+#[test]
+fn lock_contention_delay_is_bounded_and_spread() {
+    for collisions in [0, 1, 8, 9, 31, 32, u32::MAX] {
+        for jitter in [0, 1, u64::MAX] {
+            let delay = state::contention_delay(collisions, jitter);
+            assert!(
+                delay >= Duration::from_micros(100) && delay <= state::POLL_INTERVAL,
+                "{collisions} collisions, jitter {jitter}: {delay:?}"
+            );
+        }
+    }
+    // Waiters that collided together do not all retry at the same instant.
+    assert_ne!(
+        state::contention_delay(5, 0),
+        state::contention_delay(5, 12_345)
+    );
+}
+
+#[tokio::test]
+async fn relayed_connections_to_the_preview_proxy_send_small_writes_without_delay() {
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let address = listener.local_addr().unwrap();
+    let (connected, accepted) = tokio::join!(
+        transport::connect_preview_proxy(address),
+        worker::accept_preview(&listener),
+    );
+    assert!(connected.unwrap().nodelay().unwrap());
+    assert!(accepted.unwrap().nodelay().unwrap());
+}
+
+#[tokio::test]
+async fn relay_tunnel_connections_send_small_writes_without_delay() {
+    use tower_service::Service;
+
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let uri = format!("http://{}/", listener.local_addr().unwrap())
+        .parse()
+        .unwrap();
+    let mut connector = transport::tunnel_connector().unwrap();
+    let (stream, accepted) = tokio::join!(connector.call(uri), listener.accept());
+    accepted.unwrap();
+    // A TLS relay URL wraps this same TCP connection.
+    let hyper_rustls::MaybeHttpsStream::Http(stream) = stream.unwrap() else {
+        panic!("a plain relay URL returned a TLS stream");
+    };
+    assert!(stream.inner().nodelay().unwrap());
+}

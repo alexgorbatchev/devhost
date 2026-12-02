@@ -74,6 +74,17 @@ pub(super) fn with_lock<T>(
     deadline: Instant,
     action: impl FnOnce() -> io::Result<T>,
 ) -> io::Result<T> {
+    with_lock_waiting(dir, deadline, thread::sleep, action)
+}
+
+/// `with_lock` with the wait between attempts supplied by the caller, so a
+/// test can observe the retry schedule without sleeping.
+pub(super) fn with_lock_waiting<T>(
+    dir: &Path,
+    deadline: Instant,
+    mut wait: impl FnMut(Duration),
+    action: impl FnOnce() -> io::Result<T>,
+) -> io::Result<T> {
     let mut builder = fs::DirBuilder::new();
     builder.recursive(true);
     #[cfg(unix)]
@@ -83,21 +94,55 @@ pub(super) fn with_lock<T>(
     }
     builder.create(dir.join("leases"))?;
     let lock = private_file(&dir.join("state.lock"))?;
+    let mut collisions = 0u32;
     loop {
         match lock.try_lock() {
             Ok(()) => return action(),
-            Err(TryLockError::WouldBlock) => pause(deadline)?,
+            Err(TryLockError::WouldBlock) => {
+                wait(contention_delay(collisions, jitter()).min(remaining(deadline)?));
+                collisions = collisions.saturating_add(1);
+            }
             Err(TryLockError::Error(e)) if e.kind() == io::ErrorKind::Interrupted => {}
             Err(TryLockError::Error(e)) => return Err(e),
         }
     }
 }
 
-pub(super) fn pause(deadline: Instant) -> io::Result<()> {
-    let remaining = deadline
+/// How long to wait after the given number of failed attempts on a held lock.
+///
+/// Every preview request takes the lock for a few microseconds, so concurrent
+/// requests collide constantly and a fixed poll interval would add tens of
+/// milliseconds to each of them. The wait starts at a fraction of a
+/// millisecond and doubles up to `POLL_INTERVAL`, which still bounds the
+/// polling rate against a holder that keeps the lock for seconds. The random
+/// half keeps waiters that collided together from retrying together.
+pub(super) fn contention_delay(collisions: u32, jitter: u64) -> Duration {
+    const FIRST: Duration = Duration::from_micros(200);
+    let ceiling = FIRST
+        .checked_mul(1u32.checked_shl(collisions).unwrap_or(u32::MAX))
+        .map_or(POLL_INTERVAL, |delay| delay.min(POLL_INTERVAL));
+    let half = ceiling / 2;
+    let spread = u64::try_from(half.as_nanos()).unwrap_or(u64::MAX);
+    half + Duration::from_nanos(jitter % (spread + 1))
+}
+
+fn jitter() -> u64 {
+    use std::hash::{BuildHasher, Hasher};
+    // Each `RandomState` carries fresh keys; the standard library offers no
+    // other randomness, and retry timing does not need more than this.
+    std::collections::hash_map::RandomState::new()
+        .build_hasher()
+        .finish()
+}
+
+fn remaining(deadline: Instant) -> io::Result<Duration> {
+    deadline
         .checked_duration_since(Instant::now())
-        .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "remote connector timed out"))?;
-    thread::sleep(POLL_INTERVAL.min(remaining));
+        .ok_or_else(|| io::Error::new(io::ErrorKind::TimedOut, "remote connector timed out"))
+}
+
+pub(super) fn pause(deadline: Instant) -> io::Result<()> {
+    thread::sleep(POLL_INTERVAL.min(remaining(deadline)?));
     Ok(())
 }
 

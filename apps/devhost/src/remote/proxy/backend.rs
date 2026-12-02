@@ -45,6 +45,10 @@ pub(super) fn backend_connector(backend: &Backend, hostname: &str) -> io::Result
     http.enforce_http(false);
     http.set_connect_timeout(Some(Duration::from_secs(10)));
     http.set_keepalive(Some(Duration::from_secs(30)));
+    // A TLS 1.3 client sends its handshake Finished and then the request as
+    // two small writes. With Nagle's algorithm the request waits for the
+    // delayed acknowledgement of the first, about 40 ms on every request.
+    http.set_nodelay(true);
     Ok(BackendConnector {
         http,
         tls: Arc::new(tls),
@@ -85,5 +89,30 @@ impl Service<http::Uri> for BackendConnector {
             })??;
             Ok(hyper_rustls::MaybeHttpsStream::Https(TokioIo::new(stream)))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn backend_connections_send_small_writes_without_delay() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let address = listener.local_addr().unwrap();
+        let backend = Backend {
+            scheme: "http".to_owned(),
+            address: address.to_string(),
+            root_certificate_path: Default::default(),
+        };
+        let mut connector = backend_connector(&backend, "app.preview.example.test").unwrap();
+        let uri = format!("http://{address}/").parse().unwrap();
+        let (stream, accepted) = tokio::join!(connector.call(uri), listener.accept());
+        accepted.unwrap();
+        // The HTTPS path wraps this same TCP connection.
+        let hyper_rustls::MaybeHttpsStream::Http(stream) = stream.unwrap() else {
+            panic!("a plain backend returned a TLS stream");
+        };
+        assert!(stream.inner().nodelay().unwrap());
     }
 }

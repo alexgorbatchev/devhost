@@ -6,6 +6,7 @@ use async_tungstenite::{
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use futures_util::StreamExt;
+use hyper_util::client::legacy::connect::HttpConnector;
 use makiko::{Client, ClientEvent, ClientReceiver, GlobalReply, GlobalReq};
 use serde_json::json;
 use sha2::{Digest, Sha256};
@@ -93,14 +94,9 @@ impl Connector {
         url.set_scheme(http_scheme)
             .map_err(|()| io::Error::other("invalid remote server URL"))?;
         *request.uri_mut() = url.as_str().parse().map_err(io::Error::other)?;
-        let tls = hyper_rustls::HttpsConnectorBuilder::new()
-            .with_native_roots()?
-            .https_or_http()
-            .enable_http1()
-            .build();
         let http =
             hyper_util::client::legacy::Client::builder(hyper_util::rt::TokioExecutor::new())
-                .build::<_, http_body_util::Empty<hyper::body::Bytes>>(tls);
+                .build::<_, http_body_util::Empty<hyper::body::Bytes>>(tunnel_connector()?);
         let mut response = http
             .request(request.map(|_| http_body_util::Empty::new()))
             .await
@@ -299,10 +295,35 @@ fn send_request(
     Ok(receiver)
 }
 
+/// Builds the connector for the relay WebSocket.
+///
+/// Nagle's algorithm is off, as in the Chisel client: every SSH packet is its
+/// own WebSocket frame, and a frame written while an earlier one is
+/// unacknowledged would otherwise wait for the relay's acknowledgement.
+pub(super) fn tunnel_connector() -> io::Result<hyper_rustls::HttpsConnector<HttpConnector>> {
+    let mut tcp = HttpConnector::new();
+    // The HTTPS connector decides the scheme, as in its own default.
+    tcp.enforce_http(false);
+    tcp.set_nodelay(true);
+    Ok(hyper_rustls::HttpsConnectorBuilder::new()
+        .with_native_roots()?
+        .https_or_http()
+        .enable_http1()
+        .wrap_connector(tcp))
+}
+
+/// Connects a relayed channel to the local preview proxy, with Nagle's
+/// algorithm off so a response's small writes leave as they are made.
+pub(super) async fn connect_preview_proxy(destination: SocketAddr) -> io::Result<TcpStream> {
+    let socket = time::timeout(Duration::from_secs(10), TcpStream::connect(destination))
+        .await
+        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "local preview proxy timed out"))??;
+    socket.set_nodelay(true)?;
+    Ok(socket)
+}
+
 async fn forward(accept: makiko::AcceptChannel, destination: SocketAddr) {
-    let Ok(Ok(socket)) =
-        time::timeout(Duration::from_secs(10), TcpStream::connect(destination)).await
-    else {
+    let Ok(socket) = connect_preview_proxy(destination).await else {
         return;
     };
     let Ok((channel, mut receiver)) = accept
