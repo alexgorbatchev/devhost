@@ -287,3 +287,10 @@ async fn relay_tunnel_connections_send_small_writes_without_delay() {
     };
     assert!(stream.inner().nodelay().unwrap());
 }
+
+#[test]
+fn relayed_channels_advertise_a_window_no_smaller_than_the_relay_does() {
+    // Chisel's SSH library advertises 2 MiB per channel. A smaller window on
+    // this side caps streams towards the application below the other direction.
+    assert!(transport::channel_config().recv_window_max >= 2 * 1024 * 1024);
+}

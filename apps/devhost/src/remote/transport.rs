@@ -322,15 +322,22 @@ pub(super) async fn connect_preview_proxy(destination: SocketAddr) -> io::Result
     Ok(socket)
 }
 
+/// The receive window each relayed channel advertises.
+///
+/// A stream towards the application cannot run faster than this window per
+/// tunnel round trip. Makiko's default of 500,000 bytes is a quarter of what
+/// Chisel's side advertises, which made uploads four times slower than
+/// downloads. The window is flow-control credit, not a buffer.
+pub(super) fn channel_config() -> makiko::ChannelConfig {
+    makiko::ChannelConfig::default().with(|config| config.recv_window_max = 2 * 1024 * 1024)
+}
+
 async fn forward(accept: makiko::AcceptChannel, destination: SocketAddr) {
     let Ok(socket) = connect_preview_proxy(destination).await else {
         return;
     };
     let Ok((channel, mut receiver)) = accept
-        .accept(
-            makiko::ChannelConfig::default(),
-            makiko::bytes::Bytes::new(),
-        )
+        .accept(channel_config(), makiko::bytes::Bytes::new())
         .await
     else {
         return;
