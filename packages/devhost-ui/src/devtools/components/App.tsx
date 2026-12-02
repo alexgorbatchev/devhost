@@ -43,7 +43,7 @@ import { DevtoolsTopLayer } from "../shared/components/DevtoolsTopLayer";
 import { useRetainedValue } from "../shared/hooks/useRetainedValue";
 import { ColorSchemeProvider, resolveRoutedServiceForUrl, useResolvedColorScheme } from "../shared";
 import { DEFAULT_RESTART_SERVICES_SHORTCUT } from "../shared/constants";
-import { selectRestartServiceNames } from "../shared/selectRestartServiceNames";
+import { selectRestartTarget } from "../shared/selectRestartTarget";
 
 export function App(): JSX.Element {
   const hostColorScheme = useResolvedColorScheme();
@@ -219,20 +219,20 @@ function AppContent(): JSX.Element {
       event.preventDefault();
       event.stopPropagation();
 
-      const targetServiceNames = selectRestartServiceNames(services, primaryService);
+      const target = selectRestartTarget(services, currentRoutedServiceKey, primaryService);
 
-      if (targetServiceNames.length === 0) {
+      if (target === null) {
         return;
       }
 
-      setErrorMessage(await restartServices(targetServiceNames, pristineFetch));
+      setErrorMessage(await restartServices(target.serviceNames, pristineFetch));
     };
 
     document.addEventListener("keydown", handleKeyDown, true);
     return () => {
       document.removeEventListener("keydown", handleKeyDown, true);
     };
-  }, [restartServicesShortcut, services, primaryService, setErrorMessage]);
+  }, [restartServicesShortcut, services, currentRoutedServiceKey, primaryService, setErrorMessage]);
   const shouldRenderPanel: boolean = statusEnabled && (errorMessage !== null || services.length > 0);
   const shouldRenderExternalDevtoolsPanel: boolean = externalToolbarsEnabled && externalDevtoolsLaunchers.length > 0;
   const isConfigurationRejected: boolean = configuration.some((status) => status.error !== undefined);
@@ -313,6 +313,7 @@ function AppContent(): JSX.Element {
           {shouldRenderPanel ? (
             <ServiceStatusPanel
               errorMessage={errorMessage}
+              pageServiceName={currentRoutedServiceKey}
               services={services}
               stoppedServices={stoppedServices}
               repositories={repositories}

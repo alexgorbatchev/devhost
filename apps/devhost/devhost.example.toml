@@ -227,7 +227,8 @@ position = "bottom-right"
 
 [devtools.shortcuts]
 # `restartServices` is the browser shortcut that restarts every service marked `changed`
-# (or the primary service when none is), in dependency order.
+# in dependency order. When none is, it restarts the service serving the page,
+# or the primary service when no managed service serves it.
 # - string (e.g. "alt+ctrl+r"): modifiers "ctrl", "alt", "shift", "meta" and one key code, such as
 #   "r", "enter", or "escape", joined with "+", for example "ctrl+shift+x".
 # Omitted or invalid values fall back to "alt+ctrl+r".

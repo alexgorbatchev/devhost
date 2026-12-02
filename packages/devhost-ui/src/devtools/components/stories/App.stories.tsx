@@ -106,7 +106,8 @@ export const DevtoolsStayClickableDuringSelection: Story = {
 };
 
 /**
- * The restart shortcut restarts the primary service, and leaves keystrokes typed into a field, editable content, or
+ * With nothing changed, the restart shortcut restarts the service serving this page rather than the primary service,
+ * and the Services panel names it on the restart button. It leaves keystrokes typed into a field, editable content, or
  * the chat composer alone.
  */
 export const RestartShortcut: Story = {

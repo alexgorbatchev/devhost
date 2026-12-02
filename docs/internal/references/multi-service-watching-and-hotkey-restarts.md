@@ -43,6 +43,7 @@ The multi-service file watching and hotkey restart system has a Rust backend in 
    - Registers a document-level event listener bypassing Shadow DOM retargeting using `event.composedPath()[0] || event.target`.
    - Integrates text input lockout, automatically ignoring hotkey triggers when the user focuses on inputs, textareas, selects, or terminal emulator frames (`.xterm`).
    - Uses physical `event.code` mapping for hardware and layout-independent hotkey sequences.
+   - Chooses its target through `selectRestartTarget`, shared with the panel's restart button: every changed service; when none changed, the managed service the page URL routes to (`resolveRoutedServiceForUrl`, by host and path); otherwise `primaryService`. The button names a single target and why, such as `Restart api (this page)`.
 
 ## Configuration reload and recovery
 

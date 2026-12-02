@@ -9,7 +9,7 @@ import { cn } from "../../../../lib/utils";
 import { Button, InlineNotice } from "../../../shared";
 import { pristineFetch } from "../../../shared/pristineFetch";
 import { restartServices } from "../../../shared/restartServices";
-import { selectRestartServiceNames } from "../../../shared/selectRestartServiceNames";
+import { formatRestartTargetLabel, selectRestartTarget } from "../../../shared/selectRestartTarget";
 import { PanelActions } from "../../../shared/components/PanelActions";
 import { ToolbarPopover } from "../../../shared/components/ToolbarPopover";
 import { RestartStackButton } from "../../../shared/components/RestartStackButton";
@@ -23,6 +23,8 @@ import { StoppedServices } from "./StoppedServices";
 interface IServiceStatusPanelProps {
   errorMessage: string | null;
   onSetErrorMessage?: (message: string | null) => void;
+  /** The service routed to this page, which the restart command targets when no service changed. */
+  pageServiceName?: string | null;
   services: ServiceHealth[];
   stoppedServices?: IStoppedService[];
   repositories?: IWorktreeRepository[];
@@ -49,7 +51,7 @@ const serviceNameCollator = new Intl.Collator(undefined, { sensitivity: "base", 
 
 export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element | null {
   const { restartServicesShortcut, primaryService } = readInjectedDevtoolsConfig();
-  const restartServiceNames = selectRestartServiceNames(props.services, primaryService);
+  const restartTarget = selectRestartTarget(props.services, props.pageServiceName ?? null, primaryService);
   const [isStackRestarting, setIsStackRestarting] = useState<boolean>(false);
   const [isChangedRestarting, setIsChangedRestarting] = useState<boolean>(false);
   const [restartError, setRestartError] = useState<string | null>(null);
@@ -213,8 +215,9 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
                   repositories.some((repository) => repository.switching)
                 }
                 onPendingChange={setIsStackRestarting}
-                onRestartChanged={() => restartServices(restartServiceNames, pristineFetch)}
-                isRestartChangedDisabled={restartServiceNames.length === 0}
+                onRestartChanged={() => restartServices(restartTarget?.serviceNames ?? [], pristineFetch)}
+                isRestartChangedDisabled={restartTarget === null}
+                restartChangedLabel={formatRestartTargetLabel(restartTarget)}
                 restartChangedShortcut={formatShortcutLabel(
                   restartServicesShortcut ?? DEFAULT_RESTART_SERVICES_SHORTCUT,
                 )}

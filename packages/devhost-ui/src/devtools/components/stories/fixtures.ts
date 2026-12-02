@@ -8,7 +8,7 @@ export function factory_appStack(): IDevhostStoryStack {
       devhostSourceRootPath: "",
       controlOrigin: "",
       position: "bottom-right",
-      primaryService: "app",
+      primaryService: "api",
       projectRootPath: "/storybook-workspace",
       stackName: "storybook-stack",
       annotationEnabled: true,

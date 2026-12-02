@@ -3572,7 +3572,7 @@ ${running ? `<span class="t-dim">… thinking</span>` : `<span class="t-ok">✓ 
         const disabled =
           state.services.some((service) => service.restarting) || state.repositories.some((repo) => repo.phase);
         return `<section class="panel-body restart-actions" aria-label="Stack recovery">
-          <button class="btn" type="button" data-action="restart-changed" title="Restart changed services, or the primary service when none changed" ${disabled ? "disabled" : ""}>
+          <button class="btn" type="button" data-action="restart-changed" title="Restart changed services; when none changed, the service serving this page, or else the primary service" ${disabled ? "disabled" : ""}>
             Restart Changed<span class="kbd">Alt+Ctrl+R</span>
           </button>
           <button class="btn" type="button" data-action="restart-stack" title="Restarts all managed services and reassigns automatic ports." ${disabled ? "disabled" : ""}>

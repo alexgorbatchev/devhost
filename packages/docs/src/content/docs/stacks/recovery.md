@@ -37,11 +37,11 @@ The response keeps the original status code and is never cached. The page waits 
 
 ## Restart services
 
-| To restart                                                                               | Use                                                                                                    |
-| ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| One service                                                                              | **Restart** on its recovery page, or its row in the Services panel.                                    |
-| Every service marked **changed** by its `watch` paths (the primary service when none is) | **Restart Changed** in the Services panel, or **Alt+Ctrl+R** (`[devtools.shortcuts].restartServices`). |
-| Every managed service, with new automatic ports                                          | **Restart Stack** in the Services panel or the recovery view.                                          |
+| To restart                                                                                                                      | Use                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| One service                                                                                                                     | **Restart** on its recovery page, or its row in the Services panel.                                    |
+| Every service marked **changed** by its `watch` paths (when none is, the service serving the page, or else the primary service) | **Restart Changed** in the Services panel, or **Alt+Ctrl+R** (`[devtools.shortcuts].restartServices`). |
+| Every managed service, with new automatic ports                                                                                 | **Restart Stack** in the Services panel or the recovery view.                                          |
 
 A single-service restart keeps the service's automatic port, so other services that refer to it stay correct. It succeeds only when the new process is healthy and its routes are updated; otherwise devhost restores the previous route and the restart can be retried.
 

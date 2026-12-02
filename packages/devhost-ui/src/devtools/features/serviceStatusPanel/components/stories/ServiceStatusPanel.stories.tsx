@@ -140,6 +140,37 @@ export const RestartChanged: Story = {
   },
 };
 
+export const RestartPageService: Story = {
+  args: {
+    errorMessage: null,
+    pageServiceName: "web",
+    services: [
+      { managed: true, name: "api", status: true },
+      { managed: true, name: "web", status: true },
+    ],
+  },
+  play: async ({ canvasElement }): Promise<void> => {
+    const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Services: 2 of 2 up" }));
+    const restart = await canvas.findByRole("button", { name: "Restart web (this page)" });
+    await waitFor(() => expect(restart).toBeVisible());
+    await expect(within(restart).getByText("Alt+Ctrl+R")).toBeVisible();
+    await expect(restart.scrollWidth).toBeLessThanOrEqual(restart.clientWidth);
+    const request = fn(async () => new Response(null, { status: 204 }));
+    const originalFetch = globalThis.fetch;
+    Reflect.set(globalThis, "fetch", request);
+    try {
+      await userEvent.click(restart);
+      await expect(request).toHaveBeenCalledWith(
+        RESTART_SERVICE_PATH,
+        expect.objectContaining({ body: JSON.stringify({ serviceNames: ["web"] }), method: "POST" }),
+      );
+    } finally {
+      Reflect.set(globalThis, "fetch", originalFetch);
+    }
+  },
+};
+
 export const ChangedService: Story = {
   args: {
     errorMessage: null,

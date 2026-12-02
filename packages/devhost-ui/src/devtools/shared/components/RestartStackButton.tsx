@@ -11,6 +11,8 @@ interface IRestartStackButtonProps {
   onPendingChange: (isPending: boolean) => void;
   onRestartChanged?: () => Promise<string | null>;
   restartChangedShortcut?: string;
+  /** Names what the restart command targets, such as the page's service when no service changed. */
+  restartChangedLabel?: string;
   isRestartChangedDisabled?: boolean;
 }
 
@@ -19,6 +21,7 @@ export function RestartStackButton({
   onPendingChange,
   onRestartChanged,
   restartChangedShortcut,
+  restartChangedLabel = "Restart Changed",
   isRestartChangedDisabled = false,
 }: IRestartStackButtonProps): JSX.Element {
   const [isPending, setIsPending] = useState<boolean>(false);
@@ -54,13 +57,13 @@ export function RestartStackButton({
         {onRestartChanged !== undefined ? (
           <Button
             disabled={isDisabled || isPending || isChangedPending || isRestartChangedDisabled}
-            title="Restart changed services, or the primary service when none changed"
+            title="Restart changed services; when none changed, the service serving this page, or else the primary service"
             shortcut={restartChangedShortcut}
             onClick={() => {
               void handleRestartChanged();
             }}
           >
-            {isChangedPending ? "Restarting…" : "Restart Changed"}
+            {isChangedPending ? "Restarting…" : restartChangedLabel}
           </Button>
         ) : null}
         <Button
