@@ -91,7 +91,7 @@ Open the Services panel from the toolbar:
 - **Applications** lists services with a hostname, as links that open in a new tab. **Services** lists the rest.
 - Each managed service has a restart control. External services are tagged `external`.
 - Services whose `watch` paths changed are marked `changed`. The reload icon next to the toolbar's `changed` badge restarts them without opening the panel.
-- **Restart Changed** restarts the changed services. When none changed, the button names the service it restarts instead: the one serving the page you are on, such as **Restart api (this page)**, or the primary service, **Restart web (primary)**, when no managed service serves the page. Its shortcut is **Alt+Ctrl+R**; set `[devtools.shortcuts].restartServices` to change it.
+- **Restart Changed** restarts the changed services. When none changed, the button names the one service it restarts instead, such as **Restart api**: the service serving the page you are on, or the primary service when no managed service serves the page. Its shortcut is **Alt+Ctrl+R**; set `[devtools.shortcuts].restartServices` to change it.
 - **Restart Stack** restarts every managed service with new automatic ports.
 - **Stopped services** appears when you [started only part of the stack](../stack-lifecycle/#start-part-of-a-stack); **Start** starts one of them.
 

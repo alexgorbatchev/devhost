@@ -152,7 +152,9 @@ export const RestartPageService: Story = {
   play: async ({ canvasElement }): Promise<void> => {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Services: 2 of 2 up" }));
-    const restart = await canvas.findByRole("button", { name: "Restart web (this page)" });
+    const recovery = await canvas.findByRole("region", { name: "Stack recovery" });
+    const restart = within(recovery).getByRole("button", { name: "Restart web" });
+    await expect(within(restart).getByText("web").tagName).toBe("STRONG");
     await waitFor(() => expect(restart).toBeVisible());
     await expect(within(restart).getByText("Alt+Ctrl+R")).toBeVisible();
     await expect(restart.scrollWidth).toBeLessThanOrEqual(restart.clientWidth);

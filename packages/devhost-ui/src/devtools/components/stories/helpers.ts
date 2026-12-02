@@ -122,7 +122,9 @@ export async function verifyRestartShortcut(canvasElement: HTMLElement): Promise
     ]);
     await user.click(shadowCanvas.getByRole("button", { name: "Services: 2 of 3 up" }));
     // Nothing changed, so the shortcut and the button restart the service serving this page, not the primary one.
-    const changed = await shadowCanvas.findByRole("button", { name: "Restart app (this page)" });
+    const recovery = await shadowCanvas.findByRole("region", { name: "Stack recovery" });
+    const changed = within(recovery).getByRole("button", { name: "Restart app" });
+    await expect(within(changed).getByText("app").tagName).toBe("STRONG");
     await waitFor(() => expect(changed).toBeVisible());
     await user.click(changed);
     expect(readRestartRequests()).toEqual([

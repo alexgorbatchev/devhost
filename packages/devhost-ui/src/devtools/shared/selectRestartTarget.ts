@@ -25,8 +25,7 @@ export function selectRestartTarget(
   return primaryService ? { reason: "primary", serviceNames: [primaryService] } : null;
 }
 
-/** The restart button's label: it names the one service it restarts, and why, when no service changed. */
-export function formatRestartTargetLabel(target: IRestartTarget | null): string {
-  if (target === null || target.reason === "changed") return "Restart Changed";
-  return `Restart ${target.serviceNames[0]} (${target.reason === "page" ? "this page" : "primary"})`;
+/** The one service the restart button names when no service changed, or null when it restarts the changed ones. */
+export function readRestartTargetServiceName(target: IRestartTarget | null): string | null {
+  return target === null || target.reason === "changed" ? null : target.serviceNames[0];
 }

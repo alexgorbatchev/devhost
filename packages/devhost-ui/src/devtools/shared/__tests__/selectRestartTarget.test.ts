@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 
-import { formatRestartTargetLabel, selectRestartTarget } from "../selectRestartTarget";
+import { readRestartTargetServiceName, selectRestartTarget } from "../selectRestartTarget";
 
 describe("selectRestartTarget", () => {
   test("selects every changed service while leaving unchanged services running", () => {
@@ -58,14 +58,14 @@ describe("selectRestartTarget", () => {
   });
 });
 
-describe("formatRestartTargetLabel", () => {
-  test("names the one service it restarts and why", () => {
-    expect(formatRestartTargetLabel({ reason: "page", serviceNames: ["api"] })).toBe("Restart api (this page)");
-    expect(formatRestartTargetLabel({ reason: "primary", serviceNames: ["web"] })).toBe("Restart web (primary)");
+describe("readRestartTargetServiceName", () => {
+  test("names the one service restarted when nothing changed", () => {
+    expect(readRestartTargetServiceName({ reason: "page", serviceNames: ["api"] })).toBe("api");
+    expect(readRestartTargetServiceName({ reason: "primary", serviceNames: ["web"] })).toBe("web");
   });
 
-  test("keeps the changed-services label for changes and when nothing qualifies", () => {
-    expect(formatRestartTargetLabel({ reason: "changed", serviceNames: ["api", "web"] })).toBe("Restart Changed");
-    expect(formatRestartTargetLabel(null)).toBe("Restart Changed");
+  test("names no service for changed services or when nothing qualifies", () => {
+    expect(readRestartTargetServiceName({ reason: "changed", serviceNames: ["api", "web"] })).toBeNull();
+    expect(readRestartTargetServiceName(null)).toBeNull();
   });
 });

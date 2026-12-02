@@ -9,7 +9,7 @@ import { cn } from "../../../../lib/utils";
 import { Button, InlineNotice } from "../../../shared";
 import { pristineFetch } from "../../../shared/pristineFetch";
 import { restartServices } from "../../../shared/restartServices";
-import { formatRestartTargetLabel, selectRestartTarget } from "../../../shared/selectRestartTarget";
+import { readRestartTargetServiceName, selectRestartTarget } from "../../../shared/selectRestartTarget";
 import { PanelActions } from "../../../shared/components/PanelActions";
 import { ToolbarPopover } from "../../../shared/components/ToolbarPopover";
 import { RestartStackButton } from "../../../shared/components/RestartStackButton";
@@ -217,7 +217,7 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
                 onPendingChange={setIsStackRestarting}
                 onRestartChanged={() => restartServices(restartTarget?.serviceNames ?? [], pristineFetch)}
                 isRestartChangedDisabled={restartTarget === null}
-                restartChangedLabel={formatRestartTargetLabel(restartTarget)}
+                restartServiceName={readRestartTargetServiceName(restartTarget)}
                 restartChangedShortcut={formatShortcutLabel(
                   restartServicesShortcut ?? DEFAULT_RESTART_SERVICES_SHORTCUT,
                 )}
