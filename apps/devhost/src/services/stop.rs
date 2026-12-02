@@ -472,8 +472,30 @@ mod tests {
         let error = run_git(repository, &["cat-file", "-p", "missing"]).unwrap_err();
         assert!(error.contains("missing"), "{error}");
 
-        let error = run_git_with_timeout(repository, &["status"], Duration::ZERO).unwrap_err();
+        // A command that cannot finish in time; a fast one may exit before the
+        // first check, which correctly returns its result.
+        let slow_pid = repository.join("slow.pid");
+        // Git may be killed before its shell starts, so the sleep is short and
+        // stopped early when it did start.
+        let slow = format!(
+            "alias.slow=!echo $$ > '{}'; exec sleep 2",
+            slow_pid.display()
+        );
+        let error =
+            run_git_with_timeout(repository, &["-c", &slow, "slow"], Duration::ZERO).unwrap_err();
         assert_eq!(error, format!("git in {}: timed out", repository.display()));
+        let started = Instant::now();
+        while started.elapsed() < Duration::from_secs(2) {
+            if let Some(pid) = fs::read_to_string(&slow_pid)
+                .ok()
+                .and_then(|text| text.trim().parse::<i32>().ok())
+            {
+                // SAFETY: the PID belongs to the sleep this test just started.
+                unsafe { libc::kill(pid, libc::SIGKILL) };
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+        }
 
         // A descendant that keeps stdout open must not hold the caller past the deadline.
         let pid_file = repository.join("held.pid");
@@ -482,11 +504,21 @@ mod tests {
         let error =
             run_git_with_timeout(repository, &["-c", &alias, "hold"], Duration::from_secs(1))
                 .unwrap_err();
-        let pid: i32 = fs::read_to_string(&pid_file)
-            .unwrap()
-            .trim()
-            .parse()
-            .unwrap();
+        // On a loaded host the shell can write the PID after the deadline passed.
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let pid: i32 = loop {
+            if let Some(pid) = fs::read_to_string(&pid_file)
+                .ok()
+                .and_then(|text| text.trim().parse().ok())
+            {
+                break pid;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "the held sleep never wrote its PID"
+            );
+            thread::sleep(Duration::from_millis(20));
+        };
         // SAFETY: the PID belongs to the sleep this test just started.
         unsafe { libc::kill(pid, libc::SIGKILL) };
         assert_eq!(error, format!("git in {}: timed out", repository.display()));
