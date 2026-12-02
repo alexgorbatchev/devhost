@@ -2,7 +2,6 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     fs,
     io::{BufRead, BufReader},
-    net::TcpListener,
     os::unix::process::{CommandExt, ExitStatusExt},
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -1973,8 +1972,10 @@ pub fn validate_assigned_auto_port(service: &ResolvedService) -> Result<(), Stri
         return Ok(());
     };
     let addr = format_proxy_address(&service.bind_host, port);
+    // A service restarted in place reuses its port, which connections it just closed can still hold on macOS.
     caddy::ctx(
-        TcpListener::bind(&addr).map(|listener| crate::sockets::shutdown_listener(&listener)),
+        crate::sockets::bind_released_listener(&addr)
+            .map(|listener| crate::sockets::shutdown_listener(&listener)),
         &format!(
             "service {} could not bind its assigned port {port}; use Restart Stack to recover",
             service.name
@@ -2492,6 +2493,62 @@ fn same_file(left: &Path, right: &Path) -> bool {
 mod tests {
     use super::*;
     use crate::manifest::read_manifest;
+    use std::net::TcpListener;
+
+    #[test]
+    fn auto_port_validation_waits_for_connections_a_stopped_server_closed() {
+        use std::{io::Read, net::TcpStream};
+
+        let fixture = tempfile::tempdir().unwrap();
+        fs::write(
+            fixture.path().join("devhost.toml"),
+            "name = \"demo\"\n[services.api]\ncommand = [\"true\"]\nport = \"auto\"\nhost = \"api\"\n",
+        )
+        .unwrap();
+        let manifest = read_manifest(fixture.path(), None).unwrap();
+        let resolved = resolve_service_ports(&manifest, &PortResolutionOptions::default()).unwrap();
+        let mut api = resolved.services["api"].clone();
+        fs::write(fixture.path().join("note.txt"), "served").unwrap();
+        let mut server =
+            super::super::serve::FileServer::start(fixture.path(), &format!("{}:0", api.bind_host))
+                .unwrap();
+        let address: std::net::SocketAddr = format!("{}:{}", api.bind_host, server.port())
+            .parse()
+            .unwrap();
+        api.port = Some(address.port());
+        let mut client = TcpStream::connect(address).unwrap();
+        std::io::Write::write_all(
+            &mut client,
+            b"GET /note.txt HTTP/1.1\r\nHost: localhost\r\n\r\n",
+        )
+        .unwrap();
+        let mut response = Vec::new();
+        while !response.ends_with(b"served") {
+            let mut bytes = [0; 4096];
+            let count = client.read(&mut bytes).unwrap();
+            assert_ne!(count, 0, "response ended before the file body");
+            response.extend_from_slice(&bytes[..count]);
+        }
+        // The server closes first, as a stopped service does, and the client closes its end a moment later.
+        server.stop();
+        assert_eq!(client.read(&mut [0]).unwrap(), 0);
+        let closer = thread::spawn(move || {
+            thread::sleep(Duration::from_millis(200));
+            drop(client);
+        });
+        validate_assigned_auto_port(&api).unwrap();
+        closer.join().unwrap();
+        // A port another process still listens on fails at once.
+        let occupied = TcpListener::bind(address).unwrap();
+        let attempted = std::time::Instant::now();
+        assert!(
+            validate_assigned_auto_port(&api)
+                .unwrap_err()
+                .contains("could not bind its assigned port")
+        );
+        assert!(attempted.elapsed() < Duration::from_secs(1));
+        drop(occupied);
+    }
 
     #[test]
     fn injects_env_retries_auto_ports_and_validates_working_dirs() {
