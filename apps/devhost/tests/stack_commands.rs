@@ -804,8 +804,17 @@ fn global_restart_retires_deleted_launch_directories_and_restarts_healthy_stacks
     assert!(output.status.success(), "{output:?}");
     let stdout = String::from_utf8_lossy(&output.stdout);
     for stack in before.iter().filter(|stack| stack.name != "healthy") {
+        // Manifest stacks name their project directory; serve sessions have none.
+        let location = Path::new(&stack.manifest_path)
+            .parent()
+            .filter(|_| !stack.manifest_path.is_empty())
+            .map(|directory| format!(" in {}", directory.display()))
+            .unwrap_or_default();
         assert!(
-            stdout.contains(&format!("Stopped {} (PID {})", stack.name, stack.pid)),
+            stdout.contains(&format!(
+                "Stopped {}{location} (PID {}) because its launch directory was removed.",
+                stack.name, stack.pid
+            )),
             "{stdout}"
         );
     }

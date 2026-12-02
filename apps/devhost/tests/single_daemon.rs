@@ -665,6 +665,7 @@ fn daemon_handles_unknown_rpc_targets_retires_removed_cwd_and_shuts_down_on_sigt
     let env = IsolatedEnv::start();
     let proj_keep = env.create_http_project("keep-stack", "keep-edge", "CUSTOM_TAG");
     let proj_vanish = env.create_http_project("vanish-stack", "vanish-edge", "CUSTOM_TAG");
+    let proj_unlisted = env.create_http_project("unlisted-stack", "unlisted-edge", "CUSTOM_TAG");
 
     let out_keep = env
         .command()
@@ -682,9 +683,17 @@ fn daemon_handles_unknown_rpc_targets_retires_removed_cwd_and_shuts_down_on_sigt
         .output()
         .unwrap();
     assert!(out_vanish.status.success(), "{out_vanish:?}");
+    let out_unlisted = env
+        .command()
+        .current_dir(&proj_unlisted)
+        .env("CUSTOM_TAG", "unlisted")
+        .args(["start", "--detach"])
+        .output()
+        .unwrap();
+    assert!(out_unlisted.status.success(), "{out_unlisted:?}");
 
     let live = read_live_stacks(&env.caddy_dir()).unwrap();
-    assert_eq!(live.len(), 2);
+    assert_eq!(live.len(), 3);
     let sock = PathBuf::from(&live[0].daemon_socket);
     let daemon_pid = live[0].pid;
 
@@ -708,20 +717,32 @@ fn daemon_handles_unknown_rpc_targets_retires_removed_cwd_and_shuts_down_on_sigt
     .unwrap_err();
     assert!(restart_err.contains("no longer running"), "{restart_err}");
 
-    // Remove proj_vanish working directory -> restart retires vanish-stack and replaces keep-stack in a new daemon.
+    // Remove proj_vanish working directory and proj_unlisted's manifest -> restart retires both
+    // before stopping anything and replaces keep-stack in a new daemon.
     fs::remove_dir_all(&proj_vanish).unwrap();
+    fs::remove_file(proj_unlisted.join("devhost.toml")).unwrap();
     let restart_out = env
         .command()
         .current_dir(&env.root_path)
+        .env("HOME", &env.root_path)
         .arg("restart")
         .output()
         .unwrap();
     assert!(restart_out.status.success(), "{restart_out:?}");
     let restart_stdout = String::from_utf8_lossy(&restart_out.stdout);
-    assert!(
-        restart_stdout.contains("launch directory was removed"),
-        "{restart_stdout}"
-    );
+    for expected in [
+        "Stopped vanish-stack in ~/vanish-stack (PID ",
+        ") because its launch directory was removed.",
+        "Stopped unlisted-stack in ~/unlisted-stack (PID ",
+        ") because its manifest was removed.",
+        "Restarting keep-stack in ~/keep-stack (PID ",
+        "Restarted keep-stack in ~/keep-stack (PID ",
+    ] {
+        assert!(
+            restart_stdout.contains(expected),
+            "{expected}: {restart_stdout}"
+        );
+    }
     assert!(wait_until(Duration::from_secs(10), || {
         http_get_host(env.settings.http_port, "keep-edge.localhost", "/").contains("keep:keep")
     }));

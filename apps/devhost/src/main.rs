@@ -86,7 +86,7 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             .subcommand(
                 Command::new("restart")
                     .about("Restart every running stack and serve session")
-                    .long_about("Restart every registered stack and serve session with the current executable.\nInstances whose launch directory was removed are stopped. A file serve session\nwhose served directory cannot be opened is left running and reported as a failure.\nOther instances are restarted."),
+                    .long_about("Restart every registered stack and serve session with the current executable.\nInstances whose launch directory or manifest was removed are stopped. A file serve\nsession whose served directory cannot be opened is left running and reported as a failure.\nOther instances are restarted."),
             ),
         mode,
         &options,
