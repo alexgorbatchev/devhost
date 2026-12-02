@@ -18,9 +18,37 @@ export function createStoryClient(): IRecoveryClient {
 
 let agentActivityConnection: IMockWebSocketConnection | null = null;
 
-/** Replaces the page's WebSocket with a stream a story feeds through `sendAgentActivity`. */
+export const ACTIVITY_STORY_AGENTS_URL = "/__devhost__/agents?chatTarget=project";
+
+/** The agents the activity stories' running agents list reports. */
+export const ACTIVITY_STORY_AGENTS = [
+  {
+    key: "claude-code:11",
+    harness: "claude-code",
+    state: "working",
+    name: "devhost: fix heading",
+    subdirectory: ".",
+    lastActivity: 1,
+    isOwned: false,
+  },
+  {
+    key: "codex:12",
+    harness: "codex",
+    state: "waiting",
+    name: "devhost: relay latency",
+    subdirectory: "apps/api",
+    lastActivity: 1,
+    isOwned: false,
+  },
+] as const;
+
+/**
+ * Replaces the page's WebSocket with a stream a story feeds through `sendAgentActivity`, and answers the running
+ * agents list with `ACTIVITY_STORY_AGENTS`.
+ */
 export function installAgentActivityStream(): VoidFunction {
   const originalWebSocket = globalThis.WebSocket;
+  const originalFetch = globalThis.fetch;
   Reflect.set(
     globalThis,
     "WebSocket",
@@ -28,9 +56,21 @@ export function installAgentActivityStream(): VoidFunction {
       agentActivityConnection = connection;
     }),
   );
+  Reflect.set(
+    globalThis,
+    "fetch",
+    async (input: Parameters<typeof fetch>[0], init?: RequestInit): Promise<Response> => {
+      if (String(input).startsWith(ACTIVITY_STORY_AGENTS_URL))
+        return new Response(JSON.stringify({ agents: ACTIVITY_STORY_AGENTS }), {
+          headers: { "content-type": "application/json" },
+        });
+      return originalFetch(input, init);
+    },
+  );
   return () => {
     agentActivityConnection = null;
     Reflect.set(globalThis, "WebSocket", originalWebSocket);
+    Reflect.set(globalThis, "fetch", originalFetch);
   };
 }
 

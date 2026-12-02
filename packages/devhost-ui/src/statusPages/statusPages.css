@@ -4,6 +4,7 @@
 @import "./github-markdown.css";
 
 @source "./components";
+@source "./listActivityAgents.ts";
 @source "../../node_modules/@alexgorbatchev/shadcn/dist";
 
 /* Standalone documents own their root; the injected toolbar keeps its separate Shadow DOM theme. */

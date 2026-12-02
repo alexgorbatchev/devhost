@@ -1,4 +1,11 @@
-use std::{io, os::unix::fs::PermissionsExt, path::PathBuf, sync::Arc, time::Duration};
+use std::{
+    collections::{BTreeMap, HashMap},
+    io,
+    os::unix::fs::PermissionsExt,
+    path::PathBuf,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
 
 use axum::{
     body::Body,
@@ -74,24 +81,92 @@ struct ActivityEvent {
     role: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     tool_name: Option<String>,
+    /// The tool's arguments by name, each as text: strings unchanged, other values as JSON.
+    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    tool_input: BTreeMap<String, String>,
+    /// Pairs a tool call with its result. Numbered per stream, so no native identifier reaches the page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    call: Option<u64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    exit_code: Option<i64>,
+    /// Why the model stopped, such as `tool_use` when a turn continues with a tool call.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    stop_reason: Option<String>,
     #[serde(skip_serializing_if = "String::is_empty")]
     text: String,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     is_error: bool,
 }
 
-impl From<agent_watcher::Event> for ActivityEvent {
-    fn from(event: agent_watcher::Event) -> Self {
-        let data = event.parsed.data;
-        let mut text = data.content.or(data.tool_output).unwrap_or_default();
-        if text.len() > 4096 {
-            let mut end = 4096;
-            while !text.is_char_boundary(end) {
-                end -= 1;
-            }
-            text.truncate(end);
-            text.push('…');
+const TEXT_LIMIT: usize = 4096;
+const TOOL_INPUT_VALUE_LIMIT: usize = 1024;
+const TOOL_INPUT_KEY_LIMIT: usize = 16;
+/// Calls still waiting for a result; a stream that never sees the results starts numbering anew.
+const PENDING_CALL_LIMIT: usize = 1024;
+
+fn truncate(mut text: String, limit: usize) -> String {
+    if text.len() > limit {
+        let mut end = limit;
+        while !text.is_char_boundary(end) {
+            end -= 1;
         }
+        text.truncate(end);
+        text.push('…');
+    }
+    text
+}
+
+/// Gives each native tool call ID a small number for the life of one stream.
+#[derive(Default)]
+struct CallNumbers {
+    next: u64,
+    pending: HashMap<String, u64>,
+}
+
+impl CallNumbers {
+    fn number(&mut self, id: String, is_result: bool) -> u64 {
+        if is_result && let Some(number) = self.pending.remove(&id) {
+            return number;
+        }
+        if let Some(number) = self.pending.get(&id) {
+            return *number;
+        }
+        if self.pending.len() >= PENDING_CALL_LIMIT {
+            self.pending.clear();
+        }
+        self.next += 1;
+        if !is_result {
+            self.pending.insert(id, self.next);
+        }
+        self.next
+    }
+}
+
+impl ActivityEvent {
+    fn project(event: agent_watcher::Event, calls: &mut CallNumbers) -> Self {
+        let data = event.parsed.data;
+        let text = truncate(
+            data.content.or(data.tool_output).unwrap_or_default(),
+            TEXT_LIMIT,
+        );
+        let tool_input = data
+            .tool_input
+            .unwrap_or_default()
+            .into_iter()
+            .take(TOOL_INPUT_KEY_LIMIT)
+            .map(|(key, value)| {
+                let value = match value {
+                    serde_json::Value::String(value) => value,
+                    value => value.to_string(),
+                };
+                (key, truncate(value, TOOL_INPUT_VALUE_LIMIT))
+            })
+            .collect();
+        let is_result = event.parsed.event_type == "tool_result";
+        let call = data
+            .tool_call_id
+            .filter(|id| !id.is_empty())
+            .map(|id| calls.number(id, is_result));
         Self {
             harness: event.harness.to_string(),
             pid: event.pid,
@@ -99,6 +174,10 @@ impl From<agent_watcher::Event> for ActivityEvent {
             timestamp: event.parsed.timestamp,
             role: data.role.filter(|value| !value.is_empty()),
             tool_name: data.tool_name.filter(|value| !value.is_empty()),
+            tool_input,
+            call,
+            exit_code: data.exit_code,
+            stop_reason: data.stop_reason.filter(|value| !value.is_empty()),
             text,
             is_error: data.is_error.unwrap_or(false),
         }
@@ -166,12 +245,19 @@ async fn session(
         !session.subagent && checkout_subdirectory(&session.cwd, &root).is_some()
     }));
     let (sender, mut deliveries) = mpsc::channel::<Delivery>(32);
+    let calls = Arc::new(Mutex::new(CallNumbers::default()));
     let handler: agent_watcher::Handler = Arc::new(move |cancel, event, acknowledge| {
         let sender = sender.clone();
+        let event = {
+            let mut calls = calls
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            ActivityEvent::project(event, &mut calls)
+        };
         Box::pin(async move {
             let (delivered, confirmed) = oneshot::channel();
             let delivery = Delivery {
-                message: serde_json::to_string(&ActivityEvent::from(event))?,
+                message: serde_json::to_string(&event)?,
                 delivered,
             };
             tokio::select! {
@@ -256,7 +342,11 @@ mod tests {
         event.parsed.data.tool_name = Some("shell".into());
         event.parsed.data.tool_output = Some("failure".into());
         event.parsed.data.is_error = Some(true);
-        let wire = serde_json::to_value(ActivityEvent::from(event.clone())).unwrap();
+        let wire = serde_json::to_value(ActivityEvent::project(
+            event.clone(),
+            &mut CallNumbers::default(),
+        ))
+        .unwrap();
         assert_eq!(
             wire,
             serde_json::json!({"harness":"codex", "pid":17,"eventType":"tool_result", "timestamp":123,"role":"assistant","toolName":"shell","text":"failure","isError":true})
@@ -264,11 +354,77 @@ mod tests {
         event.parsed.data.content = Some(String::new());
         event.parsed.data.role = Some(String::new());
         event.parsed.data.tool_name = Some(String::new());
+        event.parsed.data.stop_reason = Some(String::new());
         event.parsed.data.is_error = Some(false);
-        let wire = serde_json::to_value(ActivityEvent::from(event)).unwrap();
+        let wire = serde_json::to_value(ActivityEvent::project(event, &mut CallNumbers::default()))
+            .unwrap();
         assert_eq!(
             wire,
             serde_json::json!({"harness":"codex", "pid":17,"eventType":"tool_result", "timestamp":123})
+        );
+    }
+
+    fn tool_event(event_type: &str, id: &str) -> agent_watcher::Event {
+        let mut event = agent_watcher::Event {
+            harness: agent_watcher::Harness::ClaudeCode,
+            harness_version: String::new(),
+            session_id: "private id".into(),
+            subagent_id: None,
+            pid: 9,
+            parsed: Default::default(),
+        };
+        event.parsed.event_type = event_type.into();
+        event.parsed.data.tool_call_id = Some(id.into());
+        event
+    }
+
+    #[test]
+    fn activity_pairs_calls_with_results_by_stream_number_and_bounds_tool_input() {
+        let mut calls = CallNumbers::default();
+        let mut call = tool_event("tool_call", "toolu_private_a");
+        let long = "x".repeat(TOOL_INPUT_VALUE_LIMIT + 10);
+        call.parsed.data.tool_input = Some(serde_json::Map::from_iter([
+            ("command".to_string(), serde_json::json!("git status")),
+            ("timeout".to_string(), serde_json::json!(5000)),
+            ("content".to_string(), serde_json::json!(long)),
+        ]));
+        let first = serde_json::to_value(ActivityEvent::project(call, &mut calls)).unwrap();
+        assert_eq!(first["call"], 1);
+        assert_eq!(first["toolInput"]["command"], "git status");
+        assert_eq!(first["toolInput"]["timeout"], "5000");
+        let content = first["toolInput"]["content"].as_str().unwrap();
+        assert_eq!(content.len(), TOOL_INPUT_VALUE_LIMIT + '…'.len_utf8());
+        assert!(!first.to_string().contains("toolu_private_a"));
+
+        let second = ActivityEvent::project(tool_event("tool_call", "toolu_private_b"), &mut calls);
+        assert_eq!(second.call, Some(2));
+        let mut result = tool_event("tool_result", "toolu_private_a");
+        result.parsed.data.exit_code = Some(1);
+        result.parsed.data.stop_reason = Some("tool_use".into());
+        let result = serde_json::to_value(ActivityEvent::project(result, &mut calls)).unwrap();
+        assert_eq!(result["call"], 1);
+        assert_eq!(result["exitCode"], 1);
+        assert_eq!(result["stopReason"], "tool_use");
+        // A result without a call this stream saw gets a number of its own.
+        let orphan =
+            ActivityEvent::project(tool_event("tool_result", "toolu_private_c"), &mut calls);
+        assert_eq!(orphan.call, Some(3));
+    }
+
+    #[test]
+    fn activity_call_numbers_forget_pending_calls_past_the_limit() {
+        let mut calls = CallNumbers::default();
+        for index in 0..PENDING_CALL_LIMIT {
+            calls.number(format!("call-{index}"), false);
+        }
+        assert_eq!(
+            calls.number("overflow".into(), false),
+            PENDING_CALL_LIMIT as u64 + 1
+        );
+        assert_eq!(calls.pending.len(), 1);
+        assert_eq!(
+            calls.number("call-0".into(), true),
+            PENDING_CALL_LIMIT as u64 + 2
         );
     }
 }

@@ -11,7 +11,8 @@ const agentSchema = z.object({
   lastActivity: z.number(),
   isOwned: z.boolean(),
 });
-const responseSchema = z.object({ agents: z.array(agentSchema) });
+/** The `/__devhost__/agents` response, which the activity page reads too. */
+export const runningAgentsResponseSchema = z.object({ agents: z.array(agentSchema) });
 
 export type RunningAgent = z.infer<typeof agentSchema>;
 
@@ -24,5 +25,5 @@ export async function readRunningAgents(
   const query = new URLSearchParams({ pageURL, chatTarget: target });
   const response = await pristineFetch(`/__devhost__/agents?${query}`, { signal });
   if (!response.ok) throw new Error((await response.text()) || `Agent list failed (${response.status})`);
-  return responseSchema.parse(await response.json()).agents;
+  return runningAgentsResponseSchema.parse(await response.json()).agents;
 }
