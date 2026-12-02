@@ -15,6 +15,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "support/log_buffer.rs"]
+mod log_buffer;
 use cli_command_kit::Mode;
 use devhost::{
     caddy::{
@@ -48,6 +50,7 @@ use devhost::{
         },
     },
 };
+use log_buffer::LogBuffer;
 use sha2::{Digest, Sha256};
 
 #[derive(Clone, Default)]
@@ -98,15 +101,12 @@ impl LiveCaddyGuard {
             stack_directory_host: String::new(),
             stack_directory_allow_remote: false,
         };
-        let mut out = Vec::new();
-        caddy::start_in_directory(&caddy_dir, &settings, Mode::Agent, &mut out, true)
+        let out = LogBuffer::new();
+        caddy::start_in_directory(&caddy_dir, &settings, &out.output(Mode::Agent), true)
             .unwrap_or_else(|error| {
                 let runtime =
                     fs::read_to_string(caddy_dir.join("caddy.runtime.log")).unwrap_or_default();
-                panic!(
-                    "start isolated caddy: {error:?}\n{}\n{runtime}",
-                    String::from_utf8_lossy(&out)
-                );
+                panic!("start isolated caddy: {error:?}\n{}\n{runtime}", out.text());
             });
         Self {
             caddy_dir,
@@ -131,8 +131,8 @@ impl Drop for LiveCaddyGuard {
                 );
             }
         }
-        let mut out = Vec::new();
-        let _ = caddy::stop_in_directory(&self.caddy_dir, &self.settings, Mode::Agent, &mut out);
+        let out = LogBuffer::new();
+        let _ = caddy::stop_in_directory(&self.caddy_dir, &self.settings, &out.output(Mode::Agent));
     }
 }
 
@@ -307,6 +307,7 @@ timeout = 2000
         environment: BTreeMap::new(),
         non_unicode_environment: Vec::new(),
         mode: Mode::Human.into(),
+        color: false,
         detached: true,
         log_path: String::new(),
     };
@@ -371,6 +372,7 @@ fn detach_state_faults_preserve_logs_and_prevent_launch() {
                 environment: BTreeMap::new(),
                 non_unicode_environment: Vec::new(),
                 mode: Mode::Human.into(),
+                color: false,
                 detached: true,
                 log_path: String::new(),
             },
@@ -582,7 +584,7 @@ process = true
     });
     let out = outputs
         .iter()
-        .find(|out| String::from_utf8_lossy(&out.stdout).contains("devhost: Started detach-live"))
+        .find(|out| String::from_utf8_lossy(&out.stdout).contains("] INFO Started."))
         .unwrap_or_else(|| panic!("no concurrent start launched the stack: {outputs:?}"));
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
@@ -606,8 +608,11 @@ process = true
     for output in &outputs {
         let text = String::from_utf8_lossy(&output.stdout);
         assert!(output.status.success(), "{output:?}");
-        assert!(text.contains(&format!("(PID {}).", stack.pid)), "{text}");
-        if text.contains("devhost: Already running detach-live") {
+        assert!(
+            text.contains(&format!("[detach-live:{}] INFO ", stack.pid)),
+            "{text}"
+        );
+        if text.contains("] INFO Already running.") {
             already_running += 1;
         }
     }
@@ -625,12 +630,9 @@ process = true
         )]
     );
 
-    assert!(stdout.contains(&format!(
-        "devhost: Started detach-live (PID {}).",
-        stack.pid
-    )));
+    assert!(stdout.contains(&format!("[detach-live:{}] INFO Started.", stack.pid)));
     assert!(stdout.contains(&stack.urls[0]));
-    assert!(stdout.contains(&format!("devhost: Log: {}", stack.log_path)));
+    assert!(stdout.contains(&format!("[detach-live] INFO Log: {}", stack.log_path)));
 
     // Verify private permissions on logs/, log file, and lock file.
     let dir_mode = fs::metadata(state_dir.join("logs"))
@@ -676,10 +678,10 @@ process = true
     let second_stderr = String::from_utf8_lossy(&second.stderr);
     assert!(second.status.success(), "{second_stdout}\n{second_stderr}");
     assert!(second_stdout.contains(&format!(
-        "devhost: Already running detach-live (PID {}).",
+        "[detach-live:{}] INFO Already running.",
         stack.pid
     )));
-    assert!(second_stdout.contains(&format!("devhost: Log: {}", stack.log_path)));
+    assert!(second_stdout.contains(&format!("[detach-live] INFO Log: {}", stack.log_path)));
     assert!(!second_stdout.contains(&stack.urls[0]));
 
     // Stop cleanly removes everything.
@@ -784,7 +786,7 @@ interval = 50
     assert!(!fail_stderr.contains("bad-line-1\n"), "{fail_stderr}");
     assert!(fail_stderr.contains("bad-line-40"), "{fail_stderr}");
     assert!(
-        fail_stderr.contains("devhost: ERR: service bad did not become ready; full log:"),
+        fail_stderr.contains("[devhost] ERROR service bad did not become ready; full log:"),
         "{fail_stderr}"
     );
     assert!(read_live_stacks(&caddy.caddy_dir).unwrap().is_empty());
@@ -827,6 +829,7 @@ interval = 50
         environment: BTreeMap::new(),
         non_unicode_environment: Vec::new(),
         mode: mode.into(),
+        color: false,
         detached: true,
         log_path: String::new(),
     };
@@ -1172,7 +1175,7 @@ interval = 50
     assert!(!late_out.status.success());
     let late_err = String::from_utf8_lossy(&late_out.stderr);
     assert!(
-        late_err.contains("devhost: ERR: service early did not become ready; full log:"),
+        late_err.contains("[devhost] ERROR service early did not become ready; full log:"),
         "{late_err}"
     );
     assert!(read_live_stacks(&caddy.caddy_dir).unwrap().is_empty());
@@ -1211,7 +1214,7 @@ process = true
     assert!(!launch_out.status.success());
     let launch_err = String::from_utf8_lossy(&launch_out.stderr);
     assert!(
-        launch_err.contains("devhost: ERR: service broken did not become ready; full log:"),
+        launch_err.contains("[devhost] ERROR service broken did not become ready; full log:"),
         "{launch_err}"
     );
     assert!(read_live_stacks(&caddy.caddy_dir).unwrap().is_empty());
@@ -1249,7 +1252,7 @@ interval = 25
     assert!(!ext_out.status.success());
     let ext_err = String::from_utf8_lossy(&ext_out.stderr);
     assert!(
-        ext_err.contains("devhost: ERR: service external did not become ready; full log:"),
+        ext_err.contains("[devhost] ERROR service external did not become ready; full log:"),
         "{ext_err}"
     );
     assert!(read_live_stacks(&caddy.caddy_dir).unwrap().is_empty());
@@ -1312,6 +1315,7 @@ fn detach_await_earlier_unsettled_start() {
         environment: BTreeMap::new(),
         non_unicode_environment: Vec::new(),
         mode: Mode::Agent.into(),
+        color: false,
         detached: true,
         log_path: String::new(),
     };
@@ -1348,11 +1352,7 @@ fn detach_await_earlier_unsettled_start() {
     wait_lock_held(&lock_path);
     set_stack_ready(&caddy_dir, Vec::new()).unwrap();
     handle_a.join().unwrap().unwrap();
-    assert!(
-        stdout_a
-            .text()
-            .contains("devhost: Already running unsettled")
-    );
+    assert!(stdout_a.text().contains("] INFO Already running."));
     drop(_guard_a);
 
     // Case B: earlier unready stack unregisters -> waiter launches its own stack via daemon.
@@ -1702,7 +1702,7 @@ interval = 50
     let second_out = String::from_utf8_lossy(&second.stdout);
     assert!(
         second_out.contains(&format!(
-            "Already running symlink-append (PID {first_pid})."
+            "[symlink-append:{first_pid}] INFO Already running."
         )),
         "{second_out}"
     );

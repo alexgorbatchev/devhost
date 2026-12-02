@@ -109,7 +109,7 @@ http = "http://127.0.0.1:3001/ok"
         "name = 'w'\n[services.web]\ncommand = ['w']\nport = 3000\nwatch = ['../../outside']\n",
     )
     .unwrap();
-    for (agent, tag) in [("1", "WARN:"), ("0", "[WARN]")] {
+    for (agent, tag) in [("1", "[devhost] WARN "), ("0", "[devhost]         WARN  ")] {
         let out = Command::new(env!("CARGO_BIN_EXE_devhost"))
             .current_dir(root)
             .args(["service", "list"])

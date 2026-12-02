@@ -54,7 +54,7 @@ pub fn stop_stack(
     let (targets, siblings) = select_stacks_to_stop(&absolute_target, options.worktrees, &owners)?;
 
     if !options.worktrees && siblings > 0 {
-        output.log_stdout(
+        output.info(
             "devhost",
             &format!(
                 "{siblings} other stack(s) run in this repository's worktrees. Run devhost stop --worktrees --manifest {} to stop them all.",
@@ -65,7 +65,7 @@ pub fn stop_stack(
 
     if targets.is_empty() {
         if options.worktrees {
-            output.log_stdout(
+            output.info(
                 "devhost",
                 &format!(
                     "No active devhost stack process found in the Git repository of manifest: {absolute_target_str}"
@@ -73,12 +73,12 @@ pub fn stop_stack(
             );
             return Ok(());
         }
-        output.log_stdout(
+        output.info(
             "devhost",
             &format!("No active devhost stack process found for manifest: {absolute_target_str}"),
         );
         if !owners.is_empty() {
-            output.log_stdout(
+            output.info(
                 "devhost",
                 "Other stacks are running. Run \"devhost stack list\" to print their PIDs and manifests.",
             );
@@ -91,7 +91,7 @@ pub fn stop_stack(
     } else {
         "manifest"
     };
-    output.log_stdout(
+    output.info(
         "devhost",
         &format!(
             "Stopping {} active stack process(es) associated with {scope}...",
@@ -102,9 +102,9 @@ pub fn stop_stack(
     let grace = options.grace_period.unwrap_or(STOP_GRACE_PERIOD);
     for owner in &targets {
         if options.worktrees {
-            output.log_stdout(
-                "devhost",
-                &format!("Stopping stack PID {}: {}", owner.pid, owner.manifest_path),
+            output.info(
+                ("devhost", owner.pid),
+                &format!("Stopping stack {}", owner.manifest_path),
             );
         }
         let target_id = manifest_identity(Path::new(&owner.manifest_path));
@@ -118,10 +118,7 @@ pub fn stop_stack(
             .collect();
         if !daemon_stacks.is_empty() {
             for stack in daemon_stacks {
-                output.log_stdout(
-                    "devhost",
-                    &format!("Stopping stack {} (PID {})...", stack.name, stack.pid),
-                );
+                output.info((&stack.name, stack.pid), "Stopping stack...");
                 let already_stopped = ctx(
                     daemon::client::stop_live_stack(
                         Path::new(&stack.daemon_socket),
@@ -132,17 +129,14 @@ pub fn stop_stack(
                     ),
                     &format!("stop stack {} (PID {})", stack.name, stack.pid),
                 )?;
-                if already_stopped {
-                    output.log_stdout(
-                        "devhost",
-                        &format!("Stack {} (PID {}) already stopped.", stack.name, stack.pid),
-                    );
-                } else {
-                    output.log_stdout(
-                        "devhost",
-                        &format!("Stack {} (PID {}) stopped cleanly.", stack.name, stack.pid),
-                    );
-                }
+                output.info(
+                    (&stack.name, stack.pid),
+                    if already_stopped {
+                        "Stack already stopped."
+                    } else {
+                        "Stack stopped cleanly."
+                    },
+                );
             }
             continue;
         }
@@ -182,15 +176,13 @@ pub fn stop_stack(
                     }
                 }
             }
-            let mut caddy_out = output.caddy_stderr_writer();
             let cleaned = ctx(
                 crate::caddy::routes::release_orphaned_owner_records(
                     caddy_dir,
                     owner.pid,
                     &owner.manifest_path,
                     &active_ids,
-                    output.mode(),
-                    &mut caddy_out,
+                    output,
                 ),
                 &format!(
                     "release orphaned claims/routes for PID {} ({})",
@@ -198,19 +190,19 @@ pub fn stop_stack(
                 ),
             )?;
             if stopped_any || cleaned > 0 {
-                output.log_stdout(
-                    "devhost",
+                output.info(
+                    ("devhost", owner.pid),
                     &format!(
-                        "Cleaned up orphaned records for {} under shared supervisor PID {}.",
-                        owner.manifest_path, owner.pid
+                        "Cleaned up orphaned records for {} under this shared supervisor.",
+                        owner.manifest_path
                     ),
                 );
             } else {
-                output.log_stdout(
-                    "devhost",
+                output.info(
+                    ("devhost", owner.pid),
                     &format!(
-                        "No active stack for {} in shared supervisor PID {}; leaving supervisor running.",
-                        owner.manifest_path, owner.pid
+                        "No active stack for {} in this shared supervisor; leaving it running.",
+                        owner.manifest_path
                     ),
                 );
             }
@@ -389,11 +381,11 @@ fn drain(pipe: Option<impl Read + Send + 'static>) -> mpsc::Receiver<io::Result<
 }
 
 fn stop_process(pid: i32, grace_period: Duration, output: &ServiceOutput) -> Result<(), String> {
-    output.log_stdout("devhost", &format!("Sending SIGTERM to process {pid}..."));
+    output.info(("devhost", pid), "Sending SIGTERM...");
     match send_unix_signal(pid, libc::SIGTERM) {
         Ok(()) => {}
         Err(error) if error.raw_os_error() == Some(libc::ESRCH) => {
-            output.log_stdout("devhost", &format!("Process {pid} already stopped."));
+            output.info(("devhost", pid), "Process already stopped.");
             return Ok(());
         }
         Err(error) => return Err(format!("signal process {pid} with SIGTERM: {error}")),
@@ -402,20 +394,20 @@ fn stop_process(pid: i32, grace_period: Duration, output: &ServiceOutput) -> Res
     let deadline = Instant::now() + grace_period;
     while Instant::now() < deadline {
         if !procid::is_process_alive(pid) {
-            output.log_stdout("devhost", &format!("Process {pid} stopped cleanly."));
+            output.info(("devhost", pid), "Process stopped cleanly.");
             return Ok(());
         }
         thread::sleep(Duration::from_millis(100));
     }
 
-    output.log_stderr(
-        "devhost",
-        &format!("Process {pid} did not stop in time. Sending SIGKILL..."),
+    output.warn(
+        ("devhost", pid),
+        "Process did not stop in time. Sending SIGKILL...",
     );
     match send_unix_signal(pid, libc::SIGKILL) {
         Ok(()) => {}
         Err(error) if error.raw_os_error() == Some(libc::ESRCH) => {
-            output.log_stdout("devhost", &format!("Process {pid} already stopped."));
+            output.info(("devhost", pid), "Process already stopped.");
             return Ok(());
         }
         Err(error) => return Err(format!("kill process {pid}: {error}")),
@@ -423,7 +415,7 @@ fn stop_process(pid: i32, grace_period: Duration, output: &ServiceOutput) -> Res
 
     for _ in 0..10 {
         if !procid::is_process_alive(pid) {
-            output.log_stdout("devhost", &format!("Process {pid} terminated."));
+            output.info(("devhost", pid), "Process terminated.");
             return Ok(());
         }
         thread::sleep(Duration::from_millis(100));

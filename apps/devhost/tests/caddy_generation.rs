@@ -1,3 +1,6 @@
+#[path = "support/log_buffer.rs"]
+mod log_buffer;
+use log_buffer::LogBuffer;
 use std::{
     fs::{self, File},
     os::unix::fs::PermissionsExt,
@@ -225,14 +228,15 @@ fn failed_restart_is_retryable_and_cannot_certify_the_same_process() {
     };
     // A launcher reporting success without a ready server cannot publish proof.
     write_binary("#!/bin/sh\nexit 0\n");
-    let mut output = Vec::new();
+    let output = LogBuffer::new();
     assert!(
-        caddy::start_in_directory(&directory, &settings, Mode::Agent, &mut output, true).is_err()
+        caddy::start_in_directory(&directory, &settings, &output.output(Mode::Agent), true)
+            .is_err()
     );
-    assert!(String::from_utf8_lossy(&output).contains("did not become ready"));
+    assert!(output.text().contains("did not become ready"));
     assert!(!directory.join("runtime.json").exists());
     fs::remove_file(&binary).unwrap();
-    caddy::start_in_directory(&directory, &settings, Mode::Agent, &mut output, true).unwrap();
+    caddy::start_in_directory(&directory, &settings, &output.output(Mode::Agent), true).unwrap();
     let receipt = fs::read(directory.join("runtime.json")).unwrap();
     let mut older: serde_json::Value = serde_json::from_slice(&receipt).unwrap();
     older["restartGeneration"] = 0.into();
@@ -240,7 +244,7 @@ fn failed_restart_is_retryable_and_cannot_certify_the_same_process() {
     fs::write(directory.join("runtime.json"), &older).unwrap();
     let pid = fs::read_to_string(directory.join("caddy.pid")).unwrap();
     write_binary("#!/bin/sh\necho 'stop rejected' >&2\nexit 1\n");
-    let error = caddy::start_in_directory(&directory, &settings, Mode::Agent, &mut output, true)
+    let error = caddy::start_in_directory(&directory, &settings, &output.output(Mode::Agent), true)
         .unwrap_err();
     assert!(error.message.contains("Caddy stop failed"));
     assert_eq!(fs::read(directory.join("runtime.json")).unwrap(), older);
@@ -255,22 +259,33 @@ fn failed_restart_is_retryable_and_cannot_certify_the_same_process() {
     ));
     output.clear();
     assert!(
-        caddy::start_in_directory(&directory, &settings, Mode::Agent, &mut output, true).is_err()
+        caddy::start_in_directory(&directory, &settings, &output.output(Mode::Agent), true)
+            .is_err()
     );
-    assert!(String::from_utf8_lossy(&output).contains("did not start a fresh process"));
+    assert!(output.text().contains("did not start a fresh process"));
     assert_eq!(fs::read(directory.join("runtime.json")).unwrap(), older);
     fs::remove_file(&binary).unwrap();
-    caddy::start_in_directory(&directory, &settings, Mode::Agent, &mut output, true).unwrap();
+    caddy::start_in_directory(&directory, &settings, &output.output(Mode::Agent), true).unwrap();
     assert_ne!(fs::read(directory.join("runtime.json")).unwrap(), receipt);
     // Stack/serve startup shares the same upgrade mechanism.
     fs::remove_file(directory.join("runtime.json")).unwrap();
     assert!(
-        caddy::ensure_managed_caddy_runtime(&directory, &settings, Mode::Agent, &mut output, true)
-            .unwrap()
+        caddy::ensure_managed_caddy_runtime(
+            &directory,
+            &settings,
+            &output.output(Mode::Agent),
+            true
+        )
+        .unwrap()
     );
     assert!(
-        !caddy::ensure_managed_caddy_runtime(&directory, &settings, Mode::Agent, &mut output, true)
-            .unwrap()
+        !caddy::ensure_managed_caddy_runtime(
+            &directory,
+            &settings,
+            &output.output(Mode::Agent),
+            true
+        )
+        .unwrap()
     );
-    caddy::stop_in_directory(&directory, &settings, Mode::Agent, &mut output).unwrap();
+    caddy::stop_in_directory(&directory, &settings, &output.output(Mode::Agent)).unwrap();
 }

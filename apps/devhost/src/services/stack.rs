@@ -27,7 +27,7 @@ use crate::{
             cleanup_stale_stack_records, register_stack,
         },
     },
-    cliout::{self, ServiceOutput},
+    cliout::{Level, ServiceOutput, Stream},
     config::{self, MachineConfig},
     manifest::Manifest,
     services::{
@@ -353,19 +353,13 @@ impl ShutdownProgress {
 
     fn stopping(&mut self, service_name: &str) {
         if self.announced.insert(service_name.to_owned()) {
-            self.output.log_stdout(
-                &self.stack_name,
-                &format!("Stopping service {service_name}..."),
-            );
+            self.output.info(service_name, "Stopping service...");
         }
     }
 
     fn stopped(&self, service_name: &str, err: Option<&str>) {
         if err.is_none() {
-            self.output.log_stdout(
-                &self.stack_name,
-                &format!("Stopped service {service_name}."),
-            );
+            self.output.info(service_name, "Stopped service.");
         }
     }
 }
@@ -440,20 +434,18 @@ impl StackCleanup<'_> {
             }
         }
 
-        if !self.active_routes.is_empty() {
-            let mut caddy_out = self.output.caddy_stderr_writer();
-            if let Err(err) = routes::replace_routes_for_stack(
+        if !self.active_routes.is_empty()
+            && let Err(err) = routes::replace_routes_for_stack(
                 &self.caddy_dir,
                 &self.active_routes,
                 &[],
                 &self.manifest_path_str,
                 &self.stack_id,
-                self.output.mode(),
-                &mut caddy_out,
+                &self.output,
                 !self.debug_caddy,
-            ) {
-                cleanup_errors.push(err);
-            }
+            )
+        {
+            cleanup_errors.push(err);
         }
 
         for (bind_host, port) in &self.claimed_fixed_ports {
@@ -477,8 +469,7 @@ impl StackCleanup<'_> {
         if cleanup_errors.is_empty()
             && (was_ready || !self.started_services.is_empty() || !self.started_daemons.is_empty())
         {
-            self.output
-                .log_stdout(&self.manifest.name, "Stack stopped.");
+            self.output.info(&self.manifest.name, "Stack stopped.");
         }
         cleanup_errors
     }
@@ -686,7 +677,7 @@ pub fn start_stack(
         }
         options.configuration = cleanup.manifest.configuration.clone();
         for error in blocked.values().collect::<BTreeSet<_>>() {
-            options.output.log_stdout(&cleanup.manifest.name, error);
+            options.output.error(&cleanup.manifest.name, error);
         }
 
         let control = options
@@ -700,7 +691,7 @@ pub fn start_stack(
             option_env!("DEVHOST_BUILD_SOURCE_DIRECTORY").map(Path::new),
         )?;
         if let Some(warning) = warning {
-            options.output.log_stdout(&cleanup.manifest.name, &warning);
+            options.output.warn(&cleanup.manifest.name, &warning);
         }
         control.live.configure(&options.caddy_dir, dev_source);
         control.live.set_stack_id(options.stack_id.clone());
@@ -752,45 +743,33 @@ pub fn start_stack(
 
         let running_settings =
             read_applied_settings(&options.caddy_dir)?.unwrap_or_else(|| shared.caddy.clone());
-        let started_caddy =
-            if let Err(error) = caddy::ensure_admin_available(&running_settings.admin_address) {
-                if !options.serve_session {
-                    return Err(error.into());
-                }
-                caddy::start_in_directory(
-                    &options.caddy_dir,
-                    &shared.caddy,
-                    options.output.mode(),
-                    &mut options.output.caddy_stdout_writer(),
-                    true,
-                )?;
-                caddy::ensure_admin_available(&shared.caddy.admin_address)?;
-                true
-            } else {
-                caddy::ensure_managed_caddy_runtime(
-                    &options.caddy_dir,
-                    &shared.caddy,
-                    options.output.mode(),
-                    &mut options.output.caddy_stdout_writer(),
-                    !options.debug_caddy,
-                )?
-            };
+        let started_caddy = if let Err(error) =
+            caddy::ensure_admin_available(&running_settings.admin_address)
+        {
+            if !options.serve_session {
+                return Err(error.into());
+            }
+            caddy::start_in_directory(&options.caddy_dir, &shared.caddy, &options.output, true)?;
+            caddy::ensure_admin_available(&shared.caddy.admin_address)?;
+            true
+        } else {
+            caddy::ensure_managed_caddy_runtime(
+                &options.caddy_dir,
+                &shared.caddy,
+                &options.output,
+                !options.debug_caddy,
+            )?
+        };
         if !started_caddy
             && let Some(warning) = caddy::root_certificate_trust_warning(&options.caddy_dir)
         {
-            options.output.log_stdout(
-                &cleanup.manifest.name,
-                &cliout::warning(options.output.mode(), &warning),
-            );
+            options.output.warn(&cleanup.manifest.name, &warning);
         }
-
-        let mut caddy_out = options.output.caddy_stderr_writer();
         caddy::ctx(
             routes::apply_managed_settings(
                 &options.caddy_dir,
                 &shared.caddy,
-                options.output.mode(),
-                &mut caddy_out,
+                &options.output,
                 !options.debug_caddy,
             ),
             &format!("apply the devhost config file {config_path_label}"),
@@ -841,8 +820,7 @@ pub fn start_stack(
                 &initial_routes,
                 &manifest_path_str,
                 &options.stack_id,
-                options.output.mode(),
-                &mut caddy_out,
+                &options.output,
                 !options.debug_caddy,
             ),
             "replace stack routes",
@@ -933,7 +911,7 @@ pub fn start_stack(
                             }
                             Err(cleanup_error) => format!("{err}\ncleanup: {cleanup_error}"),
                         };
-                        options.output.log_stdout(&cleanup.manifest.name, &err);
+                        options.output.error(service_name, &err);
                         control.live.failed(service_name, &err);
                         if launch.detached {
                             return Err(fail_detached_not_ready(
@@ -971,8 +949,7 @@ pub fn start_stack(
                                     &updated_routes,
                                     &manifest_path_str,
                                     &options.stack_id,
-                                    options.output.mode(),
-                                    &mut caddy_out,
+                                    &options.output,
                                     !options.debug_caddy,
                                 )
                                 .map_err(|err| {
@@ -1007,7 +984,7 @@ pub fn start_stack(
                                     message,
                                 ));
                             }
-                            options.output.log_stdout(&cleanup.manifest.name, &message);
+                            options.output.error(service_name, &message);
                             control.live.failed(service_name, &message);
                             if let Some(exited) = exited_service {
                                 if let Some(code) = exited.read_exit_code() {
@@ -1024,13 +1001,7 @@ pub fn start_stack(
                 }
             } else {
                 if launch.detached {
-                    match wait_for_startup_health(
-                        &service,
-                        &cleanup.manifest.name,
-                        &options.output,
-                        &cancel,
-                        || None,
-                    ) {
+                    match wait_for_startup_health(&service, &options.output, &cancel, || None) {
                         Ok(()) => {}
                         Err(HealthWaitError::Canceled) => {
                             if let Some(sig) = check_termination_signal(
@@ -1066,7 +1037,7 @@ pub fn start_stack(
                     cleanup.manifest.caddy.https_port,
                 )
             {
-                options.output.log_stdout(&cleanup.manifest.name, &warning);
+                options.output.warn(service_name, &warning);
             }
         }
 
@@ -1276,7 +1247,7 @@ fn check_termination_signal(
     };
     if sig != 0 {
         cancel.store(true, Ordering::SeqCst);
-        output.log_stdout(
+        output.info(
             stack_name,
             &format!(
                 "Received {}; shutting down the stack.",
@@ -1391,7 +1362,7 @@ fn start_service_with_retries(
         }
 
         let exit_state = started.exit_state.clone();
-        match wait_for_startup_health(&service, &manifest.name, output, cancel, || {
+        match wait_for_startup_health(&service, output, cancel, || {
             *exit_state.0.lock().expect("exit lock")
         }) {
             Ok(()) => {
@@ -1428,11 +1399,10 @@ fn start_service_with_retries(
                     live.detach_process(service_name);
                 }
                 if !exited_before {
-                    output.log_stdout(
-                        &manifest.name,
+                    output.error(
+                        service_name,
                         &format!(
-                            "{err} Stopping service {} because its startup health check failed; sending SIGTERM (signal 15).",
-                            service.name
+                            "{err} Stopping the service because its startup health check failed; sending SIGTERM (signal 15)."
                         ),
                     );
                 }
@@ -1556,7 +1526,7 @@ fn start_service_process(
         let name = service.name.clone();
         let attempt = attempt_output.clone();
         output_threads.push(thread::spawn(move || {
-            pipe_reader_lines(pipe, &name, &out, false, &attempt);
+            pipe_reader_lines(pipe, (&name, pid), &out, false, &attempt);
         }));
     }
     if let Some(pipe) = stderr_pipe {
@@ -1564,7 +1534,7 @@ fn start_service_process(
         let name = service.name.clone();
         let attempt = attempt_output;
         output_threads.push(thread::spawn(move || {
-            pipe_reader_lines(pipe, &name, &out, true, &attempt);
+            pipe_reader_lines(pipe, (&name, pid), &out, true, &attempt);
         }));
     }
 
@@ -1599,7 +1569,7 @@ fn start_service_process(
 
 fn pipe_reader_lines<R: std::io::Read>(
     reader: R,
-    service_name: &str,
+    (service_name, pid): (&str, i32),
     output: &ServiceOutput,
     is_stderr: bool,
     attempt_output: &AttemptOutputLines,
@@ -1614,11 +1584,12 @@ fn pipe_reader_lines<R: std::io::Read>(
                 let text = String::from_utf8_lossy(&line);
                 let text = text.trim_end_matches(&['\r', '\n'][..]);
                 attempt_output.append(format!("[{service_name}] {text}"));
-                if is_stderr {
-                    output.write_child_stderr(service_name, text);
+                let stream = if is_stderr {
+                    Stream::Stderr
                 } else {
-                    output.write_child_stdout(service_name, text);
-                }
+                    Stream::Stdout
+                };
+                output.service_line(stream, (service_name, pid), text);
             }
             Err(err) => {
                 attempt_output.append(format!("[{service_name}] {err}"));
@@ -1741,7 +1712,7 @@ fn start_daemon_lifecycle_service(
             },
         )?;
     }
-    match wait_for_startup_health(service, &manifest.name, output, cancel, || None) {
+    match wait_for_startup_health(service, output, cancel, || None) {
         Ok(()) => Ok(()),
         Err(HealthWaitError::Canceled) => Err("canceled".to_owned()),
         Err(HealthWaitError::Failed(msg)) => Err(msg),
@@ -1919,17 +1890,24 @@ fn run_service_command_status(
     let _direct_guard = crate::services::containment::register_direct_child(child.id() as i32);
     let attempt = Arc::new(AttemptOutputLines::default());
     let mut readers = Readers::default();
+    let command_pid = child.id() as i32;
     if let Some(pipe) = child.stdout.take() {
         readers.spawn(
             pipe,
-            service.name.clone(),
+            (service.name.clone(), command_pid),
             output.clone(),
             false,
             attempt.clone(),
         );
     }
     if let Some(pipe) = child.stderr.take() {
-        readers.spawn(pipe, service.name.clone(), output.clone(), true, attempt);
+        readers.spawn(
+            pipe,
+            (service.name.clone(), command_pid),
+            output.clone(),
+            true,
+            attempt,
+        );
     }
     let mut canceled_at = None;
     let status = loop {
@@ -2077,9 +2055,9 @@ fn reassign_startup_auto_port(
     service_name: &str,
     output: &ServiceOutput,
 ) -> Result<(), String> {
-    output.log_stdout(
-        &manifest.name,
-        &format!("retrying {service_name} with a new auto port after a bind collision."),
+    output.warn(
+        service_name,
+        "Retrying with a new auto port after a bind collision.",
     );
     let (_, next) = reassign_auto_port(manifest, service_name)?;
     *manifest = next;
@@ -2206,7 +2184,7 @@ fn fail_detached_not_ready(
     if launch.detached
         && let Err(rec_err) = record_detached_failure(&launch.log_path, service_name)
     {
-        output.log_stdout(manifest_name, &cliout::warning(output.mode(), &rec_err));
+        output.warn(manifest_name, &rec_err);
     }
     StartStackError::Failure(message.into())
 }
@@ -2274,13 +2252,13 @@ pub fn log_service_urls(manifest: &ResolvedManifest, output: &ServiceOutput) {
         if manifest.remote.is_some() && service.hosts.is_empty() {
             continue;
         }
-        let display_name = if service.name == manifest.primary_service {
-            format!("{} (primary)", service.name)
+        let primary = if service.name == manifest.primary_service {
+            " (primary)"
         } else {
-            service.name.clone()
+            ""
         };
         for url in read_service_urls(service, https_port) {
-            output.log_stdout(&manifest.name, &format!("{display_name}: {url}"));
+            output.info(&service.name, &format!("{url}{primary}"));
         }
     }
 }
@@ -2288,7 +2266,7 @@ pub fn log_service_urls(manifest: &ResolvedManifest, output: &ServiceOutput) {
 pub fn log_stopped_services(manifest: &ResolvedManifest, output: &ServiceOutput) {
     let stopped = stopped_service_names(manifest);
     if !stopped.is_empty() {
-        output.log_stdout(
+        output.info(
             &manifest.name,
             &format!("not started: {}", stopped.join(", ")),
         );

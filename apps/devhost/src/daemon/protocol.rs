@@ -78,6 +78,10 @@ pub struct StoredLaunchSpec {
     #[serde(default)]
     pub non_unicode_environment: Vec<(Vec<u8>, Vec<u8>)>,
     pub mode: OutputMode,
+    /// Whether the client's terminal shows color, so a foreground stack's
+    /// lines match the rest of its output. Replacements and logs never color.
+    #[serde(default)]
+    pub color: bool,
     pub detached: bool,
     #[serde(default)]
     pub log_path: String,

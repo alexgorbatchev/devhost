@@ -168,10 +168,10 @@ async fn reconnect(
                 tokio::pin!(session);
                 tokio::select! {
                     _ = stop.changed() => {let _ = shutdown.send(()); let _ = session.await; return Ok(());},
-                    result = &mut session => if let Err(error) = result {eprintln!("remote connector disconnected: {error}");},
+                    result = &mut session => if let Err(error) = result {log_warning(&format!("remote connector disconnected: {error}"));},
                 }
             }
-            Err(error) => eprintln!("remote connector connection failed: {error}"),
+            Err(error) => log_warning(&format!("remote connector connection failed: {error}")),
         }
         let _ = ready.send(false);
         tokio::select! {
@@ -229,4 +229,10 @@ async fn termination() {
         }
     }
     let _ = tokio::signal::ctrl_c().await;
+}
+
+/// The worker's stderr is its log; report a lost relay connection there.
+fn log_warning(message: &str) {
+    crate::cliout::ServiceOutput::stdio(cli_command_kit::Mode::from_env(), &["devhost"])
+        .warn("devhost", message);
 }

@@ -15,6 +15,10 @@ struct Shell {
     terminal: Option<File>,
 }
 
+#[expect(
+    clippy::disallowed_methods,
+    reason = "a test's own progress, not devhost output"
+)]
 pub(super) fn phase(message: impl std::fmt::Display) {
     // Write directly so a hung test retains its last phase before libtest finishes.
     let mut stderr = std::io::stderr().lock();

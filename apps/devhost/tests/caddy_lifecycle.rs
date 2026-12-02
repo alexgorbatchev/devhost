@@ -12,11 +12,14 @@ use std::{
     time::Duration,
 };
 
+#[path = "support/log_buffer.rs"]
+mod log_buffer;
 use cli_command_kit::Mode;
 use devhost::{
     caddy::{self, routes::ActivateRouteOptions},
     config::CaddySettings,
 };
+use log_buffer::LogBuffer;
 
 #[path = "support/ports.rs"]
 mod fixture_ports;
@@ -85,8 +88,8 @@ struct LiveCaddyGuard {
 
 impl Drop for LiveCaddyGuard {
     fn drop(&mut self) {
-        let mut sink = Vec::new();
-        if caddy::stop_in_directory(&self.dir, &self.settings, Mode::Agent, &mut sink).is_err() {
+        let sink = LogBuffer::new();
+        if caddy::stop_in_directory(&self.dir, &self.settings, &sink.output(Mode::Agent)).is_err() {
             // A refusal under test must not keep this fixture's native proxy alive.
             let running = caddy::files::read_applied_settings(&self.dir)
                 .ok()
@@ -175,22 +178,26 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
         settings: settings_b.clone(),
     };
 
-    let mut log_a = Vec::new();
-    caddy::start_in_directory(&dir_a, &settings_a, Mode::Agent, &mut log_a, false)
+    let log_a = LogBuffer::new();
+    caddy::start_in_directory(&dir_a, &settings_a, &log_a.output(Mode::Agent), false)
         .unwrap_or_else(|e| panic!("start A failed: {}", e.message));
-    assert!(String::from_utf8_lossy(&log_a).contains("managed caddy started with"));
+    assert!(log_a.text().contains("managed caddy started with"));
 
-    let mut log_b = Vec::new();
-    caddy::start_in_directory(&dir_b, &settings_b, Mode::Agent, &mut log_b, true)
+    let log_b = LogBuffer::new();
+    caddy::start_in_directory(&dir_b, &settings_b, &log_b.output(Mode::Agent), true)
         .unwrap_or_else(|e| panic!("start B failed: {}", e.message));
-    assert!(String::from_utf8_lossy(&log_b).contains("managed caddy started with"));
+    assert!(log_b.text().contains("managed caddy started with"));
 
     // Starting an already running instance succeeds idempotently.
-    let mut again = Vec::new();
+    let again = LogBuffer::new();
     let original_receipt = fs::read(dir_a.join("runtime.json")).unwrap();
-    caddy::start_in_directory(&dir_a, &settings_a, Mode::Agent, &mut again, false)
+    caddy::start_in_directory(&dir_a, &settings_a, &again.output(Mode::Agent), false)
         .unwrap_or_else(|e| panic!("second start failed: {}", e.message));
-    assert!(String::from_utf8_lossy(&again).contains("managed caddy is already running with"));
+    assert!(
+        again
+            .text()
+            .contains("managed caddy is already running with")
+    );
     assert_eq!(
         fs::read(dir_a.join("runtime.json")).unwrap(),
         original_receipt
@@ -225,14 +232,13 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
         access_log_name: String::new(),
     };
 
-    let mut reload_log = Vec::new();
+    let reload_log = LogBuffer::new();
     caddy::routes::replace_routes(
         &dir_a,
         &[],
         std::slice::from_ref(&route_a),
         "/tmp/a/devhost.toml",
-        Mode::Agent,
-        &mut reload_log,
+        &reload_log.output(Mode::Agent),
         false,
     )
     .unwrap();
@@ -241,8 +247,7 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
         &[],
         std::slice::from_ref(&route_b),
         "/tmp/b/devhost.toml",
-        Mode::Agent,
-        &mut reload_log,
+        &reload_log.output(Mode::Agent),
         true,
     )
     .unwrap();
@@ -299,7 +304,7 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
     );
     wait_for_certificate(&settings_a, "cached-unknown.example.com");
     // Restore the fixed policy by reload: the unknown certificate stays cached.
-    caddy::start_in_directory(&dir_a, &settings_a, Mode::Agent, &mut again, true).unwrap();
+    caddy::start_in_directory(&dir_a, &settings_a, &again.output(Mode::Agent), true).unwrap();
     assert!(
         tls_connect(&settings_a, "cached-unknown.example.com")
             .status
@@ -319,9 +324,14 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
         let starts: Vec<_> = (0..3)
             .map(|_| {
                 scope.spawn(|| {
-                    let mut output = Vec::new();
-                    caddy::start_in_directory(&dir_a, &settings_a, Mode::Agent, &mut output, true)
-                        .unwrap_or_else(|error| panic!("upgrade failed: {}", error.message));
+                    let output = LogBuffer::new();
+                    caddy::start_in_directory(
+                        &dir_a,
+                        &settings_a,
+                        &output.output(Mode::Agent),
+                        true,
+                    )
+                    .unwrap_or_else(|error| panic!("upgrade failed: {}", error.message));
                     output
                 })
             })
@@ -333,7 +343,8 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
     });
     assert_eq!(
         logs.iter()
-            .filter(|log| String::from_utf8_lossy(log)
+            .filter(|log| log
+                .text()
                 .contains("Restarting shared Caddy for an updated runtime policy."))
             .count(),
         1
@@ -374,8 +385,8 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
     // A stale live PID never authorizes automatically stopping an unrelated process.
     let pid = fs::read(dir_a.join("caddy.pid")).unwrap();
     fs::write(dir_a.join("caddy.pid"), std::process::id().to_string()).unwrap();
-    let error =
-        caddy::start_in_directory(&dir_a, &settings_a, Mode::Agent, &mut again, true).unwrap_err();
+    let error = caddy::start_in_directory(&dir_a, &settings_a, &again.output(Mode::Agent), true)
+        .unwrap_err();
     assert!(
         error.message.contains("refusing automatic restart"),
         "{}",
@@ -402,21 +413,26 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
             .contains("Upgrade this devhost")
     );
     assert!(
-        caddy::start_in_directory(&dir_a, &settings_a, Mode::Agent, &mut again, true)
+        caddy::start_in_directory(&dir_a, &settings_a, &again.output(Mode::Agent), true)
             .unwrap_err()
             .message
             .contains("restart generation 2")
     );
     assert!(
-        caddy::stop_in_directory(&dir_a, &settings_a, Mode::Agent, &mut again)
+        caddy::stop_in_directory(&dir_a, &settings_a, &again.output(Mode::Agent))
             .unwrap_err()
             .message
             .contains("restart generation 2")
     );
     assert!(
-        caddy::routes::apply_managed_settings(&dir_a, &settings_a, Mode::Agent, &mut again, true)
-            .unwrap_err()
-            .contains("restart generation 2")
+        caddy::routes::apply_managed_settings(
+            &dir_a,
+            &settings_a,
+            &again.output(Mode::Agent),
+            true
+        )
+        .unwrap_err()
+        .contains("restart generation 2")
     );
     assert!(
         caddy::routes::replace_routes(
@@ -424,8 +440,7 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
             &[],
             std::slice::from_ref(&route_a),
             "/tmp/a/devhost.toml",
-            Mode::Agent,
-            &mut again,
+            &again.output(Mode::Agent),
             true
         )
         .unwrap_err()
@@ -437,13 +452,13 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
     // Current-generation start reloads through the applied address and retains its PID.
     let mut moved = settings_a.clone();
     moved.admin_address = format!("127.0.0.1:{}", reserve_port());
-    caddy::start_in_directory(&dir_a, &moved, Mode::Agent, &mut again, true).unwrap();
+    caddy::start_in_directory(&dir_a, &moved, &again.output(Mode::Agent), true).unwrap();
     caddy::ensure_admin_available(&moved.admin_address).unwrap();
     assert_eq!(
         fs::read(dir_a.join("runtime.json")).unwrap(),
         upgraded_receipt
     );
-    caddy::start_in_directory(&dir_a, &settings_a, Mode::Agent, &mut again, true).unwrap();
+    caddy::start_in_directory(&dir_a, &settings_a, &again.output(Mode::Agent), true).unwrap();
 
     let mut invalid = settings_a.clone();
     invalid.http_enabled = false;
@@ -457,7 +472,7 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&reject_reload, fs::Permissions::from_mode(0o700)).unwrap();
     }
-    let rejected = caddy::start_in_directory(&dir_a, &invalid, Mode::Agent, &mut again, true);
+    let rejected = caddy::start_in_directory(&dir_a, &invalid, &again.output(Mode::Agent), true);
     fs::remove_file(reject_reload).unwrap();
     assert!(
         rejected
@@ -476,8 +491,7 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
         !caddy::routes::apply_managed_settings(
             &dir_a,
             &settings_a,
-            Mode::Agent,
-            &mut reload_log,
+            &reload_log.output(Mode::Agent),
             true
         )
         .unwrap()
@@ -488,17 +502,16 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
         caddy::routes::apply_managed_settings(
             &dir_a,
             &updated_a,
-            Mode::Agent,
-            &mut reload_log,
+            &reload_log.output(Mode::Agent),
             true
         )
         .unwrap()
     );
 
     // Stop both instances cleanly and confirm pid & applied files are gone.
-    let mut stop_log_a = Vec::new();
-    caddy::stop_in_directory(&dir_a, &updated_a, Mode::Agent, &mut stop_log_a).unwrap();
-    assert!(String::from_utf8_lossy(&stop_log_a).contains("managed caddy stopped."));
+    let stop_log_a = LogBuffer::new();
+    caddy::stop_in_directory(&dir_a, &updated_a, &stop_log_a.output(Mode::Agent)).unwrap();
+    assert!(stop_log_a.text().contains("managed caddy stopped."));
     assert!(!dir_a.join("caddy.pid").exists());
     assert_eq!(
         fs::read(dir_a.join("runtime.json")).unwrap(),
@@ -506,9 +519,9 @@ fn two_isolated_live_caddy_instances_route_reload_and_stop_independently() {
     );
     assert!(!dir_a.join("applied.json").exists());
 
-    let mut stop_log_b = Vec::new();
-    caddy::stop_in_directory(&dir_b, &settings_b, Mode::Agent, &mut stop_log_b).unwrap();
-    assert!(String::from_utf8_lossy(&stop_log_b).contains("managed caddy stopped."));
+    let stop_log_b = LogBuffer::new();
+    caddy::stop_in_directory(&dir_b, &settings_b, &stop_log_b.output(Mode::Agent)).unwrap();
+    assert!(stop_log_b.text().contains("managed caddy stopped."));
     assert!(!dir_b.join("caddy.pid").exists());
 
     drop(guard_a);
@@ -543,14 +556,26 @@ fn download_and_privileged_ports_handle_success_and_platform_checks() {
     });
 
     let base = format!("http://{addr}/download");
-    let mut out = Vec::new();
-    caddy::download_from_base(&caddy_dir, "linux", "x86_64", &base, Mode::Agent, &mut out).unwrap();
+    let out = LogBuffer::new();
+    caddy::download_from_base(
+        &caddy_dir,
+        "linux",
+        "x86_64",
+        &base,
+        &out.output(Mode::Agent),
+    )
+    .unwrap();
     assert!(caddy_dir.join("caddy").exists());
-    assert!(String::from_utf8_lossy(&out).contains("Caddy downloaded to"));
+    assert!(out.text().contains("Caddy downloaded to"));
 
-    let err =
-        caddy::download_from_base(&caddy_dir, "windows", "arm64", &base, Mode::Agent, &mut out)
-            .unwrap_err();
+    let err = caddy::download_from_base(
+        &caddy_dir,
+        "windows",
+        "arm64",
+        &base,
+        &out.output(Mode::Agent),
+    )
+    .unwrap_err();
     assert!(err.message.contains("Failed to download Caddy: 500"));
     server.join().unwrap();
 
@@ -560,28 +585,36 @@ fn download_and_privileged_ports_handle_success_and_platform_checks() {
             "freebsd",
             "x86_64",
             &base,
-            Mode::Agent,
-            &mut out
+            &out.output(Mode::Agent)
         )
         .unwrap_err()
         .message
         .contains("Unsupported OS")
     );
     assert!(
-        caddy::download_from_base(&caddy_dir, "darwin", "mips", &base, Mode::Agent, &mut out)
-            .unwrap_err()
-            .message
-            .contains("Unsupported Architecture")
+        caddy::download_from_base(
+            &caddy_dir,
+            "darwin",
+            "mips",
+            &base,
+            &out.output(Mode::Agent)
+        )
+        .unwrap_err()
+        .message
+        .contains("Unsupported Architecture")
     );
 
     // Privileged ports on macOS skips cleanly; non-Linux errors.
-    let mut mac_out = Vec::new();
-    caddy::privileged_ports_for(&caddy_dir, "darwin", "arm64", Mode::Agent, &mut mac_out).unwrap();
+    let mac_out = LogBuffer::new();
+    caddy::privileged_ports_for(&caddy_dir, "darwin", "arm64", &mac_out.output(Mode::Agent))
+        .unwrap();
     assert!(
-        String::from_utf8_lossy(&mac_out).contains("does not need privileged-port setup on macOS.")
+        mac_out
+            .text()
+            .contains("does not need privileged-port setup on macOS.")
     );
     assert!(
-        caddy::privileged_ports_for(&caddy_dir, "windows", "amd64", Mode::Agent, &mut mac_out)
+        caddy::privileged_ports_for(&caddy_dir, "windows", "amd64", &mac_out.output(Mode::Agent))
             .unwrap_err()
             .message
             .contains("supported on Linux only")
@@ -604,17 +637,16 @@ fn download_and_privileged_ports_handle_success_and_platform_checks() {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&fake_caddy, fs::Permissions::from_mode(0o755)).unwrap();
     }
-    let mut err_log = Vec::new();
+    let err_log = LogBuffer::new();
     let err = caddy::routes::apply_managed_settings(
         &rollback_dir,
         &changed,
-        Mode::Agent,
-        &mut err_log,
+        &err_log.output(Mode::Agent),
         false,
     )
     .unwrap_err();
     assert!(err.contains("Caddy reload failed"), "{err}");
-    assert!(String::from_utf8_lossy(&err_log).contains("caddy: reload err"));
+    assert!(err_log.text().contains("[caddy] INFO reload err"));
     assert_eq!(
         caddy::files::read_applied_settings(&rollback_dir).unwrap(),
         Some(initial)
@@ -641,7 +673,7 @@ fn download_and_privileged_ports_handle_success_and_platform_checks() {
             .unwrap();
         assert!(ok.status.success(), "{:?}", ok.stderr);
         assert!(
-            String::from_utf8_lossy(&ok.stderr)
+            String::from_utf8_lossy(&ok.stdout)
                 .contains("managed caddy low-port binding enabled for")
         );
 
@@ -746,12 +778,12 @@ fn caddy_trust_and_start_error_paths_match_cli_contracts() {
     fs::write(&caddy_bin, "#!/bin/sh\nexit 0\n").unwrap();
     let trust_ok = run(&["caddy", "trust"], "1");
     assert!(trust_ok.status.success(), "{:?}", trust_ok.stderr);
-    assert!(String::from_utf8_lossy(&trust_ok.stderr).contains("managed caddy local CA trusted."));
+    assert!(String::from_utf8_lossy(&trust_ok.stdout).contains("managed caddy local CA trusted."));
     fs::write(&caddy_bin, "#!/bin/sh\necho 'sudo failed' >&2\nexit 1\n").unwrap();
     let trust_fail = run(&["caddy", "trust"], "1");
     assert_eq!(trust_fail.status.code(), Some(1));
     let fail_err = String::from_utf8_lossy(&trust_fail.stderr);
-    assert!(fail_err.contains("caddy: sudo failed"), "{fail_err}");
+    assert!(fail_err.contains("[caddy] INFO sudo failed"), "{fail_err}");
     assert!(fail_err.contains("Caddy trust failed."), "{fail_err}");
     server.join().unwrap();
     let _ = Path::new(&caddy_bin);

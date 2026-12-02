@@ -28,7 +28,7 @@ use super::{
 use crate::{
     Failure,
     caddy::stacks::{LiveStack, ManifestOverlapError},
-    cliout::{self, ServiceOutput},
+    cliout::ServiceOutput,
     daemon::protocol::{
         ExportedStack, FrameReader, OutputStream, Request, ServerEvent, StoredLaunchSpec,
         write_frame,
@@ -121,7 +121,7 @@ pub fn ensure_daemon(
     state_dir: &Path,
     executable: Option<&Path>,
     warning_output: Option<&ServiceOutput>,
-    mode: Mode,
+    _mode: Mode,
 ) -> Result<DaemonEndpoint, Failure> {
     ensure_state_dir(state_dir).map_err(Failure::from)?;
     let _lock = acquire_daemon_lock(state_dir, DAEMON_LOCK_TIMEOUT).map_err(Failure::from)?;
@@ -183,14 +183,9 @@ pub fn ensure_daemon(
                     && daemon_exe_id != current_exe_id
                     && let Some(output) = warning_output
                 {
-                    output.log_stderr(
-                        "devhost",
-                        &cliout::warning(
-                            mode,
-                            &format!(
-                                "running devhost daemon (PID {pid}) uses a different executable; run \"devhost restart\" to switch to this binary"
-                            ),
-                        ),
+                    output.warn(
+                        ("devhost", pid),
+                        "This devhost daemon uses a different executable; run \"devhost restart\" to switch to this binary.",
                     );
                 }
                 return Ok(DaemonEndpoint {
@@ -412,8 +407,13 @@ pub fn run_foreground(
         let mut stack_id = String::new();
         let mut cancel_sent = false;
 
-        let mut stdout = io::stdout();
-        let mut stderr = io::stderr();
+        // The supervisor already formatted these lines through the stack's
+        // logger; the client relays its bytes unchanged.
+        #[expect(
+            clippy::disallowed_methods,
+            reason = "relays lines the supervisor's logger already formatted"
+        )]
+        let (mut stdout, mut stderr) = (io::stdout(), io::stderr());
 
         loop {
             if !cancel_sent && !stack_id.is_empty() {
@@ -1522,6 +1522,7 @@ mod tests {
             environment: Default::default(),
             non_unicode_environment: Vec::new(),
             mode: Mode::Agent.into(),
+            color: false,
             detached: false,
             log_path: String::new(),
         };

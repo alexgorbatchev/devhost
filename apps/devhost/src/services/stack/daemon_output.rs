@@ -35,7 +35,7 @@ impl Readers {
     pub fn spawn<R: Read + AsRawFd + Send + 'static>(
         &mut self,
         pipe: R,
-        name: String,
+        (name, pid): (String, i32),
         output: ServiceOutput,
         stderr: bool,
         attempt: Arc<AttemptOutputLines>,
@@ -44,7 +44,7 @@ impl Readers {
         self.threads.push(thread::spawn(move || {
             pipe_reader_lines(
                 CancellablePipe { pipe, stop },
-                &name,
+                (&name, pid),
                 &output,
                 stderr,
                 &attempt,
@@ -211,7 +211,7 @@ mod tests {
         }));
         pipe_reader_lines(
             &b"bad \xff\nnext\nlast"[..],
-            "worker",
+            ("worker", 1),
             &output,
             false,
             &AttemptOutputLines::default(),

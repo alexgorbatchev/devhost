@@ -199,7 +199,7 @@ fn format_agent(info: &StackInfo) -> String {
     if !stack.started_at.is_empty() {
         fields.push(format!("createdAt={}", stack.started_at));
     }
-    let mut out = format!("devhost: stack {}\n", fields.join(" "));
+    let mut out = format!("stack {}\n", fields.join(" "));
     for service in &info.snapshot.services {
         let mut fields = vec![
             format!("name={}", agent_value(&service.name)),
@@ -223,7 +223,7 @@ fn format_agent(info: &StackInfo) -> String {
         if !service.last_output.is_empty() {
             fields.push(format!("last={}", quote(&service.last_output)));
         }
-        let _ = writeln!(out, "devhost: service {}", fields.join(" "));
+        let _ = writeln!(out, "service {}", fields.join(" "));
     }
     out
 }

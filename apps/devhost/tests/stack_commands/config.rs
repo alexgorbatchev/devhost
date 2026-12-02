@@ -231,16 +231,20 @@ fn machine_suffix_and_listener_validation_preserves_boundaries_before_mutation()
             Some(i32::from(!valid)),
             "{content}\n{output:?}"
         );
-        assert!(output.stdout.is_empty(), "{content}\n{output:?}");
-        let error = String::from_utf8(output.stderr).unwrap();
+        let (stdout, error) = (
+            String::from_utf8(output.stdout).unwrap(),
+            String::from_utf8(output.stderr).unwrap(),
+        );
         if valid {
             assert_eq!(
-                error, "devhost: managed caddy is not running.\n",
+                stdout, "[devhost] INFO managed caddy is not running.\n",
                 "{content}"
             );
+            assert!(error.is_empty(), "{content}\n{error}");
             assert!(fixture.path().join("state/caddy/Caddyfile").exists());
             assert!(!fixture.path().join("state/caddy/caddy.pid").exists());
         } else {
+            assert!(stdout.is_empty(), "{content}\n{stdout}");
             assert!(error.contains(field), "{content}\n{error}");
             assert!(!fixture.path().join("state").exists(), "{content}");
         }

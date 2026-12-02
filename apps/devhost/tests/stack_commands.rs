@@ -1,5 +1,8 @@
 #![cfg(any(target_os = "linux", target_os = "macos"))]
 
+#[path = "support/log_buffer.rs"]
+mod log_buffer;
+use log_buffer::LogBuffer;
 use std::{
     fs::{self, File, OpenOptions},
     net::TcpListener,
@@ -278,18 +281,17 @@ impl Runtime {
             settings,
             config,
         };
-        let mut startup = Vec::new();
+        let startup = LogBuffer::new();
         caddy::start_in_directory(
             &runtime.state().join("caddy"),
             &runtime.settings,
-            Mode::Agent,
-            &mut startup,
+            &startup.output(Mode::Agent),
             true,
         )
         .unwrap_or_else(|error| {
             panic!(
                 "{error:?}\n{}\n{}",
-                String::from_utf8_lossy(&startup),
+                startup.text(),
                 fs::read_to_string(runtime.state().join("caddy/caddy.stderr.log"))
                     .unwrap_or_default()
             )
@@ -438,7 +440,11 @@ impl Drop for Runtime {
                 }
             }
         }
-        let _ = caddy::stop_in_directory(&caddy, &self.settings, Mode::Agent, &mut Vec::new());
+        let _ = caddy::stop_in_directory(
+            &caddy,
+            &self.settings,
+            &LogBuffer::new().output(Mode::Agent),
+        );
     }
 }
 
@@ -812,7 +818,7 @@ fn global_restart_retires_deleted_launch_directories_and_restarts_healthy_stacks
             .unwrap_or_default();
         assert!(
             stdout.contains(&format!(
-                "Stopped {}{location} (PID {}) because its launch directory was removed.",
+                "[{}:{}] INFO Stopped{location} because its launch directory was removed.",
                 stack.name, stack.pid
             )),
             "{stdout}"

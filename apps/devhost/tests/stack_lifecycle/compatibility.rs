@@ -250,14 +250,15 @@ fn verify_https_health(trusted_certificate: bool) {
             );
             assert_eq!(process.stop(libc::SIGINT).code(), Some(130));
         } else {
+            // Health failures are errors, so they arrive on stderr.
             assert!(wait_until(Duration::from_secs(5), || fs::read_to_string(
-                root.join("stdout")
+                root.join("stderr")
             )
             .unwrap()
             .contains("startup health check failed")));
             if path == "/deadline" {
                 assert!(
-                    fs::read_to_string(root.join("stdout"))
+                    fs::read_to_string(root.join("stderr"))
                         .unwrap()
                         .contains("did not pass its health check within 850ms")
                 );

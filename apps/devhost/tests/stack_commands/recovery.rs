@@ -241,7 +241,14 @@ fn foreground_timeout_and_crash_remain_recoverable_without_automatic_respawn() {
     );
 
     fs::remove_file(project.join("healthy")).unwrap();
-    assert!(restart(&origin, &project).status().is_server_error());
+    let mut unhealthy = restart(&origin, &project);
+    assert!(
+        unhealthy.status().is_server_error(),
+        "restart response {}: {}; lifecycle: {}",
+        unhealthy.status(),
+        response_text(&runtime, name, &mut unhealthy),
+        fs::read_to_string(project.join("lifecycle.log")).unwrap_or_default(),
+    );
     assert_eq!(routed_status(&runtime, name)["canRestart"], true);
     fs::write(project.join("healthy"), "ready").unwrap();
     let mut restarted = restart(&origin, &project);

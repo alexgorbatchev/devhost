@@ -14,7 +14,7 @@ use crate::{
         files::create_managed_url,
         routes::{format_proxy_address, resolve_proxy_host},
     },
-    cliout::{self, ServiceOutput},
+    cliout::ServiceOutput,
     services::resolve::{HealthKind, ResolvedHealthConfig, ResolvedService},
 };
 
@@ -188,7 +188,6 @@ fn health_wait_failure(message: String, http: Option<(&str, HttpProbeFailure)>) 
 
 pub fn wait_for_startup_health<F>(
     service: &ResolvedService,
-    stack_name: &str,
     output: &ServiceOutput,
     cancel: &AtomicBool,
     read_exit_code: F,
@@ -198,7 +197,6 @@ where
 {
     wait_for_startup_health_with_delay(
         service,
-        stack_name,
         output,
         cancel,
         read_exit_code,
@@ -208,7 +206,6 @@ where
 
 fn wait_for_startup_health_with_delay<F>(
     service: &ResolvedService,
-    stack_name: &str,
     output: &ServiceOutput,
     cancel: &AtomicBool,
     mut read_exit_code: F,
@@ -236,11 +233,10 @@ where
             }
             last_progress = Some(now);
             let rounded_secs = (elapsed.as_millis() + 500) / 1000;
-            output.log_stdout(
-                stack_name,
+            output.info(
+                &service.name,
                 &format!(
-                    "Waiting for service {} to pass its {} (elapsed: {rounded_secs}s; timeout: {})...",
-                    service.name,
+                    "Waiting for the service to pass its {} (elapsed: {rounded_secs}s; timeout: {})...",
                     describe_startup_health(&service.health),
                     format_go_duration_ms(service.health.timeout_ms)
                 ),
@@ -248,13 +244,7 @@ where
             if mismatch.is_empty() {
                 mismatch = startup_bind_mismatch(service);
                 if !mismatch.is_empty() {
-                    output.log_stdout(
-                        stack_name,
-                        &cliout::warning(
-                            output.mode(),
-                            &format!("Service {}: {mismatch}", service.name),
-                        ),
-                    );
+                    output.warn(&service.name, &mismatch);
                 }
             }
         },
@@ -592,7 +582,13 @@ mod tests {
                             return true;
                         }
                         Err(error) => {
-                            eprintln!("{scheme} health server read failed: {error:?}");
+                            #[expect(
+                                clippy::disallowed_macros,
+                                reason = "a test fixture's own diagnostics, not devhost output"
+                            )]
+                            {
+                                eprintln!("{scheme} health server read failed: {error:?}");
+                            }
                             return false;
                         }
                     }
@@ -760,7 +756,7 @@ mod tests {
             port_source: "auto".to_owned(),
             watch: vec![],
         };
-        let err = wait_for_startup_health(&svc, "demo", &output, &cancel, || None).unwrap_err();
+        let err = wait_for_startup_health(&svc, &output, &cancel, || None).unwrap_err();
         let HealthWaitError::Failed(msg) = err else {
             panic!("expected failed health");
         };
@@ -768,7 +764,7 @@ mod tests {
 
         svc.health.kind = HealthKind::Http;
         svc.health.url = Some(format!("http://127.0.0.1:{tcp_port}/healthz"));
-        let err = wait_for_startup_health(&svc, "demo", &output, &cancel, || None).unwrap_err();
+        let err = wait_for_startup_health(&svc, &output, &cancel, || None).unwrap_err();
         let HealthWaitError::Failed(msg) = err else {
             panic!("expected failed http health");
         };
@@ -885,7 +881,6 @@ mod tests {
             };
             let err = wait_for_startup_health_with_delay(
                 &svc,
-                "demo",
                 &output,
                 &cancel,
                 || None,

@@ -57,7 +57,11 @@ fn foreign_runtime_is_preserved_and_trust_commands_use_only_the_selected_state()
             .output()
             .unwrap();
         assert_eq!(output.status.success(), !reject, "{output:?}");
-        let diagnostic = String::from_utf8_lossy(&output.stderr);
+        let diagnostic = format!(
+            "{}{}",
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
         assert!(
             diagnostic.contains(if reject {
                 "Caddy trust failed"

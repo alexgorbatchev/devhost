@@ -92,7 +92,7 @@ sys.exit(4)
     assert!(!process.0.wait().unwrap().success(), "{console}");
     assert!(console.contains("Startup log tail:"), "{console}");
     assert!(
-        console.contains("devhost: ERR: service bad did not become ready; full log:"),
+        console.contains("[devhost] ERROR service bad did not become ready; full log:"),
         "{console}"
     );
     let emitted: Vec<_> = console

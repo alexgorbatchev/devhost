@@ -1,0 +1,13 @@
+# devhost writes every terminal line through `cliout::ServiceOutput`, which
+# applies the shared `[label] LEVEL message` format, columns, and colors.
+disallowed-macros = [
+  { path = "std::print", reason = "write through cliout::ServiceOutput" },
+  { path = "std::println", reason = "write through cliout::ServiceOutput" },
+  { path = "std::eprint", reason = "write through cliout::ServiceOutput" },
+  { path = "std::eprintln", reason = "write through cliout::ServiceOutput" },
+  { path = "std::dbg", reason = "write through cliout::ServiceOutput" },
+]
+disallowed-methods = [
+  { path = "std::io::stdout", reason = "write through cliout::ServiceOutput" },
+  { path = "std::io::stderr", reason = "write through cliout::ServiceOutput" },
+]

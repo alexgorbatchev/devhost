@@ -33,18 +33,17 @@ impl Machine {
             caddy.admin_address, caddy.http_enabled, caddy.http_port, caddy.https_port, relay.url(), credentials, relay.fingerprint, relay.reverse_port,
         )).unwrap();
         let machine = Self { root, caddy };
-        let mut startup = Vec::new();
+        let startup = LogBuffer::new();
         caddy::start_in_directory(
             &machine.root.path().join("state/caddy"),
             &machine.caddy,
-            Mode::Agent,
-            &mut startup,
+            &startup.output(Mode::Agent),
             true,
         )
         .unwrap_or_else(|error| {
             panic!(
                 "{error:?}\n{}\n{}",
-                String::from_utf8_lossy(&startup),
+                startup.text(),
                 fs::read_to_string(machine.root.path().join("state/caddy/caddy.stderr.log"))
                     .unwrap_or_default()
             )
@@ -60,7 +59,7 @@ impl Machine {
                 "{}",
                 stack.logs()
             );
-            stack.logs().contains("files (primary):")
+            stack.logs().contains(" (primary)\n")
         });
         stack
     }
@@ -186,8 +185,7 @@ impl Drop for Machine {
         let _ = caddy::stop_in_directory(
             &self.root.path().join("state/caddy"),
             &self.caddy,
-            Mode::Agent,
-            &mut Vec::new(),
+            &LogBuffer::new().output(Mode::Agent),
         );
     }
 }
@@ -447,7 +445,13 @@ fn cli_stacks_share_connector_reload_hosts_and_withdraw_only_owned_routes() {
         || match tls_request(&machine, "alpha.preview.example.test") {
             Ok(response) => response.contains("alpha content"),
             Err(error) => {
-                eprintln!("configured certificate not ready: {error}");
+                #[expect(
+                    clippy::disallowed_macros,
+                    reason = "a test's own diagnostics, not devhost output"
+                )]
+                {
+                    eprintln!("configured certificate not ready: {error}");
+                }
                 false
             }
         },
@@ -459,7 +463,7 @@ fn cli_stacks_share_connector_reload_hosts_and_withdraw_only_owned_routes() {
     assert!(
         alpha
             .logs()
-            .contains("https://alpha.preview.example.test\n"),
+            .contains("https://alpha.preview.example.test (primary)\n"),
         "{}",
         alpha.logs()
     );
@@ -566,7 +570,7 @@ fn cli_stacks_share_connector_reload_hosts_and_withdraw_only_owned_routes() {
     let mut local = machine.start("local", true);
     assert!(
         local.logs().contains(&format!(
-            "https://local.localhost:{}\n",
+            "https://local.localhost:{} (primary)\n",
             machine.caddy.https_port
         )),
         "{}",

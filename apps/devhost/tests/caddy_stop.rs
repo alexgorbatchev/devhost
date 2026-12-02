@@ -54,8 +54,8 @@ fn caddy_stop_handles_not_running_stale_pid_and_applied_settings() {
         .unwrap();
     assert!(output.status.success(), "{:?}", output.stderr);
     assert_eq!(
-        String::from_utf8(output.stderr).unwrap(),
-        "devhost: managed caddy is not running.\n"
+        String::from_utf8(output.stdout).unwrap(),
+        "[devhost] INFO managed caddy is not running.\n"
     );
     let caddyfile = fs::read_to_string(root.join("state/caddy/Caddyfile")).unwrap();
     assert!(caddyfile.contains("admin 127.0.0.1:0"));
@@ -90,8 +90,8 @@ fn caddy_stop_handles_not_running_stale_pid_and_applied_settings() {
         .unwrap();
     assert!(output.status.success(), "{:?}", output.stderr);
     assert_eq!(
-        String::from_utf8(output.stderr).unwrap(),
-        "devhost | managed caddy is not running. Removed the stale pid file.\n"
+        String::from_utf8(output.stdout).unwrap(),
+        "[devhost]         INFO  managed caddy is not running. Removed the stale pid file.\n"
     );
     assert!(!root.join("state/caddy/caddy.pid").exists());
     assert!(!root.join("state/caddy/applied.json").exists());
@@ -160,8 +160,8 @@ fn caddy_stop_rejects_foreign_instance_and_stops_managed_instance() {
         .unwrap();
     assert_eq!(output.status.code(), Some(1));
     let stderr = String::from_utf8(output.stderr).unwrap();
-    assert!(stderr.contains("caddy: stop boom"), "{stderr}");
-    assert!(stderr.contains("caddy: extra detail"), "{stderr}");
+    assert!(stderr.contains("[caddy] INFO stop boom"), "{stderr}");
+    assert!(stderr.contains("[caddy] INFO extra detail"), "{stderr}");
     assert!(stderr.contains("Caddy stop failed."), "{stderr}");
 
     // With a succeeding fake managed caddy binary, pid/applied are removed.
@@ -178,8 +178,8 @@ fn caddy_stop_rejects_foreign_instance_and_stops_managed_instance() {
         .unwrap();
     assert!(output.status.success(), "{:?}", output.stderr);
     assert_eq!(
-        String::from_utf8(output.stderr).unwrap(),
-        "devhost: managed caddy stopped.\n"
+        String::from_utf8(output.stdout).unwrap(),
+        "[devhost] INFO managed caddy stopped.\n"
     );
     assert!(!caddy_dir.join("caddy.pid").exists());
     assert!(!caddy_dir.join("applied.json").exists());

@@ -7,7 +7,6 @@ use std::{
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 
-use cli_command_kit::Mode;
 use serde::{Deserialize, Serialize};
 
 use super::{
@@ -49,9 +48,9 @@ fn stop_zombie(
     output: Option<&ServiceOutput>,
 ) -> Result<(), String> {
     if let Some(out) = output {
-        out.log_stdout(
-            "devhost",
-            &format!("Stopping zombie PID {pid} claiming {claim}..."),
+        out.info(
+            ("devhost", pid),
+            &format!("Stopping zombie claiming {claim}..."),
         );
     }
     #[cfg(unix)]
@@ -69,9 +68,9 @@ fn stop_zombie(
     while Instant::now() < deadline {
         if !procid::is_record_owner_alive(pid, start_identity) {
             if let Some(out) = output {
-                out.log_stdout(
-                    "devhost",
-                    &format!("Stopped zombie PID {pid} claiming {claim}."),
+                out.info(
+                    ("devhost", pid),
+                    &format!("Stopped zombie claiming {claim}."),
                 );
             }
             return Ok(());
@@ -162,7 +161,7 @@ fn stop_in_process_zombie(
     output: Option<&ServiceOutput>,
 ) -> Result<(), String> {
     if let Some(output) = output {
-        output.log_stdout(
+        output.info(
             "devhost",
             &format!("Stopping zombie stack {owner_stack_id} holding {claim}..."),
         );
@@ -171,7 +170,7 @@ fn stop_in_process_zombie(
         stopper(owner_stack_id)?;
     }
     if let Some(output) = output {
-        output.log_stdout(
+        output.info(
             "devhost",
             &format!("Stopped zombie stack {owner_stack_id} holding {claim}."),
         );
@@ -591,8 +590,7 @@ pub fn release_orphaned_owner_records(
     owner_pid: i32,
     manifest_path: &str,
     active_stack_ids: &BTreeSet<String>,
-    mode: Mode,
-    output: &mut impl io::Write,
+    output: &ServiceOutput,
 ) -> Result<usize, String> {
     let _lock = route_lock(caddy_dir)?;
     let target_identity = crate::paths::manifest_identity(Path::new(manifest_path));
@@ -669,7 +667,7 @@ pub fn release_orphaned_owner_records(
         }
         sync_not_found_site(caddy_dir, &settings)?;
         if running {
-            reload_managed_caddy(caddy_dir, &settings.admin_address, mode, output, true)?;
+            reload_managed_caddy(caddy_dir, &settings.admin_address, output, true)?;
         }
     }
     Ok(removed)
@@ -680,8 +678,7 @@ pub fn replace_routes(
     previous: &[ActivateRouteOptions],
     options: &[ActivateRouteOptions],
     manifest_path: &str,
-    mode: Mode,
-    output: &mut impl io::Write,
+    output: &ServiceOutput,
     quiet: bool,
 ) -> Result<(), String> {
     replace_routes_for_stack(
@@ -690,7 +687,6 @@ pub fn replace_routes(
         options,
         manifest_path,
         "",
-        mode,
         output,
         quiet,
     )
@@ -703,8 +699,7 @@ pub fn replace_routes_for_stack(
     options: &[ActivateRouteOptions],
     manifest_path: &str,
     stack_id: &str,
-    mode: Mode,
-    output: &mut impl io::Write,
+    output: &ServiceOutput,
     quiet: bool,
 ) -> Result<(), String> {
     let mut affected: Vec<&ActivateRouteOptions> = options.iter().collect();
@@ -781,7 +776,7 @@ pub fn replace_routes_for_stack(
             return Ok(());
         }
         reload_attempted = true;
-        reload_managed_caddy(caddy_dir, &settings.admin_address, mode, output, quiet)
+        reload_managed_caddy(caddy_dir, &settings.admin_address, output, quiet)
     })();
 
     if let Err(original) = apply {
@@ -798,7 +793,7 @@ pub fn replace_routes_for_stack(
         if reload_attempted
             && snapshots.iter().any(|snap| snap.contents.is_some())
             && let Err(error) =
-                reload_managed_caddy(caddy_dir, &settings.admin_address, mode, output, quiet)
+                reload_managed_caddy(caddy_dir, &settings.admin_address, output, quiet)
         {
             errors.push(format!("reload restored Caddy configuration: {error}"));
         }
@@ -810,8 +805,7 @@ pub fn replace_routes_for_stack(
 pub fn apply_managed_settings(
     caddy_dir: &Path,
     settings: &CaddySettings,
-    mode: Mode,
-    output: &mut impl io::Write,
+    output: &ServiceOutput,
     quiet: bool,
 ) -> Result<bool, String> {
     let _lock = route_lock(caddy_dir)?;
@@ -826,8 +820,7 @@ pub fn apply_managed_settings(
         let _ = render_managed_settings(caddy_dir, &running);
         return Err(error);
     }
-    if let Err(error) = reload_managed_caddy(caddy_dir, &running.admin_address, mode, output, quiet)
-    {
+    if let Err(error) = reload_managed_caddy(caddy_dir, &running.admin_address, output, quiet) {
         let _ = render_managed_settings(caddy_dir, &running);
         return Err(error);
     }
@@ -1529,7 +1522,7 @@ mod tests {
         let fixture = tempfile::tempdir().unwrap();
         let caddy_dir = fixture.path().join("caddy");
         files::prepare_directories(&caddy_dir).unwrap();
-        let mut log = Vec::new();
+        let (log, _log) = crate::cliout::capture::combined(cli_command_kit::Mode::Agent);
 
         let root_route = ActivateRouteOptions {
             proxy_local_origin: true,
@@ -1558,8 +1551,7 @@ mod tests {
             &[],
             &[root_route.clone(), api_route.clone()],
             "/tmp/a/devhost.toml",
-            Mode::Agent,
-            &mut log,
+            &log,
             true,
         )
         .unwrap();
@@ -1584,8 +1576,7 @@ mod tests {
             std::slice::from_ref(&api_route),
             &[bad_route],
             "/tmp/a/devhost.toml",
-            Mode::Agent,
-            &mut log,
+            &log,
             true,
         )
         .unwrap_err();
@@ -1599,8 +1590,7 @@ mod tests {
             &[root_route],
             &[],
             "/tmp/a/devhost.toml",
-            Mode::Agent,
-            &mut log,
+            &log,
             true,
         )
         .unwrap();

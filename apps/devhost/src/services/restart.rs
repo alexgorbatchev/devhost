@@ -109,7 +109,7 @@ pub fn restart_stacks(
         .collect();
     if stacks.is_empty() {
         return output
-            .log_stdout_checked("devhost", "No running stacks to restart.")
+            .info_checked("devhost", "No running stacks to restart.")
             .map_err(|error| error.to_string());
     }
     let directory = tempfile::Builder::new()
@@ -209,6 +209,8 @@ pub fn restart_stacks(
                 }
             }
             let mut spec = exported.spec.clone();
+            // A replacement writes to its log, never to the caller's terminal.
+            spec.color = false;
             if let LaunchKind::Manifest {
                 ref mut local,
                 ref mut remote,
@@ -306,18 +308,12 @@ pub fn restart_stacks(
             else {
                 continue;
             };
-            output
-                .log_stdout_checked(
-                    "devhost",
-                    &format!(
-                        "Restarting {} in {} (PID {}); log: {}",
-                        stack.name,
-                        stack_directory(&stack, &spec.cwd),
-                        stack.pid,
-                        cliout::display_path(&log_path.to_string_lossy())
-                    ),
-                )
-                .map_err(|error| error.to_string())?;
+            report_restarting(
+                output,
+                &stack,
+                &stack_directory(&stack, &spec.cwd),
+                &log_path,
+            )?;
             let binary_changed =
                 !daemon_exe_identity.is_empty() && daemon_exe_identity != current_exe_id;
             let directory = stack_directory(&stack, &spec.cwd);
@@ -344,15 +340,9 @@ pub fn restart_stacks(
                 })
             } else {
                 if binary_changed {
-                    output.log_stderr(
-                        "devhost",
-                        &cliout::warning(
-                            output.mode(),
-                            &format!(
-                                "shared daemon PID {} hosts other stacks; run \"devhost restart\" to switch it to the new binary",
-                                stack.pid
-                            ),
-                        ),
+                    output.warn(
+                        ("devhost", stack.pid),
+                        "This shared daemon hosts other stacks; run \"devhost restart\" to switch it to the new binary.",
                     );
                 }
                 daemon::client::restart_stack_in_daemon(
@@ -363,12 +353,9 @@ pub fn restart_stacks(
                 )
             };
             match result {
-                Ok((_, new_pid, new_name)) => output
-                    .log_stdout_checked(
-                        "devhost",
-                        &restarted_message(&new_name, &directory, new_pid),
-                    )
-                    .map_err(|error| error.to_string())?,
+                Ok((_, new_pid, new_name)) => {
+                    report_restarted(output, &new_name, &directory, new_pid)?
+                }
                 Err(error) => errors.push(format!(
                     "restart {} (PID {}), log {}: {error}",
                     stack.name,
@@ -442,18 +429,12 @@ pub fn restart_stacks(
                 continue;
             }
             for item in &replace_list {
-                output
-                    .log_stdout_checked(
-                        "devhost",
-                        &format!(
-                            "Restarting {} in {} (PID {}); log: {}",
-                            item.stack.name,
-                            stack_directory(&item.stack, &item.spec.cwd),
-                            item.stack.pid,
-                            cliout::display_path(&item.log_path.to_string_lossy())
-                        ),
-                    )
-                    .map_err(|error| error.to_string())?;
+                report_restarting(
+                    output,
+                    &item.stack,
+                    &stack_directory(&item.stack, &item.spec.cwd),
+                    &item.log_path,
+                )?;
             }
             match daemon::client::drain_daemon(
                 Path::new(&socket),
@@ -468,9 +449,7 @@ pub fn restart_stacks(
                     }
                     for (stack, reason) in retire_list {
                         if stopped.contains(&stack.stack_id) {
-                            output
-                                .log_stdout_checked("devhost", &retired_message(&stack, reason))
-                                .map_err(|error| error.to_string())?;
+                            report_retired(output, &stack, reason)?;
                         }
                     }
                     for item in replace_list {
@@ -508,12 +487,9 @@ pub fn restart_stacks(
                 item.record_log,
                 output.mode(),
             ) {
-                Ok((_, new_pid, new_name)) => output
-                    .log_stdout_checked(
-                        "devhost",
-                        &restarted_message(&new_name, &directory, new_pid),
-                    )
-                    .map_err(|error| error.to_string())?,
+                Ok((_, new_pid, new_name)) => {
+                    report_restarted(output, &new_name, &directory, new_pid)?
+                }
                 Err(error) => errors.push(format!(
                     "restart {} (PID {}), log {}: {error}",
                     item.stack.name,
@@ -536,9 +512,7 @@ pub fn restart_stacks(
             }
             RestartAction::Retire(stack, reason) => {
                 match stop_stack(&stack, &caddy_dir) {
-                    Ok(()) => output
-                        .log_stdout_checked("devhost", &retired_message(&stack, reason))
-                        .map_err(|error| error.to_string())?,
+                    Ok(()) => report_retired(output, &stack, reason)?,
                     Err(error) => errors.push(format!(
                         "stop {} (PID {}) because {reason}: {error}",
                         stack.name, stack.pid
@@ -547,18 +521,12 @@ pub fn restart_stacks(
                 continue;
             }
         };
-        output
-            .log_stdout_checked(
-                "devhost",
-                &format!(
-                    "Restarting {} in {} (PID {}); log: {}",
-                    launch.stack.name,
-                    stack_directory(&launch.stack, &launch.spec.cwd),
-                    launch.stack.pid,
-                    cliout::display_path(&launch.log_path.to_string_lossy())
-                ),
-            )
-            .map_err(|error| error.to_string())?;
+        report_restarting(
+            output,
+            &launch.stack,
+            &stack_directory(&launch.stack, &launch.spec.cwd),
+            &launch.log_path,
+        )?;
         if let Err(error) = replace_stack(&launch, state_dir, &caddy_dir, &executable, output) {
             errors.push(format!(
                 "restart {} (PID {}), log {}: {error}",
@@ -768,6 +736,7 @@ fn legacy_launch_to_spec(
             environment: unicode_env,
             non_unicode_environment: non_unicode_env,
             mode: mode.into(),
+            color: false,
             detached: false,
             log_path: String::new(),
         },
@@ -811,20 +780,49 @@ fn stack_directory(stack: &LiveStack, cwd: &Path) -> String {
     cliout::display_path(&directory.to_string_lossy())
 }
 
-fn restarted_message(name: &str, directory: &str, pid: i32) -> String {
-    format!("Restarted {name} in {directory} (PID {pid}); services may still be starting.")
+fn report_restarting(
+    output: &ServiceOutput,
+    stack: &LiveStack,
+    directory: &str,
+    log_path: &Path,
+) -> Result<(), String> {
+    output
+        .info_checked(
+            (&stack.name, stack.pid),
+            &format!(
+                "Restarting in {directory}; log: {}",
+                cliout::display_path(&log_path.to_string_lossy())
+            ),
+        )
+        .map_err(|error| error.to_string())
 }
 
-fn retired_message(stack: &LiveStack, reason: &str) -> String {
+fn report_restarted(
+    output: &ServiceOutput,
+    name: &str,
+    directory: &str,
+    pid: i32,
+) -> Result<(), String> {
+    output
+        .info_checked(
+            (name, pid),
+            &format!("Restarted in {directory}; services may still be starting."),
+        )
+        .map_err(|error| error.to_string())
+}
+
+fn report_retired(output: &ServiceOutput, stack: &LiveStack, reason: &str) -> Result<(), String> {
     let location = Path::new(&stack.manifest_path)
         .parent()
         .filter(|_| !stack.manifest_path.is_empty())
         .map(|directory| format!(" in {}", cliout::display_path(&directory.to_string_lossy())))
         .unwrap_or_default();
-    format!(
-        "Stopped {}{location} (PID {}) because {reason}.",
-        stack.name, stack.pid
-    )
+    output
+        .info_checked(
+            (&stack.name, stack.pid),
+            &format!("Stopped{location} because {reason}."),
+        )
+        .map_err(|error| error.to_string())
 }
 
 /// Reports whether a manifest stack's manifest still exists. A removed
@@ -1060,16 +1058,12 @@ fn replace_stack(
         launch.record_log,
         output.mode(),
     )?;
-    output
-        .log_stdout_checked(
-            "devhost",
-            &restarted_message(
-                &new_name,
-                &stack_directory(&launch.stack, &launch.spec.cwd),
-                new_pid,
-            ),
-        )
-        .map_err(|error| error.to_string())
+    report_restarted(
+        output,
+        &new_name,
+        &stack_directory(&launch.stack, &launch.spec.cwd),
+        new_pid,
+    )
 }
 
 fn stop_stack(stack: &LiveStack, caddy_dir: &Path) -> Result<(), String> {
@@ -1466,12 +1460,14 @@ mod tests {
                 .unwrap_err()
                 .starts_with("read manifest ")
         );
+        let (log, buffer) = cliout::capture::combined(Mode::Agent);
+        report_retired(&log, &live, MANIFEST_REMOVED).unwrap();
         assert_eq!(
-            retired_message(&live, MANIFEST_REMOVED),
+            buffer.text(),
             format!(
-                "Stopped capture in {} (PID {}) because its manifest was removed.",
+                "[capture:{}] INFO Stopped in {} because its manifest was removed.\n",
+                live.pid,
                 cliout::display_path(&root.to_string_lossy()),
-                live.pid
             )
         );
         record(&root.join("caddy"), &live);
@@ -1488,13 +1484,17 @@ mod tests {
         );
         live.manifest_path.clear();
         assert_eq!(stack_directory(&live, Path::new("/launch")), "/launch");
+        let (log, buffer) = cliout::capture::combined(Mode::Agent);
+        report_retired(&log, &live, LAUNCH_DIRECTORY_REMOVED).unwrap();
+        report_restarted(&log, "capture", "~/project", 7).unwrap();
+        report_restarting(&log, &live, "~/project", Path::new("/logs/x.log")).unwrap();
         assert_eq!(
-            retired_message(&live, LAUNCH_DIRECTORY_REMOVED),
-            "Stopped capture (PID 1) because its launch directory was removed."
-        );
-        assert_eq!(
-            restarted_message("capture", "~/project", 7),
-            "Restarted capture in ~/project (PID 7); services may still be starting."
+            buffer.text(),
+            concat!(
+                "[capture:1] INFO Stopped because its launch directory was removed.\n",
+                "[capture:7] INFO Restarted in ~/project; services may still be starting.\n",
+                "[capture:1] INFO Restarting in ~/project; log: /logs/x.log\n",
+            )
         );
     }
 
@@ -1565,6 +1565,7 @@ mod tests {
                 environment: BTreeMap::new(),
                 non_unicode_environment: Vec::new(),
                 mode: Mode::Agent.into(),
+                color: false,
                 detached: false,
                 log_path: String::new(),
             },

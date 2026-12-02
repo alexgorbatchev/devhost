@@ -106,7 +106,7 @@ impl Runtime<'_> {
                 http.insert(port, host.clone());
                 discovery.rejected.remove(&port);
             } else if discovery.rejected.insert(port) {
-                self.options.output.log_stdout(&self.manifest.name, &format!("Port {port} is listening but has not responded to HTTP; waiting before routing it."));
+                self.options.output.info(&self.manifest.name, &format!("Port {port} is listening but has not responded to HTTP; waiting before routing it."));
             }
         }
         discovery
@@ -164,8 +164,7 @@ impl Runtime<'_> {
             &routes,
             "",
             &self.options.stack_id,
-            self.options.output.mode(),
-            &mut self.options.output.caddy_stderr_writer(),
+            &self.options.output,
             !self.options.debug_caddy,
         )?;
         *self.routes = routes;
@@ -184,7 +183,7 @@ impl Runtime<'_> {
         let urls = collect_manifest_service_urls(self.manifest);
         for url in &urls {
             if !previous_urls.contains(url) {
-                self.options.output.log_stdout(&self.manifest.name, url);
+                self.options.output.info(&self.manifest.name, url);
             }
         }
         if ready {

@@ -64,7 +64,7 @@ fn reports_missing_state_and_certificates_without_creating_directories() {
     assert!(output.stdout.is_empty());
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
-        "devhost: ERR: Could not determine the devhost state directory. Set DEVHOST_STATE_DIR or HOME.\n"
+        "[devhost] ERROR Could not determine the devhost state directory. Set DEVHOST_STATE_DIR or HOME.\n"
     );
 
     let output = command(root)
@@ -77,7 +77,7 @@ fn reports_missing_state_and_certificates_without_creating_directories() {
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
         format!(
-            "devhost: ERR: Managed Caddy root certificate not found at {}. Run 'devhost caddy start' first.\n",
+            "[devhost] ERROR Managed Caddy root certificate not found at {}. Run 'devhost caddy start' first.\n",
             path.display()
         )
     );

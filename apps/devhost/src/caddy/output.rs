@@ -1,8 +1,5 @@
-use std::io::Write;
-
-use cli_command_kit::Mode;
-
-use super::log_labeled;
+use super::ctx;
+use crate::cliout::{Level, ServiceOutput, Stream};
 
 const SCREENED_CADDY_MESSAGES: &[&str] = &[
     "Successfully started Caddy",
@@ -22,8 +19,7 @@ struct CaddyLogEntry {
 }
 
 pub(crate) fn write_caddy_output(
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
     bytes: &[u8],
     failed: bool,
 ) -> Result<(), String> {
@@ -36,15 +32,28 @@ pub(crate) fn write_caddy_output(
         if !failed && matches!(entry.level.as_str(), "DEBUG" | "INFO") {
             continue;
         }
-        let formatted =
-            if !entry.level.is_empty() && !matches!(entry.level.as_str(), "DEBUG" | "INFO") {
-                format!("{} {}", entry.level, entry.text)
-            } else {
-                entry.text
-            };
-        log_labeled(mode, output, "caddy", &formatted)?;
+        // Caddy's own lines are diagnostics, so they stay on stderr.
+        ctx(
+            output.log_to(
+                Stream::Stderr,
+                caddy_level(&entry.level),
+                "caddy",
+                &entry.text,
+            ),
+            "write managed Caddy log",
+        )?;
     }
     Ok(())
+}
+
+/// Maps Caddy's log levels onto devhost's: anything worse than a warning is an
+/// error, and lines without a level are information.
+fn caddy_level(level: &str) -> Level {
+    match level {
+        "WARN" => Level::Warn,
+        "ERROR" | "PANIC" | "FATAL" | "DPANIC" => Level::Error,
+        _ => Level::Info,
+    }
 }
 
 fn is_screened(text: &str) -> bool {
@@ -157,7 +166,7 @@ mod tests {
 
     #[test]
     fn filters_screened_and_info_lines_on_success_and_preserves_warnings() {
-        let mut out = Vec::new();
+        let (output, buffer) = crate::cliout::capture::combined(cli_command_kit::Mode::Agent);
         let input = concat!(
             "Successfully started Caddy (pid=1)\n",
             "{\"level\":\"info\",\"ts\":1,\"logger\":\"admin\",\"msg\":\"admin endpoint started\"}\n",
@@ -166,28 +175,19 @@ mod tests {
             "2026/10/19 23:31:49\tERROR\tbind\tfailed\n",
             "plain line  \r\n"
         );
-        write_caddy_output(Mode::Agent, &mut out, input.as_bytes(), false).unwrap();
-        let rendered = String::from_utf8(out).unwrap();
+        write_caddy_output(&output, input.as_bytes(), false).unwrap();
         assert_eq!(
-            rendered,
+            buffer.text(),
             concat!(
-                "caddy: WARN tls: storage is slow count=2 dir=/tmp\n",
-                "caddy: ERROR bind failed\n",
-                "caddy: plain line\n",
+                "[caddy] WARN tls: storage is slow count=2 dir=/tmp\n",
+                "[caddy] ERROR bind failed\n",
+                "[caddy] INFO plain line\n",
             )
         );
 
-        let mut failed_out = Vec::new();
-        write_caddy_output(
-            Mode::Human,
-            &mut failed_out,
-            b"{\"level\":\"info\",\"msg\":\"booting\"}\n",
-            true,
-        )
-        .unwrap();
-        assert_eq!(
-            String::from_utf8(failed_out).unwrap(),
-            "caddy   | booting\n"
-        );
+        let (human, failed) = crate::cliout::capture::combined(cli_command_kit::Mode::Human);
+        write_caddy_output(&human, b"{\"level\":\"info\",\"msg\":\"booting\"}\n", true).unwrap();
+        assert_eq!(failed.text(), "[caddy]         INFO  booting\n");
+        assert_eq!(caddy_level("FATAL"), Level::Error);
     }
 }

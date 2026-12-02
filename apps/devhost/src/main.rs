@@ -109,6 +109,11 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                     .value_parser(value_parser!(PathBuf)),
             ),
         );
+    // Help, completion scripts, and command results are data, not log lines.
+    #[expect(
+        clippy::disallowed_methods,
+        reason = "command results and help write to stdout without a log prefix"
+    )]
     let mut stdout = io::stdout().lock();
 
     match root.try_get_matches_from_mut(std::env::args_os()) {
@@ -215,41 +220,32 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                     Some("start") => {
                         return Ok(finish_caddy(
                             mode,
-                            caddy::start(mode, &mut io::stderr().lock(), false),
+                            caddy::start(&caddy_output(mode), false),
                         )?);
                     }
                     Some("stop") => {
-                        return Ok(finish_caddy(
-                            mode,
-                            caddy::stop(mode, &mut io::stderr().lock()),
-                        )?);
+                        return Ok(finish_caddy(mode, caddy::stop(&caddy_output(mode)))?);
                     }
                     Some("trust") => {
-                        return Ok(finish_caddy(
-                            mode,
-                            caddy::trust_ca(mode, &mut io::stderr().lock()),
-                        )?);
+                        return Ok(finish_caddy(mode, caddy::trust_ca(&caddy_output(mode)))?);
                     }
                     Some("trust-remote") => {
                         let args = caddy_matches
                             .subcommand_matches("trust-remote")
                             .expect("trust-remote arguments");
                         let result = match args.get_one::<String>("ssh-target") {
-                        Some(target) => caddy::trust_remote::trust(target, mode, &mut io::stderr().lock()),
+                        Some(target) => caddy::trust_remote::trust(target, &caddy_output(mode)),
                         None => Err("Expected an SSH target. Example: devhost caddy trust-remote devbox".to_owned().into()),
                     };
                         return Ok(finish_caddy(mode, result)?);
                     }
                     Some("download") => {
-                        return Ok(finish_caddy(
-                            mode,
-                            caddy::download(mode, &mut io::stderr().lock()),
-                        )?);
+                        return Ok(finish_caddy(mode, caddy::download(&caddy_output(mode)))?);
                     }
                     Some("privileged-ports") => {
                         return Ok(finish_caddy(
                             mode,
-                            caddy::privileged_ports(mode, &mut io::stderr().lock()),
+                            caddy::privileged_ports(&caddy_output(mode)),
                         )?);
                     }
                     _ => {
@@ -454,6 +450,7 @@ fn run_start(args: &clap::ArgMatches, mode: Mode) -> Result<ExitCode, Box<dyn Er
         environment: environment.clone(),
         non_unicode_environment: devhost::environment::non_unicode(),
         mode: mode.into(),
+        color: !args.get_flag("detach") && foreground_color(mode),
         detached: args.get_flag("detach"),
         log_path: launch.log_path.clone(),
     };
@@ -800,9 +797,21 @@ fn list_services(
 }
 
 fn write_failure(mode: Mode, failure: Failure) -> io::Result<ExitCode> {
-    let mut stderr = io::stderr().lock();
-    cliout::write_failure(mode, &mut stderr, &failure)?;
+    cliout::ServiceOutput::stdio(mode, &["devhost"]).failure(&failure)?;
     Ok(ExitCode::FAILURE)
+}
+
+/// Whether a foreground stack's lines should be colored for this terminal:
+/// both of its streams must reach one.
+fn foreground_color(mode: Mode) -> bool {
+    let (stdout, stderr) = cliout::terminal_colors(mode);
+    stdout && stderr
+}
+
+/// The output for `devhost caddy` commands, which report as `devhost` and
+/// relay Caddy's own lines as `caddy`.
+fn caddy_output(mode: Mode) -> cliout::ServiceOutput {
+    cliout::ServiceOutput::stdio(mode, &["devhost", "caddy"])
 }
 
 #[cfg(test)]

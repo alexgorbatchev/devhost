@@ -94,10 +94,19 @@ impl Runtime<'_> {
                     started.service.name == result.service_name
                         && Arc::ptr_eq(&started.exit_state, &result.exit_state)
                 }) {
-                    self.log(&format!(
-                        "{} exited with code {}; devhost is waiting for a restart.",
-                        result.service_name, result.exit_code
-                    ));
+                    let level = if result.exit_code == 0 {
+                        Level::Warn
+                    } else {
+                        Level::Error
+                    };
+                    let _ = self.options.output.log(
+                        level,
+                        &result.service_name,
+                        &format!(
+                            "Exited with code {}; devhost is waiting for a restart.",
+                            result.exit_code
+                        ),
+                    );
                 }
             }
             if let Some(sig) = check_termination_signal(
@@ -166,7 +175,7 @@ impl Runtime<'_> {
                 if let Some(result) = result {
                     let error = result.err().unwrap_or_default();
                     if !error.is_empty() && error != last_manifest_error {
-                        self.log(&format!("configuration reload rejected: {error}"));
+                        self.error(&format!("configuration reload rejected: {error}"));
                     }
                     last_manifest_error = error;
                     self.control
@@ -197,7 +206,7 @@ impl Runtime<'_> {
                 if let Some(result) = result {
                     let error = result.err().unwrap_or_default();
                     if !error.is_empty() && error != last_config_error {
-                        self.log(&format!("shared Caddy settings rejected: {error}"));
+                        self.error(&format!("shared Caddy settings rejected: {error}"));
                     }
                     last_config_error = error;
                     self.control
@@ -219,7 +228,11 @@ impl Runtime<'_> {
     }
 
     fn log(&self, message: &str) {
-        self.options.output.log_stdout(&self.manifest.name, message);
+        self.options.output.info(&self.manifest.name, message);
+    }
+
+    fn error(&self, message: &str) {
+        self.options.output.error(&self.manifest.name, message);
     }
 
     fn check_config(&self, path: &Path, content: &str) -> Result<(), String> {
@@ -339,7 +352,7 @@ impl Runtime<'_> {
                     .collect();
                 return self.recover_worktree(&group);
             }
-            self.log(&format!("restarting service: {name}"));
+            self.options.output.info(name, "Restarting service.");
             self.control.live.starting(name, true);
             self.watches.clear_dirty(name);
             self.stop_group(std::slice::from_ref(name))?;
@@ -548,7 +561,7 @@ impl Runtime<'_> {
             for name in names {
                 self.blocked.insert(name, error.clone());
             }
-            self.log(&error);
+            self.error(&error);
         }
         self.worktrees
             .as_mut()
@@ -605,7 +618,7 @@ impl Runtime<'_> {
                 .as_mut()
                 .expect("restored worktrees")
                 .finish(&self.blocked);
-            self.log(&format!("Worktree switch failed: {transition}: {error}"));
+            self.error(&format!("Worktree switch failed: {transition}: {error}"));
             return Err(error);
         }
         result.expect("accepted worktree change").cleanup
@@ -704,8 +717,7 @@ impl Runtime<'_> {
         routes::apply_managed_settings(
             &self.options.caddy_dir,
             &next.caddy,
-            self.options.output.mode(),
-            &mut self.options.output.caddy_stderr_writer(),
+            &self.options.output,
             !self.options.debug_caddy,
         )
         .map_err(|error| format!("apply the devhost config file {}: {error}", path.display()))?;
@@ -717,8 +729,7 @@ impl Runtime<'_> {
             let restore = routes::apply_managed_settings(
                 &self.options.caddy_dir,
                 &self.manifest.caddy,
-                self.options.output.mode(),
-                &mut self.options.output.caddy_stderr_writer(),
+                &self.options.output,
                 !self.options.debug_caddy,
             );
             return Err(join_errors(error, restore.map(|_| ())));
@@ -1257,8 +1268,7 @@ impl Runtime<'_> {
             &next,
             &self.manifest.manifest_path.display().to_string(),
             &self.options.stack_id,
-            self.options.output.mode(),
-            &mut self.options.output.caddy_stderr_writer(),
+            &self.options.output,
             !self.options.debug_caddy,
         )?;
         *self.routes = next;
@@ -1362,10 +1372,10 @@ impl IdleWatch {
         }
         self.timeout = timeout;
         if timeout.is_zero() {
-            output.log_stdout(&manifest.name, "Idle timeout disabled.");
+            output.info(&manifest.name, "Idle timeout disabled.");
             return;
         }
-        output.log_stdout(
+        output.info(
             &manifest.name,
             &format!(
                 "Idle timeout enabled: {} (will automatically shut down when inactive)",

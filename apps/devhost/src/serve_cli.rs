@@ -70,6 +70,7 @@ pub(super) fn run(args: &clap::ArgMatches, mode: Mode) -> Result<ExitCode, Box<d
         environment: devhost::environment::sanitized_unicode(),
         non_unicode_environment: devhost::environment::non_unicode(),
         mode: mode.into(),
+        color: crate::foreground_color(mode),
         detached: false,
         log_path: String::new(),
     };
@@ -147,6 +148,7 @@ fn run_command(
         environment,
         non_unicode_environment: devhost::environment::non_unicode(),
         mode: mode.into(),
+        color: !args.get_flag("detach") && crate::foreground_color(mode),
         detached: args.get_flag("detach"),
         log_path: launch.log_path,
     };

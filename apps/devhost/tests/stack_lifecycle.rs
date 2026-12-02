@@ -14,7 +14,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "support/log_buffer.rs"]
+mod log_buffer;
 use cli_command_kit::Mode;
+use log_buffer::LogBuffer;
 #[path = "stack_lifecycle/compatibility.rs"]
 mod compatibility;
 #[path = "stack_lifecycle/runtime.rs"]
@@ -183,7 +186,7 @@ fn managed_directory_service_serves_live_files_and_releases_routes() {
     assert!(
         wait_until(Duration::from_secs(10), || stdout
             .text()
-            .contains("files (primary):")),
+            .contains(" (primary)\n")),
         "{} {}",
         stdout.text(),
         stderr.text()
@@ -226,7 +229,11 @@ fn managed_directory_service_serves_live_files_and_releases_routes() {
         )
         .contains("edited directory")
     );
-    assert!(stderr.text().is_empty(), "{}", stderr.text());
+    assert!(
+        only_untrusted_ca_warnings(&stderr.text()),
+        "{}",
+        stderr.text()
+    );
 }
 
 struct LiveCaddyGuard {
@@ -254,18 +261,17 @@ impl LiveCaddyGuard {
 
     fn start(root: &Path) -> Self {
         let guard = Self::unstarted(root);
-        let mut out = Vec::new();
+        let out = LogBuffer::new();
         let result = caddy::start_in_directory(
             &guard.caddy_dir,
             &guard.settings,
-            Mode::Agent,
-            &mut out,
+            &out.output(Mode::Agent),
             true,
         );
         assert!(
             result.is_ok(),
             "start isolated caddy: {result:?}\n{}\nstdout: {}\nstderr: {}",
-            String::from_utf8_lossy(&out),
+            out.text(),
             fs::read_to_string(guard.caddy_dir.join("caddy.stdout.log")).unwrap_or_default(),
             fs::read_to_string(guard.caddy_dir.join("caddy.stderr.log")).unwrap_or_default(),
         );
@@ -348,7 +354,7 @@ fn serve_cli_starts_caddy_ignores_manifests_and_preserves_external_services() {
         assert!(
             wait_until(Duration::from_secs(10), || fs::read_to_string(&stdout_path)
                 .unwrap()
-                .contains("serve (primary):")),
+                .contains(" (primary)\n")),
             "stdout={} stderr={}",
             fs::read_to_string(&stdout_path).unwrap(),
             fs::read_to_string(&stderr_path).unwrap()
@@ -399,14 +405,15 @@ fn serve_cli_starts_caddy_ignores_manifests_and_preserves_external_services() {
                 http_get_host(backend.port(), "localhost", "/note.txt").contains("standalone edit")
             );
         }
-        assert!(fs::read_to_string(stderr_path).unwrap().is_empty());
+        let stderr = fs::read_to_string(stderr_path).unwrap();
+        assert!(only_untrusted_ca_warnings(&stderr), "{stderr}");
     }
 }
 
 impl Drop for LiveCaddyGuard {
     fn drop(&mut self) {
-        let mut out = Vec::new();
-        let _ = caddy::stop_in_directory(&self.caddy_dir, &self.settings, Mode::Agent, &mut out);
+        let out = LogBuffer::new();
+        let _ = caddy::stop_in_directory(&self.caddy_dir, &self.settings, &out.output(Mode::Agent));
     }
 }
 
@@ -866,9 +873,10 @@ process = true
     drop(occupier);
     assert_eq!(code, 0);
     let logs = stdout_buf.text();
+    let warnings = stderr_buf.text();
     assert!(
-        logs.contains("retrying app with a new auto port after a bind collision."),
-        "expected auto-port retry log: {logs}"
+        warnings.contains("[app] WARN Retrying with a new auto port after a bind collision."),
+        "expected auto-port retry log: {warnings}"
     );
     assert_ne!(resolved.services["app"].port.unwrap(), initial_port);
     assert!(
@@ -929,7 +937,11 @@ process = true
     )
     .unwrap();
     let _ = zombie.wait();
-    assert!(z_out.text().contains("Stopped zombie PID"));
+    assert!(
+        z_out.text().contains("] INFO Stopped zombie claiming"),
+        "{}",
+        z_out.text()
+    );
 
     // 3. Test --worktrees stop across main repo + linked worktree.
     let repo_main = root.join("repo-main");
@@ -1042,8 +1054,8 @@ process = true
     )
     .unwrap();
     let _ = wt_sleeper.wait();
-    assert!(wt_buf.text().contains("Stopping stack PID"));
-    assert!(wt_buf.text().contains("stopped cleanly"));
+    assert!(wt_buf.text().contains("] INFO Stopping stack "));
+    assert!(wt_buf.text().contains("Process stopped cleanly."));
 
     // Verify register_stack overlap path returns StartStackError::Overlap when calling start_stack.
     let mut other_proc = Command::new("sleep").arg("30").spawn().unwrap();
@@ -1239,12 +1251,13 @@ retries = 2
     );
     let cancel = Arc::new(AtomicBool::new(false));
     let cancel_bg = cancel.clone();
-    let startup_output = out_buf.clone();
+    let startup_output = err_buf.clone();
     let stopper = thread::spawn(move || {
         let failed = wait_until(Duration::from_secs(10), || {
             startup_output
                 .text()
-                .contains("Stopping service stuck because its startup health check failed")
+                .contains("Stopping the service because its startup health check failed")
+                && startup_output.text().contains("[stuck:")
         });
         cancel_bg.store(true, Ordering::Relaxed);
         failed
@@ -1282,4 +1295,12 @@ retries = 2
     let text = out_buf.text();
     assert!(observed_health_failure, "{text}");
     assert!(err_buf.text().contains("boot"));
+}
+
+/// Whether stderr holds nothing but the warning that the isolated test Caddy's
+/// local CA is not trusted, which every stack in these tests prints.
+fn only_untrusted_ca_warnings(stderr: &str) -> bool {
+    stderr
+        .lines()
+        .all(|line| line.contains(" WARN ") && line.contains("local CA is not trusted"))
 }

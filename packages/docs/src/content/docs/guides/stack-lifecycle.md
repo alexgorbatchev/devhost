@@ -47,7 +47,7 @@ On start, devhost:
 3. Adds the routes in Caddy, so each hostname shows a startup page right away.
 4. Starts services one at a time in dependency order, waiting for each health check before the next: `api` first, because `web` depends on it.
 5. Switches each hostname from its startup page to the app once the app is healthy.
-6. Prints one line per URL, such as `web (primary): https://hello.localhost`. A service without a `host` but with a `port` shows its direct `http://` address.
+6. Prints one line per URL, such as `[web] INFO https://hello.localhost (primary)`. A service without a `host` but with a `port` shows its direct `http://` address.
 
 The shared Caddy must already be running; see [Prepare Caddy](../managed-caddy/#prepare-caddy).
 
@@ -68,10 +68,10 @@ devhost start --detach web
 The command waits until every started service, external ones included, passes its health check and its routes are registered. It then prints the stack's name and PID, one line per URL, and the stack's log file, and exits `0`:
 
 ```text
-devhost | Started hello (PID 48211).
-devhost | https://api-hello.localhost
-devhost | https://hello.localhost
-devhost | Log: ~/.local/state/devhost/logs/stack-<sha256>.log
+[hello:48211]     INFO  Started.
+[hello]           INFO  https://api-hello.localhost
+[hello]           INFO  https://hello.localhost
+[hello]           INFO  Log: ~/.local/state/devhost/logs/stack-<sha256>.log
 ```
 
 The stack runs inside the shared devhost supervisor in a session of its own and reads from `/dev/null`, so closing the terminal or ending the calling process group leaves it running. Its output goes to that log, one private file per manifest in the [state directory](../../reference/cli/#files-and-directories), and every detached start of the manifest appends to it. Follow it with `tail -f` on the printed path.
@@ -80,7 +80,7 @@ If a started service fails to launch, fails its health check, or exits before th
 
 Startup has two minutes, plus each started service's health-check `timeout` and 10 seconds; a service with `port = "auto"` gets that four times, once for each port it can try. The wait for cleanup lasts at most a minute plus 20 seconds per started service, and Ctrl-C during that wait ends it sooner (after a Ctrl-C canceled the start, that is the second one). The command then reports the stack's PID as still stopping and exits; the stack finishes its cleanup on its own, and `devhost stack list` shows when it has.
 
-Repeating `--detach` while a stack from the same manifest runs in the same local or remote mode starts nothing, even through a symlink or when that stack was started in the foreground: the command prints `Already running hello (PID 48211).` and the stack's log, when it has one, and exits `0`. It does not change the running service selection. A repeat made while another detached start of the manifest is still starting waits for that start to finish first, and a repeat made while a failed start's stack is still stopping waits for it to stop, then starts a new stack. Other overlaps fail a detached start as they fail a foreground one: a manifest it shares with another stack through `includes`, or a hostname or fixed port another stack holds. The log tail shows which.
+Repeating `--detach` while a stack from the same manifest runs in the same local or remote mode starts nothing, even through a symlink or when that stack was started in the foreground: the command prints `[hello:48211] INFO Already running.` and the stack's log, when it has one, and exits `0`. It does not change the running service selection. A repeat made while another detached start of the manifest is still starting waits for that start to finish first, and a repeat made while a failed start's stack is still stopping waits for it to stop, then starts a new stack. Other overlaps fail a detached start as they fail a foreground one: a manifest it shares with another stack through `includes`, or a hostname or fixed port another stack holds. The log tail shows which.
 
 For browser access away from the development machine, [enroll the machine](../../stacks/remote-previews/), then use `devhost start --detach`; `[remote]` selects relay routing automatically. Use `--local` to keep a run local or `--remote` to require enrollment explicitly. Remote startup also waits for the relay connection and prints public URLs. Switching between local and remote mode requires stopping the existing stack first.
 

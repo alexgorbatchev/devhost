@@ -12,6 +12,8 @@ use std::{
     time::{Duration, SystemTime},
 };
 
+#[path = "support/log_buffer.rs"]
+mod log_buffer;
 use axum::{
     Router,
     body::Body,
@@ -45,6 +47,7 @@ use devhost::{
     },
     files::FileHandler,
 };
+use log_buffer::LogBuffer;
 use tokio::sync::oneshot;
 
 struct TestHttpServer {
@@ -1277,7 +1280,7 @@ fn request_guard_and_devtools_origin() {
     };
     assert!(!allows_devtools_url(&caddy_dir, &owner, "https://app.localhost/").unwrap());
 
-    let mut log = Vec::new();
+    let log = LogBuffer::new();
     let web_route = ActivateRouteOptions {
         proxy_local_origin: false,
         app_bind_host: "127.0.0.1".to_owned(),
@@ -1305,8 +1308,7 @@ fn request_guard_and_devtools_origin() {
         &[],
         &[web_route, api_route],
         "/tmp/a/devhost.toml",
-        Mode::Agent,
-        &mut log,
+        &log.output(Mode::Agent),
         true,
     )
     .expect("register routes");

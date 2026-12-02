@@ -81,9 +81,9 @@ impl Stack {
         };
         before_ready(&stack);
         if !wait_until(Duration::from_secs(10), || {
-            stack.stdout.text().contains("(primary):")
+            stack.stdout.text().contains(" (primary)\n")
                 || stack.running.thread.as_ref().unwrap().is_finished()
-        }) || !stack.stdout.text().contains("(primary):")
+        }) || !stack.stdout.text().contains(" (primary)\n")
         {
             stack.running.cancel.store(true, Ordering::SeqCst);
             let result = stack.running.thread.take().unwrap().join();
@@ -93,16 +93,19 @@ impl Stack {
                 stack.stderr.text()
             );
         }
-        stack.wait_log("(primary):");
+        stack.wait_log(" (primary)\n");
         stack
     }
 
+    /// Waits for a line on either stream: progress goes to stdout, while
+    /// warnings and errors go to stderr.
     fn wait_log(&self, text: &str) {
         assert!(
             wait_until(Duration::from_secs(10), || self
                 .stdout
                 .text()
-                .contains(text)),
+                .contains(text)
+                || self.stderr.text().contains(text)),
             "missing {text}: {} {}",
             self.stdout.text(),
             self.stderr.text()
@@ -222,7 +225,7 @@ fn native_watches_restart_requests_reload_and_failed_replacement_recovery() {
         stack
             .stdout
             .text()
-            .matches("restarting service: files")
+            .matches("[files] INFO Restarting service.")
             .count(),
         1
     );
@@ -336,13 +339,13 @@ fn partial_include_glob_recovery_and_shared_settings_reload() {
         "[services.extra]\nserve = '../public'\nhost = 'extra'\n",
     )
     .unwrap();
-    stack.wait_log("extra:");
+    stack.wait_log("[extra] INFO https://");
     fs::write(
         root.join("project/more/other.toml"),
         "[services.another]\nserve = '../public'\nhost = 'another'\n",
     )
     .unwrap();
-    stack.wait_log("another:");
+    stack.wait_log("[another] INFO https://");
     assert!(
         http_get_host(caddy.settings.http_port, "another.localhost", "/note.txt")
             .contains("runtime content")
@@ -488,8 +491,8 @@ socketserver.TCPServer(('127.0.0.1', int(os.environ['PORT'])), Handler).serve_fo
     assert_ne!(old_web, restarted_web);
     let logs = stack.stdout.text();
     assert!(
-        logs.find("restarting service: api").unwrap()
-            < logs.find("restarting service: web").unwrap()
+        logs.find("[api] INFO Restarting service.").unwrap()
+            < logs.find("[web] INFO Restarting service.").unwrap()
     );
     write_manifest(root, &source.replace("TOKEN = 'old'", "TOKEN = 'new'"));
     stack.wait_log("configuration reloaded:");
@@ -551,6 +554,6 @@ fn manifest_idle_changes_disable_then_enable_timeout_and_cancel_startup() {
     let started = Instant::now();
     stack.stop();
     assert!(started.elapsed() < Duration::from_secs(5));
-    assert_eq!(stack.stdout.text().matches("files (primary):").count(), 1);
+    assert_eq!(stack.stdout.text().matches(" (primary)\n").count(), 1);
     assert!(read_live_stack_owners(&caddy.caddy_dir).unwrap().is_empty());
 }

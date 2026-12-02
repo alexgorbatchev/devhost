@@ -70,7 +70,7 @@ fn discovers_sorted_services_and_filters_implicit_services() {
     );
     assert_eq!(stdout(list(&child, &["-s"], None, true)), "api\nzebra\n");
     fs::write(child.join(".git"), "gitdir: elsewhere").unwrap();
-    assert!(stderr(list(&child, &[], None, false)).contains("devhost | [INFO]"));
+    assert!(stderr(list(&child, &[], None, false)).contains("[devhost]         INFO  "));
 }
 
 #[test]
@@ -93,7 +93,7 @@ fn explicit_manifest_overrides_environment_and_bypasses_discovery() {
     );
     assert!(
         stderr(list(root, &["-m", "other.toml"], None, true))
-            .starts_with("devhost: ERR: --manifest")
+            .starts_with("[devhost] ERROR --manifest")
     );
     assert!(
         stderr(list(root, &["-m", "absent/devhost.toml"], None, true))
@@ -150,12 +150,12 @@ fn combines_schema_issues_before_cross_service_validation() {
     assert_eq!(
         stderr(list(root, &[], None, true)),
         concat!(
-            "devhost: ERR: Manifest schema is invalid:\n",
-            "devhost: manifest Unrecognized key: \"enabled\"\n",
-            "devhost: name Expected a non-empty string.\n",
-            "devhost: services.web.command must be a non-empty string or string array.\n",
-            "devhost: services.web.alwaysStart must be a boolean.\n",
-            "devhost: services.web.port must be an integer between 1 and 65535 or \"auto\".\n",
+            "[devhost] ERROR Manifest schema is invalid:\n",
+            "[devhost] ERROR manifest Unrecognized key: \"enabled\"\n",
+            "[devhost] ERROR name Expected a non-empty string.\n",
+            "[devhost] ERROR services.web.command must be a non-empty string or string array.\n",
+            "[devhost] ERROR services.web.alwaysStart must be a boolean.\n",
+            "[devhost] ERROR services.web.port must be an integer between 1 and 65535 or \"auto\".\n",
         )
     );
     for (settings, expected) in [
@@ -261,7 +261,7 @@ fn locates_manifest_syntax_errors() {
         assert_eq!(
             stderr(list(root, &[], Some(&path), true)),
             format!(
-                "devhost: ERR: Failed to parse {}: {message}\n",
+                "[devhost] ERROR Failed to parse {}: {message}\n",
                 path.display()
             )
         );
@@ -325,11 +325,11 @@ fn validates_included_group_members_in_both_output_modes() {
     fs::write(root.join("child.toml"), "[groups]\nbackend = ['missing']\n").unwrap();
     assert_eq!(
         stderr(list(root, &[], None, true)),
-        "devhost: ERR: Manifest validation failed:\ndevhost: groups.backend references an unknown service: missing\n"
+        "[devhost] ERROR Manifest validation failed:\n[devhost] ERROR groups.backend references an unknown service: missing\n"
     );
     assert_eq!(
         stderr(list(root, &[], None, false)),
-        "devhost | [ERROR] Manifest validation failed:\ndevhost | groups.backend references an unknown service: missing\n"
+        "[devhost]         ERROR Manifest validation failed:\n[devhost]         ERROR groups.backend references an unknown service: missing\n"
     );
     let child = root.join("child.toml");
     for (content, error) in [

@@ -12,7 +12,7 @@ use std::{
 
 use super::resolve::ResolvedService;
 use crate::{
-    cliout::{self, ServiceOutput},
+    cliout::ServiceOutput,
     manifest::{Inputs, resolve_watch_path},
 };
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
@@ -67,14 +67,11 @@ impl ServiceWatches {
             match fs::metadata(&path) {
                 Ok(info) if info.is_dir() => add_tree(&mut watcher, &path, &self.output, label)?,
                 Ok(_) => add_path(&mut watcher, &path, &self.output, label)?,
-                Err(_) => self.output.log_stdout(
+                Err(_) => self.output.warn(
                     label,
-                    &cliout::warning(
-                        self.output.mode(),
-                        &format!(
-                            "watch path {:?} for service {} does not exist",
-                            path, service.name
-                        ),
+                    &format!(
+                        "watch path {:?} for service {} does not exist",
+                        path, service.name
                     ),
                 ),
             }
@@ -189,18 +186,15 @@ fn is_limit(error: &str) -> bool {
 
 fn watch_error(output: &ServiceOutput, label: &str, error: &str) {
     if !is_limit(error) {
-        output.log_stdout(label, error);
+        output.warn(label, error);
         return;
     }
     if !LIMIT_WARNING.swap(true, Ordering::Relaxed) {
-        output.log_stdout(
+        output.warn(
             label,
-            &cliout::warning(
-                output.mode(),
-                "File watching limit reached (no space left on device or too many open files).",
-            ),
+            "File watching limit reached (no space left on device or too many open files).",
         );
-        output.log_stdout(
+        output.warn(
             label,
             "To increase watch limits, run: `sudo sysctl -w fs.inotify.max_user_watches=524288`",
         );
@@ -293,8 +287,6 @@ impl InputWatch {
                 .iter()
                 .any(|path| self.matches(path, &event.kind))
             {
-                #[cfg(test)]
-                eprintln!("manifest input event: {event:?}");
                 self.check();
             }
         }

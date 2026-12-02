@@ -1,7 +1,7 @@
 use std::{
     fmt::Display,
     fs::{self, File, OpenOptions},
-    io::{self, IsTerminal, Read, Seek, SeekFrom, Write},
+    io::{self, IsTerminal, Read, Seek, SeekFrom},
     os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
@@ -12,6 +12,7 @@ use cli_command_kit::Mode;
 
 use crate::{
     Failure,
+    cliout::{Level, ServiceOutput, Stream},
     config::{self, CaddySettings},
     machine,
     paths::clean,
@@ -111,17 +112,16 @@ pub(crate) fn path_ctx<T, E: Display>(
     }
 }
 
-pub fn start(mode: Mode, output: &mut impl Write, quiet: bool) -> Result<(), Failure> {
+pub fn start(output: &ServiceOutput, quiet: bool) -> Result<(), Failure> {
     let directory = clean(&machine::state_directory()?.join("caddy"));
     let settings = config::read()?.caddy;
-    start_in_directory(&directory, &settings, mode, output, quiet)
+    start_in_directory(&directory, &settings, output, quiet)
 }
 
 pub fn start_in_directory(
     directory: &Path,
     settings: &CaddySettings,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
     quiet: bool,
 ) -> Result<(), Failure> {
     let (_lock, running) = prepare_lifecycle(directory, settings)?;
@@ -133,9 +133,8 @@ pub fn start_in_directory(
             return Err(FOREIGN_MANAGED_CADDY_ERROR.to_owned().into());
         }
         if !generation::needs_restart(directory)? {
-            reload_settings(directory, settings, &running, mode, output, quiet)?;
+            reload_settings(directory, settings, &running, output, quiet)?;
             log_labeled(
-                mode,
                 output,
                 "devhost",
                 &format!(
@@ -147,20 +146,18 @@ pub fn start_in_directory(
             trust_after_start(
                 directory,
                 resolve_admin_address(&settings.admin_address),
-                mode,
                 output,
                 quiet,
             )?;
             return Ok(());
         }
         log_labeled(
-            mode,
             output,
             "devhost",
             "Restarting shared Caddy for an updated runtime policy. Proxy connections briefly drop.",
         )?;
         let previous = generation::read_process(directory)?;
-        stop_locked(directory, &running, mode, output)?;
+        stop_locked(directory, &running, output)?;
         Some(previous)
     } else {
         None
@@ -175,16 +172,15 @@ pub fn start_in_directory(
     });
     if !result.success {
         let (failure, handled) = start_failure(&result, directory);
-        if !handled || mode == Mode::Agent {
-            write_command_output(mode, output, &result)?;
+        if !handled || output.mode() == Mode::Agent {
+            write_command_output(output, &result)?;
         }
         return Err(failure);
     }
     if !quiet {
-        write_command_output(mode, output, &result)?;
+        write_command_output(output, &result)?;
     }
     log_labeled(
-        mode,
         output,
         "devhost",
         &format!("managed caddy started with {}", caddyfile_path.display()),
@@ -193,34 +189,31 @@ pub fn start_in_directory(
     trust_after_start(
         directory,
         resolve_admin_address(&settings.admin_address),
-        mode,
         output,
         quiet,
     )?;
     Ok(())
 }
 
-pub fn stop(mode: Mode, output: &mut impl Write) -> Result<(), Failure> {
+pub fn stop(output: &ServiceOutput) -> Result<(), Failure> {
     let directory = clean(&machine::state_directory()?.join("caddy"));
     let settings = config::read()?.caddy;
-    stop_in_directory(&directory, &settings, mode, output)
+    stop_in_directory(&directory, &settings, output)
 }
 
 pub fn stop_in_directory(
     directory: &Path,
     settings: &CaddySettings,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
 ) -> Result<(), Failure> {
     let (_lock, running) = prepare_lifecycle(directory, settings)?;
-    stop_locked(directory, &running, mode, output)
+    stop_locked(directory, &running, output)
 }
 
 fn stop_locked(
     directory: &Path,
     running: &CaddySettings,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
 ) -> Result<(), Failure> {
     let address = resolve_admin_address(&running.admin_address);
     let pid = directory.join("caddy.pid");
@@ -233,14 +226,13 @@ fn stop_locked(
                 "remove stale managed caddy pid file",
             )?;
             log_labeled(
-                mode,
                 output,
                 "devhost",
                 "managed caddy is not running. Removed the stale pid file.",
             )?;
             return Ok(());
         }
-        log_labeled(mode, output, "devhost", "managed caddy is not running.")?;
+        log_labeled(output, "devhost", "managed caddy is not running.")?;
         return Ok(());
     }
     if !managed {
@@ -249,31 +241,30 @@ fn stop_locked(
 
     let result = run_managed_command(directory, &["stop"], Some(address), &[], false)?;
     if !result.success {
-        write_command_output(mode, output, &result)?;
+        write_command_output(output, &result)?;
         return Err("Caddy stop failed. Check the Caddy diagnostics above."
             .to_owned()
             .into());
     }
-    write_command_output(mode, output, &result)?;
+    write_command_output(output, &result)?;
     ctx(
         forget(&pid, &applied),
         "remove managed caddy pid file after stop",
     )?;
-    log_labeled(mode, output, "devhost", "managed caddy stopped.")?;
+    log_labeled(output, "devhost", "managed caddy stopped.")?;
     Ok(())
 }
 
-pub fn trust_ca(mode: Mode, output: &mut impl Write) -> Result<(), Failure> {
+pub fn trust_ca(output: &ServiceOutput) -> Result<(), Failure> {
     let directory = clean(&machine::state_directory()?.join("caddy"));
     let settings = config::read()?.caddy;
-    trust_in_directory(&directory, &settings, mode, output)
+    trust_in_directory(&directory, &settings, output)
 }
 
 pub fn trust_in_directory(
     directory: &Path,
     settings: &CaddySettings,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
 ) -> Result<(), Failure> {
     let (lock, running) = prepare_lifecycle(directory, settings)?;
     drop(lock);
@@ -293,7 +284,6 @@ pub fn trust_in_directory(
     let state = trust::read_root_certificate_trust(&root_cert)?;
     if state == trust::RootCertificateTrust::Trusted {
         log_labeled(
-            mode,
             output,
             "devhost",
             "managed caddy local CA is already trusted.",
@@ -301,26 +291,25 @@ pub fn trust_in_directory(
         return Ok(());
     }
 
-    let result = install_trust(directory, address, mode, output)?;
+    let result = install_trust(directory, address, output)?;
     if !result.success {
-        write_command_output(mode, output, &result)?;
+        write_command_output(output, &result)?;
         return Err("Caddy trust failed. Check the Caddy diagnostics above."
             .to_owned()
             .into());
     }
-    write_command_output(mode, output, &result)?;
-    log_labeled(mode, output, "devhost", "managed caddy local CA trusted.")?;
+    write_command_output(output, &result)?;
+    log_labeled(output, "devhost", "managed caddy local CA trusted.")?;
     Ok(())
 }
 
-pub fn download(mode: Mode, output: &mut impl Write) -> Result<(), Failure> {
+pub fn download(output: &ServiceOutput) -> Result<(), Failure> {
     let directory = clean(&machine::state_directory()?.join("caddy"));
     download_from_base(
         &directory,
         std::env::consts::OS,
         std::env::consts::ARCH,
         "https://caddyserver.com/api/download",
-        mode,
         output,
     )
 }
@@ -330,8 +319,7 @@ pub fn download_from_base(
     runtime_os: &str,
     runtime_arch: &str,
     base_url: &str,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
 ) -> Result<(), Failure> {
     let target_os = match runtime_os {
         "macos" | "darwin" => "darwin",
@@ -352,7 +340,6 @@ pub fn download_from_base(
     };
     let url = format!("{base_url}?os={target_os}&arch={target_arch}");
     log_labeled(
-        mode,
         output,
         "devhost",
         &format!("Downloading Caddy for {target_os}-{target_arch} from {url}..."),
@@ -399,7 +386,6 @@ pub fn download_from_base(
         )?;
     }
     log_labeled(
-        mode,
         output,
         "devhost",
         &format!("Caddy downloaded to {}", destination.display()),
@@ -407,13 +393,12 @@ pub fn download_from_base(
     Ok(())
 }
 
-pub fn privileged_ports(mode: Mode, output: &mut impl Write) -> Result<(), Failure> {
+pub fn privileged_ports(output: &ServiceOutput) -> Result<(), Failure> {
     let directory = clean(&machine::state_directory()?.join("caddy"));
     privileged_ports_for(
         &directory,
         std::env::consts::OS,
         std::env::consts::ARCH,
-        mode,
         output,
     )
 }
@@ -422,12 +407,10 @@ pub fn privileged_ports_for(
     directory: &Path,
     runtime_os: &str,
     runtime_arch: &str,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
 ) -> Result<(), Failure> {
     if matches!(runtime_os, "macos" | "darwin") {
         log_labeled(
-            mode,
             output,
             "devhost",
             "managed caddy does not need privileged-port setup on macOS.",
@@ -444,7 +427,6 @@ pub fn privileged_ports_for(
     let executable = directory.join("caddy");
     if !executable.exists() {
         log_labeled(
-            mode,
             output,
             "devhost",
             &format!(
@@ -457,12 +439,10 @@ pub fn privileged_ports_for(
             runtime_os,
             runtime_arch,
             "https://caddyserver.com/api/download",
-            mode,
             output,
         )?;
     }
     log_labeled(
-        mode,
         output,
         "devhost",
         "managed caddy privileged-port setup may prompt for your password because granting low-port bind capability is privileged.",
@@ -498,7 +478,6 @@ pub fn privileged_ports_for(
         return Err("Managed Caddy privileged-port setup failed. Check that `sudo` and `setcap` are available, then try again.".to_owned().into());
     }
     log_labeled(
-        mode,
         output,
         "devhost",
         &format!(
@@ -512,19 +491,18 @@ pub fn privileged_ports_for(
 pub(crate) fn reload_managed_caddy(
     directory: &Path,
     admin_address: &str,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
     quiet: bool,
 ) -> Result<(), String> {
     let address = resolve_admin_address(admin_address);
     let result = run_managed_command(directory, &["reload"], Some(address), &[], false)?;
     if result.success {
         if !quiet {
-            write_command_output(mode, output, &result)?;
+            write_command_output(output, &result)?;
         }
         return Ok(());
     }
-    write_command_output(mode, output, &result)?;
+    write_command_output(output, &result)?;
     Err("Caddy reload failed. Check the Caddy diagnostics above.".to_owned())
 }
 
@@ -574,45 +552,42 @@ fn start_process(
 fn trust_after_start(
     directory: &Path,
     address: &str,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
     quiet: bool,
 ) -> Result<(), String> {
     let root_cert = directory.join("storage/pki/authorities/local/root.crt");
     let state = match trust::read_root_certificate_trust(&root_cert) {
         Ok(state) => state,
-        Err(error) => return warn_labeled(mode, output, &trust::trust_check_warning(&error)),
+        Err(error) => return warn_labeled(output, &trust::trust_check_warning(&error)),
     };
     if state != trust::RootCertificateTrust::Untrusted {
         return Ok(());
     }
-    if mode == Mode::Agent || !io::stdin().is_terminal() {
-        return warn_labeled(mode, output, trust::UNTRUSTED_ROOT_CERTIFICATE_WARNING);
+    if output.mode() == Mode::Agent || !io::stdin().is_terminal() {
+        return warn_labeled(output, trust::UNTRUSTED_ROOT_CERTIFICATE_WARNING);
     }
-    let result = install_trust(directory, address, mode, output)?;
+    let result = install_trust(directory, address, output)?;
     if !result.success {
-        write_command_output(mode, output, &result)?;
-        return warn_labeled(mode, output, trust::UNTRUSTED_ROOT_CERTIFICATE_WARNING);
+        write_command_output(output, &result)?;
+        return warn_labeled(output, trust::UNTRUSTED_ROOT_CERTIFICATE_WARNING);
     }
     if !quiet {
-        write_command_output(mode, output, &result)?;
+        write_command_output(output, &result)?;
     }
-    log_labeled(mode, output, "devhost", "managed caddy local CA trusted.")
+    log_labeled(output, "devhost", "managed caddy local CA trusted.")
 }
 
 fn install_trust(
     directory: &Path,
     address: &str,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
 ) -> Result<CommandOutput, String> {
     log_labeled(
-        mode,
         output,
         "devhost",
         "managed caddy is installing its local CA into the system trust store so browsers accept devhost HTTPS certificates. This may ask for your password.",
     )?;
-    let prefix = label_prefix(mode, "caddy");
+    let prefix = output.line_prefix(Stream::Stderr, "caddy", None);
     let prompt = format!("{}Password: ", prefix.replace('%', "%%"));
     let env = [("SUDO_PROMPT", prompt.as_str())];
     run_managed_command(directory, &["trust"], Some(address), &env, false)
@@ -677,13 +652,11 @@ fn reload_settings(
     directory: &Path,
     settings: &CaddySettings,
     running: &CaddySettings,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
     quiet: bool,
 ) -> Result<(), String> {
-    let result = routes::render_managed_settings(directory, settings).and_then(|()| {
-        reload_managed_caddy(directory, &running.admin_address, mode, output, quiet)
-    });
+    let result = routes::render_managed_settings(directory, settings)
+        .and_then(|()| reload_managed_caddy(directory, &running.admin_address, output, quiet));
     if let Err(error) = result {
         return match routes::render_managed_settings(directory, running) {
             Ok(()) => Err(error),
@@ -696,8 +669,7 @@ fn reload_settings(
 pub fn ensure_managed_caddy_runtime(
     directory: &Path,
     settings: &CaddySettings,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
     quiet: bool,
 ) -> Result<bool, Failure> {
     let restart = {
@@ -707,7 +679,7 @@ pub fn ensure_managed_caddy_runtime(
     if !restart {
         return Ok(false);
     }
-    start_in_directory(directory, settings, mode, output, quiet)?;
+    start_in_directory(directory, settings, output, quiet)?;
     Ok(true)
 }
 
@@ -863,13 +835,9 @@ fn read_file_from(mut file: File, offset: u64) -> Result<Vec<u8>, String> {
     Ok(buffer)
 }
 
-fn write_command_output(
-    mode: Mode,
-    output: &mut impl Write,
-    result: &CommandOutput,
-) -> Result<(), String> {
-    output::write_caddy_output(mode, output, &result.stderr, !result.success)?;
-    output::write_caddy_output(mode, output, &result.stdout, !result.success)
+fn write_command_output(output: &ServiceOutput, result: &CommandOutput) -> Result<(), String> {
+    output::write_caddy_output(output, &result.stderr, !result.success)?;
+    output::write_caddy_output(output, &result.stdout, !result.success)
 }
 
 fn forget(pid: &Path, applied: &Path) -> io::Result<()> {
@@ -883,40 +851,26 @@ fn forget(pid: &Path, applied: &Path) -> io::Result<()> {
     Ok(())
 }
 
-fn label_prefix(mode: Mode, label: &str) -> String {
-    match mode {
-        Mode::Agent => format!("{label}: "),
-        Mode::Human => {
-            let width = "devhost".len();
-            let padding = width.saturating_sub(label.len());
-            format!("{label}{} | ", " ".repeat(padding))
-        }
-    }
-}
-
+/// Reports progress on Caddy's lifecycle.
 pub(crate) fn log_labeled(
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
     label: &str,
     message: &str,
 ) -> Result<(), String> {
-    let prefix = label_prefix(mode, label);
-    let rendered = cli_command_kit::display_message(message);
-    for line in rendered.strip_suffix('\n').unwrap_or(&rendered).split('\n') {
-        ctx(
-            writeln!(output, "{prefix}{line}"),
-            "write managed Caddy log",
-        )?;
-    }
-    Ok(())
+    log_level(output, Level::Info, label, message)
 }
 
-fn warn_labeled(mode: Mode, output: &mut impl Write, message: &str) -> Result<(), String> {
-    let tagged = match mode {
-        Mode::Agent => format!("WARN: {message}"),
-        Mode::Human => format!("[WARN] {message}"),
-    };
-    log_labeled(mode, output, "devhost", &tagged)
+pub(crate) fn log_level(
+    output: &ServiceOutput,
+    level: Level,
+    label: &str,
+    message: &str,
+) -> Result<(), String> {
+    ctx(output.log(level, label, message), "write managed Caddy log")
+}
+
+fn warn_labeled(output: &ServiceOutput, message: &str) -> Result<(), String> {
+    log_level(output, Level::Warn, "devhost", message)
 }
 
 #[cfg(test)]
@@ -949,20 +903,17 @@ mod tests {
         let cert_path = caddy_dir.join("storage/pki/authorities/local/root.crt");
         fs::create_dir_all(cert_path.parent().unwrap()).unwrap();
         fs::write(&cert_path, "not a pem").unwrap();
-        let mut out = Vec::new();
-        trust_after_start(&caddy_dir, "127.0.0.1:0", Mode::Agent, &mut out, false).unwrap();
+        let (out, buffer) = crate::cliout::capture::combined(Mode::Agent);
+        trust_after_start(&caddy_dir, "127.0.0.1:0", &out, false).unwrap();
         assert!(
-            String::from_utf8(out)
-                .unwrap()
-                .contains("WARN: managed caddy could not check")
+            buffer
+                .text()
+                .contains("[devhost] WARN managed caddy could not check")
         );
 
-        let mut human_out = Vec::new();
-        warn_labeled(Mode::Human, &mut human_out, "careful").unwrap();
-        assert_eq!(
-            String::from_utf8(human_out).unwrap(),
-            "devhost | [WARN] careful\n"
-        );
+        let (human_out, human) = crate::cliout::capture::combined(Mode::Human);
+        warn_labeled(&human_out, "careful").unwrap();
+        assert_eq!(human.text(), "[devhost]         WARN  careful\n");
 
         // ensure_managed_caddy_config creates layout, and ensure_admin_available reports HTTP non-2xx.
         let cfg_dir = fixture.path().join("cfg-caddy");
@@ -976,8 +927,10 @@ mod tests {
             if let Ok((mut s, _)) = http_listener.accept() {
                 let mut b = [0u8; 256];
                 let _ = std::io::Read::read(&mut s, &mut b);
-                let _ =
-                    s.write_all(b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n");
+                let _ = std::io::Write::write_all(
+                    &mut s,
+                    b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\n\r\n",
+                );
             }
         });
         let admin_err = ensure_admin_available(&format!("127.0.0.1:{http_port}")).unwrap_err();

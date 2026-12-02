@@ -321,17 +321,14 @@ pub(crate) fn report_detached_stack(
     } else {
         "Started"
     };
-    output.log_stdout_checked(
-        "devhost",
-        &format!("{state} {} (PID {}).", stack.name, stack.pid),
-    )?;
+    output.info_checked((&stack.name, stack.pid), &format!("{state}."))?;
     if !existing || stack.remote {
         for url in &stack.urls {
-            output.log_stdout_checked("devhost", url)?;
+            output.info_checked(&stack.name, url)?;
         }
     }
     if !stack.log_path.is_empty() {
-        output.log_stdout_checked("devhost", &format!("Log: {}", stack.log_path))?;
+        output.info_checked(&stack.name, &format!("Log: {}", stack.log_path))?;
     }
     Ok(())
 }
@@ -340,7 +337,7 @@ pub(crate) fn write_detached_log_tail(output: &ServiceOutput, path: &Path, offse
     let mut file = match File::open(path) {
         Ok(file) => file,
         Err(err) => {
-            output.log_stderr("devhost", &format!("Cannot read startup log: {err}"));
+            output.warn("devhost", &format!("Cannot read startup log: {err}"));
             return;
         }
     };
@@ -364,9 +361,9 @@ pub(crate) fn write_detached_log_tail(output: &ServiceOutput, path: &Path, offse
     if lines.len() > LOG_TAIL_MAX_LINES {
         lines = lines[lines.len() - LOG_TAIL_MAX_LINES..].to_vec();
     }
-    output.log_stderr("devhost", "Startup log tail:");
+    output.warn("devhost", "Startup log tail:");
     for line in lines {
-        output.write_raw_stderr_line(line);
+        output.write_preformatted_stderr(line);
     }
 }
 

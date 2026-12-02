@@ -1,16 +1,15 @@
 use std::{
     fs,
-    io::{self, Write},
+    io::{self},
     process::{Command, Stdio},
 };
 
-use cli_command_kit::Mode;
 use sha2::{Digest, Sha256};
 
 use super::CommandOutput;
-use crate::Failure;
+use crate::{Failure, cliout::ServiceOutput};
 
-pub fn trust(target: &str, mode: Mode, output: &mut impl Write) -> Result<(), Failure> {
+pub fn trust(target: &str, output: &ServiceOutput) -> Result<(), Failure> {
     if !cfg!(target_os = "macos") {
         return Err(
             "Managed Caddy remote trust is currently supported on macOS only."
@@ -20,7 +19,7 @@ pub fn trust(target: &str, mode: Mode, output: &mut impl Write) -> Result<(), Fa
     }
     // SAFETY: geteuid has no arguments and does not access Rust memory.
     let root = unsafe { libc::geteuid() == 0 };
-    install(target, mode, output, root, |command, inherit| {
+    install(target, output, root, |command, inherit| {
         if inherit {
             let status = command
                 .stdin(Stdio::inherit())
@@ -45,13 +44,11 @@ pub fn trust(target: &str, mode: Mode, output: &mut impl Write) -> Result<(), Fa
 
 fn install(
     target: &str,
-    mode: Mode,
-    output: &mut impl Write,
+    output: &ServiceOutput,
     root: bool,
     mut run: impl FnMut(&mut Command, bool) -> io::Result<CommandOutput>,
 ) -> Result<(), Failure> {
     log(
-        mode,
         output,
         "managed caddy remote trust may prompt for your password because installing a root CA into the system trust store is privileged.",
         "remote trust warning",
@@ -88,7 +85,6 @@ fn install(
         Failure::from(format!("create temporary remote certificate file: {error}"))
     })?;
     log(
-        mode,
         output,
         &format!(
             "managed caddy remote root sha256 from {target}: {:x}",
@@ -114,15 +110,14 @@ fn install(
         return Err("Failed to install the fetched managed Caddy root certificate into the macOS system keychain.".to_owned().into());
     }
     log(
-        mode,
         output,
         &format!("managed caddy local CA from {target} trusted."),
         "remote trust success",
     )
 }
 
-fn log(mode: Mode, output: &mut impl Write, message: &str, context: &str) -> Result<(), Failure> {
-    super::log_labeled(mode, output, "devhost", message)
+fn log(output: &ServiceOutput, message: &str, context: &str) -> Result<(), Failure> {
+    super::log_labeled(output, "devhost", message)
         .map_err(|error| Failure::from(format!("log {context}: {error}")))
 }
 
@@ -137,59 +132,51 @@ mod tests {
             for success in [false, true] {
                 let mut path = PathBuf::new();
                 let mut calls = 0;
-                let mut output = Vec::new();
-                let result = install(
-                    "user@remote",
-                    Mode::Agent,
-                    &mut output,
-                    root,
-                    |command, inherit| {
-                        calls += 1;
-                        let args: Vec<_> = command.get_args().collect();
-                        if calls == 1 {
-                            assert_eq!(command.get_program(), "ssh");
-                            assert_eq!(
-                                args,
-                                ["user@remote", "devhost", "caddy", "print-root-cert"]
-                            );
-                            assert!(!inherit);
-                            return Ok(CommandOutput {
-                                stdout: b"certificate\n".to_vec(),
-                                stderr: Vec::new(),
-                                success: true,
-                            });
-                        }
-                        assert!(inherit);
-                        assert_eq!(
-                            command.get_program(),
-                            if root { "security" } else { "sudo" }
-                        );
-                        let expected = [
-                            "add-trusted-cert",
-                            "-d",
-                            "-r",
-                            "trustRoot",
-                            "-k",
-                            "/Library/Keychains/System.keychain",
-                        ];
-                        let offset = usize::from(!root);
-                        if !root {
-                            assert_eq!(args[0], "security");
-                        }
-                        assert_eq!(args[offset..args.len() - 1], expected);
-                        path = PathBuf::from(args.last().unwrap());
-                        assert_eq!(fs::read(&path).unwrap(), b"certificate\n");
-                        Ok(CommandOutput {
-                            stdout: Vec::new(),
+                let (output, buffer) =
+                    crate::cliout::capture::combined(cli_command_kit::Mode::Agent);
+                let result = install("user@remote", &output, root, |command, inherit| {
+                    calls += 1;
+                    let args: Vec<_> = command.get_args().collect();
+                    if calls == 1 {
+                        assert_eq!(command.get_program(), "ssh");
+                        assert_eq!(args, ["user@remote", "devhost", "caddy", "print-root-cert"]);
+                        assert!(!inherit);
+                        return Ok(CommandOutput {
+                            stdout: b"certificate\n".to_vec(),
                             stderr: Vec::new(),
-                            success,
-                        })
-                    },
-                );
+                            success: true,
+                        });
+                    }
+                    assert!(inherit);
+                    assert_eq!(
+                        command.get_program(),
+                        if root { "security" } else { "sudo" }
+                    );
+                    let expected = [
+                        "add-trusted-cert",
+                        "-d",
+                        "-r",
+                        "trustRoot",
+                        "-k",
+                        "/Library/Keychains/System.keychain",
+                    ];
+                    let offset = usize::from(!root);
+                    if !root {
+                        assert_eq!(args[0], "security");
+                    }
+                    assert_eq!(args[offset..args.len() - 1], expected);
+                    path = PathBuf::from(args.last().unwrap());
+                    assert_eq!(fs::read(&path).unwrap(), b"certificate\n");
+                    Ok(CommandOutput {
+                        stdout: Vec::new(),
+                        stderr: Vec::new(),
+                        success,
+                    })
+                });
                 assert_eq!(calls, 2);
                 assert_eq!(result.is_ok(), success);
                 assert!(!path.parent().unwrap().exists());
-                let output = String::from_utf8(output).unwrap();
+                let output = buffer.text();
                 assert!(output.contains(&format!("{:x}", Sha256::digest(b"certificate\n"))));
                 assert_eq!(output.contains("trusted."), success);
             }
@@ -200,8 +187,7 @@ mod tests {
     fn fetch_failure_preserves_both_diagnostics_and_does_not_install() {
         let error = install(
             "remote",
-            Mode::Agent,
-            &mut Vec::new(),
+            &crate::cliout::capture::combined(cli_command_kit::Mode::Agent).0,
             false,
             |command, inherit| {
                 assert_eq!(command.get_program(), "ssh");
@@ -219,9 +205,12 @@ mod tests {
 
     #[test]
     fn missing_ssh_is_a_fetch_error() {
-        let error = install("remote", Mode::Agent, &mut Vec::new(), false, |_, _| {
-            Err(io::Error::new(io::ErrorKind::NotFound, "missing ssh"))
-        })
+        let error = install(
+            "remote",
+            &crate::cliout::capture::combined(cli_command_kit::Mode::Agent).0,
+            false,
+            |_, _| Err(io::Error::new(io::ErrorKind::NotFound, "missing ssh")),
+        )
         .unwrap_err();
         assert!(error.message.ends_with("\nmissing ssh"));
     }

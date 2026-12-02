@@ -118,12 +118,10 @@ fn sample(handle: &RuntimeHandle, stopped: &AtomicBool, signal: &Signal) {
                         .manifest()
                         .map(|m| m.name)
                         .unwrap_or_else(|| "devhost".to_owned());
-                    let warning = crate::cliout::warning(output.mode(), &text);
-                    output.log_stderr(&label, &warning);
+                    output.warn(&label, &text);
                 } else {
-                    use std::io::Write;
-                    let warning = crate::cliout::warning(cli_command_kit::Mode::from_env(), &text);
-                    let _ = writeln!(std::io::stderr(), "{warning}");
+                    crate::cliout::ServiceOutput::stdio(cli_command_kit::Mode::from_env(), &[])
+                        .warn("devhost", &text);
                 }
             }
             failing[index] = result.is_err();

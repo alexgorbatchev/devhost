@@ -16,6 +16,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+#[path = "support/log_buffer.rs"]
+mod log_buffer;
 use cli_command_kit::Mode;
 use devhost::{
     caddy::{self, stacks::read_live_stacks},
@@ -36,6 +38,7 @@ use devhost::{
         stack::{StartStackOptions, start_stack},
     },
 };
+use log_buffer::LogBuffer;
 
 fn wait_child_with_timeout(child: &mut Child, timeout: Duration) -> ExitStatus {
     let deadline = Instant::now() + timeout;
@@ -137,13 +140,10 @@ stackDirectoryHost = {:?}
         )
         .unwrap();
 
-        let mut out = Vec::new();
-        caddy::start_in_directory(&caddy_dir, &settings, Mode::Agent, &mut out, true)
+        let out = LogBuffer::new();
+        caddy::start_in_directory(&caddy_dir, &settings, &out.output(Mode::Agent), true)
             .unwrap_or_else(|error| {
-                panic!(
-                    "start isolated caddy: {error:?}\n{}",
-                    String::from_utf8_lossy(&out)
-                );
+                panic!("start isolated caddy: {error:?}\n{}", out.text());
             });
 
         Self {
@@ -242,8 +242,9 @@ impl Drop for IsolatedEnv {
                 }
             }
         }
-        let mut out = Vec::new();
-        let _ = caddy::stop_in_directory(&self.caddy_dir(), &self.settings, Mode::Agent, &mut out);
+        let out = LogBuffer::new();
+        let _ =
+            caddy::stop_in_directory(&self.caddy_dir(), &self.settings, &out.output(Mode::Agent));
     }
 }
 
@@ -731,12 +732,13 @@ fn daemon_handles_unknown_rpc_targets_retires_removed_cwd_and_shuts_down_on_sigt
     assert!(restart_out.status.success(), "{restart_out:?}");
     let restart_stdout = String::from_utf8_lossy(&restart_out.stdout);
     for expected in [
-        "Stopped vanish-stack in ~/vanish-stack (PID ",
-        ") because its launch directory was removed.",
-        "Stopped unlisted-stack in ~/unlisted-stack (PID ",
-        ") because its manifest was removed.",
-        "Restarting keep-stack in ~/keep-stack (PID ",
-        "Restarted keep-stack in ~/keep-stack (PID ",
+        "[vanish-stack:",
+        "] INFO Stopped in ~/vanish-stack because its launch directory was removed.\n",
+        "[unlisted-stack:",
+        "] INFO Stopped in ~/unlisted-stack because its manifest was removed.\n",
+        "[keep-stack:",
+        "] INFO Restarting in ~/keep-stack; log: ",
+        "] INFO Restarted in ~/keep-stack; services may still be starting.\n",
     ] {
         assert!(
             restart_stdout.contains(expected),
@@ -1307,6 +1309,7 @@ fn idle_exit_connect_race_retries_on_draining_daemon_and_succeeds() {
         environment: BTreeMap::new(),
         non_unicode_environment: Vec::new(),
         mode: Mode::Agent.into(),
+        color: false,
         detached: false,
         log_path: String::new(),
     };

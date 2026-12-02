@@ -312,7 +312,9 @@ enum OutputSink {
 }
 
 impl OutputSink {
-    fn build_output(&self, mode: Mode, labels: &[&str]) -> ServiceOutput {
+    /// A stream to the foreground client takes that terminal's colors; a log
+    /// file never gets color.
+    fn build_output(&self, mode: Mode, color: bool, labels: &[&str]) -> ServiceOutput {
         match self {
             Self::Stream(tx) => ServiceOutput::new(
                 mode,
@@ -325,7 +327,8 @@ impl OutputSink {
                     tx: tx.clone(),
                 }),
                 labels,
-            ),
+            )
+            .with_color(color, color),
             Self::LogFile(file) => ServiceOutput::new(
                 mode,
                 Box::new(SharedFileWriter(file.clone())),
@@ -1289,6 +1292,7 @@ fn run_hosted_stack(
 ) -> StackOutcome {
     crate::environment::strip_internal_vars(&mut spec.environment);
     let mode: Mode = spec.mode.into();
+    let spec_color = spec.color;
     let daemon_socket = state.socket_path.to_string_lossy().into_owned();
     let log_file_for_errors = match &sink {
         OutputSink::LogFile(file) => Some(file.clone()),
@@ -1367,7 +1371,7 @@ fn run_hosted_stack(
             ];
             label_names.extend(service_order.iter().cloned());
             let label_refs: Vec<&str> = label_names.iter().map(String::as_str).collect();
-            let output = sink.build_output(mode, &label_refs);
+            let output = sink.build_output(mode, spec_color, &label_refs);
             start_stack(
                 &mut resolved,
                 &service_order,
@@ -1408,7 +1412,8 @@ fn run_hosted_stack(
             let config_path = config::path_from_env(&spec.environment).ok();
             let label = format!("serve-{domain}");
             *hosted.name.lock().expect("stack name") = label.clone();
-            let output = sink.build_output(mode, &[&label, "serve", "devhost", "caddy"]);
+            let output =
+                sink.build_output(mode, spec_color, &[&label, "serve", "devhost", "caddy"]);
             start_serve(
                 &resolved_dir,
                 &domain,
@@ -1459,9 +1464,13 @@ fn run_hosted_stack(
                 Err(err) => return failure_outcome(err.into()),
             };
             *hosted.name.lock().expect("stack name") = resolved.name.clone();
-            let output = sink.build_output(mode, &[&resolved.name, "command", "devhost", "caddy"]);
-            output.log_stdout(&resolved.name, &format!("Session: {}", resolved.name));
-            output.log_stdout(
+            let output = sink.build_output(
+                mode,
+                spec_color,
+                &[&resolved.name, "command", "devhost", "caddy"],
+            );
+            output.info(&resolved.name, &format!("Session: {}", resolved.name));
+            output.info(
                 &resolved.name,
                 &format!("Stop: devhost stop --session {}", resolved.name),
             );
@@ -1501,21 +1510,19 @@ fn run_hosted_stack(
             overlap: None,
         },
         Err(StartStackError::Failure(failure)) => {
-            if let Some(file) = log_file_for_errors
-                && let Ok(mut guard) = file.lock()
-            {
-                let _ = crate::cliout::write_failure(mode, &mut *guard, &failure);
-                let _ = guard.flush();
+            if let Some(file) = log_file_for_errors {
+                let _ = OutputSink::LogFile(file)
+                    .build_output(mode, false, &[])
+                    .failure(&failure);
             }
             failure_outcome(failure)
         }
         Err(StartStackError::Overlap(overlap)) => {
-            if let Some(file) = log_file_for_errors
-                && let Ok(mut guard) = file.lock()
-            {
+            if let Some(file) = log_file_for_errors {
                 let failure = Failure::from(overlap.default_message());
-                let _ = crate::cliout::write_failure(mode, &mut *guard, &failure);
-                let _ = guard.flush();
+                let _ = OutputSink::LogFile(file)
+                    .build_output(mode, false, &[])
+                    .failure(&failure);
             }
             StackOutcome {
                 exit_code: 1,

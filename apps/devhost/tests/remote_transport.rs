@@ -16,6 +16,9 @@ use tokio::{
 
 const AUTH: &str = "machine:private-test-credential";
 
+#[path = "support/log_buffer.rs"]
+mod log_buffer;
+use log_buffer::LogBuffer;
 #[path = "remote_transport/lifecycle.rs"]
 mod lifecycle;
 

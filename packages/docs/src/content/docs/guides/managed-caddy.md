@@ -55,7 +55,7 @@ port = 3000
 host = "app"
 ```
 
-`https://app.localhost` now reaches `127.0.0.1:3000`. Startup prints every URL, such as `web (primary): https://app.localhost`.
+`https://app.localhost` now reaches `127.0.0.1:3000`. Startup prints every URL, such as `[web] INFO https://app.localhost (primary)`.
 
 ### Share a hostname between services
 

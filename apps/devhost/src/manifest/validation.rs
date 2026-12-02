@@ -1,6 +1,5 @@
 use std::{
     collections::{BTreeMap, BTreeSet},
-    io::Write,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -1337,17 +1336,7 @@ fn format_choices(choices: &[&str]) -> String {
 }
 
 fn write_warning(message: &str) {
-    let mode = Mode::from_env();
-    let (prefix, tag) = match mode {
-        Mode::Agent => ("devhost:", "WARN:"),
-        Mode::Human => ("devhost |", "[WARN]"),
-    };
-    let mut stderr = std::io::stderr().lock();
-    let _ = writeln!(
-        stderr,
-        "{prefix} {tag} {}",
-        cli_command_kit::display_message(message)
-    );
+    crate::cliout::ServiceOutput::stdio(Mode::from_env(), &["devhost"]).warn("devhost", message);
 }
 
 fn nonempty_string(value: &Value) -> bool {
