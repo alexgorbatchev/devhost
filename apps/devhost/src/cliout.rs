@@ -2,8 +2,8 @@
 //!
 //! Every devhost-owned line, and every line a service prints, goes through
 //! [`ServiceOutput`], which renders it as `[label] LEVEL message`, or
-//! `[label:PID] LEVEL message` when the line concerns one process. Service
-//! output carries no level. People get aligned columns and, on a terminal,
+//! `[label:PID] LEVEL message` when the line concerns one process. A service's
+//! stdout lines are `INFO` and its stderr lines `ERROR`. People get aligned columns and, on a terminal,
 //! a stable color for each label and each level; agents (`AGENT=1`) get the
 //! same text without padding or color. Clippy's `disallowed_macros` and
 //! `disallowed_methods` keep other modules from printing around it.
@@ -300,10 +300,15 @@ impl ServiceOutput {
         Ok(())
     }
 
-    /// Writes one line a service printed, on the stream it used. A service's
-    /// own lines carry no level: devhost cannot tell how serious they are.
+    /// Writes one line a service printed, on the stream it used. devhost sees
+    /// only that stream, so it sets the level: `INFO` for stdout, `ERROR` for
+    /// stderr.
     pub fn service_line<'a>(&self, stream: Stream, subject: impl Into<Subject<'a>>, line: &str) {
-        let _ = self.write_line(stream, subject.into(), None, line);
+        let level = match stream {
+            Stream::Stdout => Level::Info,
+            Stream::Stderr => Level::Error,
+        };
+        let _ = self.write_line(stream, subject.into(), Some(level), line);
     }
 
     /// Reports the failure that ends a command: the whole error for agents,
@@ -582,7 +587,10 @@ mod tests {
             stdout.text(),
             "[api] INFO ready\n[api] INFO line two\n[api:42] WARN slow\n"
         );
-        assert_eq!(stderr.text(), "[devhost] ERROR broken\n[web:7] listening\n");
+        assert_eq!(
+            stderr.text(),
+            "[devhost] ERROR broken\n[web:7] ERROR listening\n"
+        );
         assert_eq!(output.colors(), (false, false));
         let colored =
             ServiceOutput::new(Mode::Agent, Box::new(io::sink()), Box::new(io::sink()), &[])
@@ -603,7 +611,7 @@ mod tests {
         assert_eq!(
             stdout.text(),
             format!(
-                "[api]{} INFO  ready\n[api]{}       raw\n[frontend:1234]    INFO  wide\n[api]{} INFO  after\n",
+                "[api]{} INFO  ready\n[api]{} INFO  raw\n[frontend:1234]    INFO  wide\n[api]{} INFO  after\n",
                 pad("[api]"),
                 pad("[api]"),
                 " ".repeat(10 + PID_WIDTH - 5),

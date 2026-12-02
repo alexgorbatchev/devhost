@@ -15,14 +15,14 @@ A running stack prints its own messages and every service's output. Each line st
 
 A file or existing-port `devhost serve` session uses `serve-` followed by its `--domain` value, such as `serve-notes.localhost`. A command session uses its generated `<name>-<session-id>` label, and child output uses `command`. See [command sessions](../../start/serve/#launch-a-command) for naming and port discovery.
 
-After the tag, devhost's own lines carry a level: `ERROR`, `WARN`, or `INFO`. A line your service printed has no level, because devhost cannot tell how serious it is; it keeps the stream the service wrote it to. devhost's `INFO` and `WARN` lines go to stdout, and its `ERROR` lines go to stderr.
+After the tag, every line carries a level: `ERROR`, `WARN`, or `INFO`. devhost's `INFO` and `WARN` lines go to stdout, and its `ERROR` lines go to stderr. A line your service printed keeps the stream the service wrote it to and takes its level from that stream: `INFO` for stdout, `ERROR` for stderr. devhost cannot read how serious the line is, so a program that logs progress to stderr shows it as `ERROR`.
 
 For people (`AGENT` unset or `0`), tags and levels form aligned columns:
 
 ```text
 [hello]           WARN  managed caddy local CA is not trusted, so browsers will reject devhost HTTPS certificates.
-[web:48211]             listening on :3000
-[api:48230]             listening on :4000
+[web:48211]       INFO  listening on :3000
+[api:48230]       INFO  listening on :4000
 [web]             INFO  https://hello.localhost (primary)
 [api]             INFO  https://api.hello.localhost
 [api]             ERROR Exited with code 1; devhost is waiting for a restart.
@@ -31,10 +31,10 @@ For people (`AGENT` unset or `0`), tags and levels form aligned columns:
 - Each name keeps the same color on every run, and the names in one stack get different colors; a service's stdout and stderr share it. `ERROR`, `WARN`, and `INFO` have colors of their own. Colors appear only on a terminal: a non-empty `NO_COLOR`, `TERM=dumb`, or redirected output turns them off. A detached stack's log has none.
 - The tag column leaves room for a PID, so a name's lines line up with or without one. Lines are not wrapped; your terminal wraps long ones.
 
-For agents (`AGENT=1`, `true`, or `yes`), each line is the tag, the level when there is one, and the message, separated by single spaces, without padding or colors:
+For agents (`AGENT=1`, `true`, or `yes`), each line is the tag, the level, and the message, separated by single spaces, without padding or colors:
 
 ```text
-[web:48211] listening on :3000
+[web:48211] INFO listening on :3000
 [web] INFO https://hello.localhost (primary)
 [api] ERROR Exited with code 1; devhost is waiting for a restart.
 ```
@@ -86,8 +86,8 @@ A failed start writes to stderr and exits `1`. Its last line names the cause and
 
 ```console
 $ devhost start --detach
-[devhost]         WARN  Startup log tail:
-[api:48230]             listening on :4000
+[devhost]         INFO  Startup log tail:
+[api:48230]       INFO  listening on :4000
 [api]             INFO  Waiting for the service to pass its HTTP health check on http://127.0.0.1:4000/healthz (elapsed: 2s; timeout: 3s)...
 [api]             ERROR Service api did not pass its health check within 3000ms. HTTP health check for http://127.0.0.1:4000/healthz did not receive a response before the startup deadline. Check the app's startup logs and services.api.health.http. Stopping the service because its startup health check failed; sending SIGTERM (signal 15).
 [devhost]         ERROR Service api did not pass its health check within 3000ms. HTTP health check for http://127.0.0.1:4000/healthz did not receive a response before the startup deadline. Check the app's startup logs and services.api.health.http.

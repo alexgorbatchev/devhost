@@ -165,7 +165,7 @@ host = "docs-acme"
 Plain `devhost start` always starts every service. An unknown name fails before anything starts and lists the names the manifest defines. Startup prints the services it left out:
 
 ```text
-[acme] not started: admin, docs
+[acme] INFO not started: admin, docs
 ```
 
 To pick services interactively, list them with `devhost service list`. `--startable` leaves out the `alwaysStart` services, which start anyway:
