@@ -12,6 +12,16 @@ const STATE_LABELS: Readonly<Record<RunningAgent["state"], string>> = {
   unknown: "Running, state unknown",
 };
 
+/** The checkout root needs no path: the panel already lists only agents in this checkout. */
+const CHECKOUT_ROOT = ".";
+
+function describeAgentStatus(agent: RunningAgent, now: number): string {
+  const parts = [STATE_LABELS[agent.state]];
+  if (agent.subdirectory !== CHECKOUT_ROOT) parts.push(agent.subdirectory);
+  parts.push(formatAgentActivity(agent.lastActivity, now));
+  return parts.join(" · ");
+}
+
 interface IRunningAgentsPanelProps {
   agents: readonly RunningAgent[];
   /** Opens the activity page, on an origin application scripts cannot read. Empty hides the link. */
@@ -36,24 +46,30 @@ export function RunningAgentsPanel({ agents, activityURL }: IRunningAgentsPanelP
       }
       triggerLabel={`Running agents: ${agents.length}`}
     >
-      <ul className="flex flex-col gap-2">
+      <ul className="m-0 list-none p-0">
         {agents.map((agent) => (
-          <li key={agent.key} data-testid="RunningAgentsPanel--agent">
-            <p className="font-semibold">
+          <li
+            key={agent.key}
+            className="flex flex-col gap-0.5 px-2 py-1.5 not-first:border-t"
+            data-testid="RunningAgentsPanel--agent"
+          >
+            <p className="m-0 font-semibold [overflow-wrap:anywhere]">
               {agent.harness}
               {agent.name ? ` · ${agent.name}` : ""}
               {agent.isOwned ? " · this chat" : ""}
             </p>
-            <p className="text-muted-foreground">
-              {`${STATE_LABELS[agent.state]} · ${agent.subdirectory} · ${formatAgentActivity(agent.lastActivity, Date.now())}`}
+            <p className="m-0 text-muted-foreground [overflow-wrap:anywhere]">
+              {describeAgentStatus(agent, Date.now())}
             </p>
           </li>
         ))}
       </ul>
       {activityURL === "" ? null : (
-        <a className="underline" href={activityURL} rel="noreferrer" target="_blank">
-          Watch Live Activity
-        </a>
+        <div className="border-t px-2 py-1.5">
+          <a className="text-primary underline" href={activityURL} rel="noreferrer" target="_blank">
+            Watch Live Activity
+          </a>
+        </div>
       )}
     </ToolbarPopover>
   );

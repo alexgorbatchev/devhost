@@ -71,7 +71,7 @@ When something tries to reload the page, a small **Reload blocked** notice appea
 
 ## Running agents
 
-When coding agents are running in this checkout, the toolbar shows how many, with a spinner while any of them works. It lists Claude Code, Codex, Pi, and OpenCode agents, including ones you started in a terminal. Open it for each agent's harness, state, name, subdirectory, and last activity; the agent chat is talking to is marked **this chat**. Agents working in a subdirectory count, and an agent's own subagents do not.
+When coding agents are running in this checkout, the toolbar shows how many, with a spinner while any of them works. It lists Claude Code, Codex, Pi, and OpenCode agents, including ones you started in a terminal. Open it for each agent's harness, state, name, subdirectory (omitted for an agent at the checkout root), and last activity; the agent chat is talking to is marked **this chat**. Agents working in a subdirectory count, and an agent's own subagents do not.
 
 | State                  | Meaning                                                 |
 | ---------------------- | ------------------------------------------------------- |
