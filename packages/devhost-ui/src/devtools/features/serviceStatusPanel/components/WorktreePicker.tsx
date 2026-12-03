@@ -3,6 +3,7 @@ import { RotateCwIcon } from "lucide-react";
 import fuzzysort from "fuzzysort";
 
 import { Icon } from "../../../../components/ui/Icon";
+import { cn } from "../../../../lib/utils";
 
 import { Badge } from "../../../../components/ui/Badge";
 import { Button, InlineNotice } from "../../../shared";
@@ -112,11 +113,11 @@ export function WorktreePicker({
       <fieldset className="m-0 min-w-0 border-0 p-0">
         <legend className="sr-only">Choose a checkout for {repository.name}</legend>
         {worktrees.map((entry) => (
-          <div key={entry.path} className="flex items-start gap-2 px-2 py-1.5 not-first:border-t has-checked:bg-accent">
+          <div key={entry.path} className="flex items-start gap-2 px-2.5 py-2 not-first:border-t has-checked:bg-accent">
             <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 has-disabled:cursor-default">
               <input
                 aria-label={`${worktreeLabel(entry)} ${formatHomePath(entry.path, homeDirectoryPath)}`}
-                className="mt-0.5 size-3.5 shrink-0 accent-primary"
+                className="mt-0.5 size-3.5 shrink-0 appearance-none rounded-full border border-input bg-card checked:border-primary checked:bg-primary checked:shadow-[inset_0_0_0_2.5px_var(--card)] disabled:border-dashed disabled:border-border disabled:bg-transparent"
                 type="radio"
                 name={name}
                 value={entry.path}
@@ -129,11 +130,21 @@ export function WorktreePicker({
               />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex items-center gap-1.5">
-                  <strong className="min-w-0 flex-1 truncate">{worktreeLabel(entry)}</strong>
+                  <strong
+                    className={cn("min-w-0 flex-1 truncate", !entry.available && "font-normal text-muted-foreground")}
+                  >
+                    {worktreeLabel(entry)}
+                  </strong>
                   {entry.path === repository.runningPath ? <Badge variant="success">running</Badge> : null}
                   {entry.path === repository.configuredPath ? <Badge>configured</Badge> : null}
                 </span>
-                <span className="block truncate text-left text-muted-foreground [direction:rtl]" title={entry.path}>
+                <span
+                  className={cn(
+                    "block truncate text-left [direction:rtl]",
+                    entry.available ? "text-muted-foreground" : "text-faint",
+                  )}
+                  title={entry.path}
+                >
                   <bdi dir="ltr">{formatHomePath(entry.path, homeDirectoryPath)}</bdi>
                 </span>
               </span>
@@ -143,7 +154,7 @@ export function WorktreePicker({
                 panelLabel={`${worktreeLabel(entry)} · Unavailable`}
                 panelWidth="sm"
                 testId="WorktreePicker--unavailable"
-                triggerAppearance="button"
+                triggerAppearance="badge"
                 triggerContent={<Badge variant="destructive">{entry.owners?.length ? "in use" : "unavailable"}</Badge>}
                 triggerLabel={`Why ${worktreeLabel(entry)} is unavailable`}
               >
@@ -190,7 +201,7 @@ export function WorktreePicker({
           No matching worktrees.
         </p>
       ) : null}
-      <footer className="flex flex-col gap-2 border-t-[3px] border-border p-2">
+      <footer className="flex flex-col gap-2 border-y border-border px-2.5 py-2">
         {isLoading || isBusy ? (
           <p className="m-0 flex items-center gap-1.5 text-warning" role="status">
             <Icon glyph={RotateCwIcon} isSpinning />
@@ -238,7 +249,7 @@ export function WorktreePicker({
           type="search"
           aria-label="Find worktree"
           placeholder="Find branch or checkout path…"
-          className="h-6 min-w-0 flex-1 rounded-sm border border-input bg-background px-1.5 text-foreground placeholder:text-muted-foreground disabled:opacity-50"
+          className="h-5 min-w-0 flex-1 rounded-sm border border-input bg-background px-1.5 text-foreground placeholder:text-muted-foreground disabled:opacity-50"
           disabled={isBusy || isLoading || !isLoaded}
           value={query}
           onChange={(event): void => setQuery(event.currentTarget.value)}

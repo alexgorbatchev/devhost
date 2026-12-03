@@ -52,13 +52,14 @@ export function RestartStackButton({
   };
 
   return (
-    <section aria-label="Stack recovery" className="flex flex-col gap-1.5 p-2" data-testid="RestartStackButton">
+    <section aria-label="Stack recovery" className="flex flex-col gap-1.5 px-2.5 py-2" data-testid="RestartStackButton">
       <div className="flex items-center justify-end gap-1.5">
         {onRestartChanged !== undefined ? (
           <Button
             disabled={isDisabled || isPending || isChangedPending || isRestartChangedDisabled}
             title="Restart changed services; when none changed, the service serving this page, or else the primary service"
             shortcut={restartChangedShortcut}
+            variant={restartServiceName === null && !isRestartChangedDisabled ? "warning" : "default"}
             onClick={() => {
               void handleRestartChanged();
             }}

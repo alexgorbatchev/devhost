@@ -29,7 +29,7 @@ const buttonShapeClassNames: Record<ButtonShape, string> = {
 const buttonVariantClassNames: Record<ButtonVariant, string> = {
   danger:
     "border-destructive bg-transparent text-destructive enabled:hover:bg-destructive enabled:hover:text-destructive-foreground",
-  default: "border-border bg-secondary text-foreground enabled:hover:border-faint enabled:hover:bg-accent",
+  default: "border-input bg-secondary text-foreground enabled:hover:border-faint enabled:hover:bg-accent",
   ghost:
     "border-transparent bg-transparent text-muted-foreground enabled:hover:bg-accent enabled:hover:text-foreground",
   primary: "border-transparent bg-primary font-semibold text-primary-foreground enabled:hover:brightness-110",
@@ -52,7 +52,7 @@ export const buttonVariants = cva(buttonBaseClassName, {
 });
 
 const badgeVariantClassNames: Record<BadgeVariant, string> = {
-  default: "border-border text-muted-foreground",
+  default: "border-transparent bg-foreground/10 text-muted-foreground",
   destructive: "border-transparent bg-destructive font-semibold text-destructive-foreground",
   primary: "border-transparent bg-primary font-semibold text-primary-foreground",
   success: "border-transparent bg-success font-semibold text-success-foreground",

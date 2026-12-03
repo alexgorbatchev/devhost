@@ -179,3 +179,41 @@ export const ClosesInPlaceForTopRightToolbar: Story = {
   render: (_args, context) => renderToolbarWithPopovers("top-right", context.globals),
   play: ({ canvasElement }) => checkPanelClosesInPlace(canvasElement),
 };
+
+export const HeaderEnhancersAndPinnedFooter: Story = {
+  render: (_args, context) =>
+    renderDevtoolsInStoryShadowRoot(
+      <StorybookThemeProvider globals={context.globals}>
+        <DevtoolsTopLayer>
+          <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName="demo">
+            <ToolbarPopover
+              footer={<div className="px-2.5 py-2">Pinned actions</div>}
+              headerEndEnhancer={<span>End action</span>}
+              headerStartEnhancer={<button type="button">Back</button>}
+              panelLabel="Pinned panel"
+              panelWidth="md"
+              testId="ToolbarPopoverStory--pinned"
+              triggerContent="Pinned"
+              triggerLabel="Pinned"
+            >
+              <p className="px-2.5 py-2">Scrollable body</p>
+            </ToolbarPopover>
+          </DevtoolsToolbar>
+        </DevtoolsTopLayer>
+      </StorybookThemeProvider>,
+    ),
+  play: async ({ canvasElement }): Promise<void> => {
+    const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Pinned" }));
+    const panel = await canvas.findByRole("region", { name: "Pinned panel" });
+    await waitFor(() => expect(panel).toBeVisible());
+    const back = canvas.getByRole("button", { name: "Back" });
+    const title = canvas.getByText("Pinned panel");
+    const end = canvas.getByText("End action");
+    const body = canvas.getByText("Scrollable body");
+    const footer = canvas.getByTestId("ToolbarPopover--footer");
+    await expect(back.getBoundingClientRect().right).toBeLessThanOrEqual(title.getBoundingClientRect().left);
+    await expect(title.getBoundingClientRect().right).toBeLessThanOrEqual(end.getBoundingClientRect().left);
+    await expect(footer.getBoundingClientRect().top).toBeGreaterThanOrEqual(body.getBoundingClientRect().bottom);
+  },
+};

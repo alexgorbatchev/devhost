@@ -1,5 +1,13 @@
 import { useRef, useState, type JSX } from "react";
-import { ArrowLeftIcon, ChevronRightIcon, RotateCwIcon, TriangleAlertIcon } from "lucide-react";
+import {
+  ArrowLeftIcon,
+  ArrowUpRightIcon,
+  ChevronRightIcon,
+  FolderGit2Icon,
+  LayersIcon,
+  RotateCwIcon,
+  TriangleAlertIcon,
+} from "lucide-react";
 
 import { Icon } from "../../../../components/ui/Icon";
 
@@ -10,7 +18,6 @@ import { Button, InlineNotice } from "../../../shared";
 import { pristineFetch } from "../../../shared/pristineFetch";
 import { restartServices } from "../../../shared/restartServices";
 import { readRestartTargetServiceName, selectRestartTarget } from "../../../shared/selectRestartTarget";
-import { PanelActions } from "../../../shared/components/PanelActions";
 import { ToolbarPopover } from "../../../shared/components/ToolbarPopover";
 import { RestartStackButton } from "../../../shared/components/RestartStackButton";
 import { DEFAULT_RESTART_SERVICES_SHORTCUT } from "../../../shared/constants";
@@ -100,10 +107,31 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
     setIsChangedRestarting(false);
   };
 
+  const hasManagedServices: boolean = props.services.some((service) => service.managed);
+  const ungroupedServices: ServiceHealth[] = props.services.filter(
+    (service) => !repositories.some((repository) => repository.serviceNames.includes(service.name)),
+  );
+
   return (
     <span className="flex max-w-full items-center" data-testid="ServiceStatusPanel">
       <ToolbarPopover
-        headerEndEnhancer={
+        footer={
+          isShowingServices && hasManagedServices ? (
+            <RestartStackButton
+              isDisabled={
+                isChangedRestarting ||
+                props.services.some((service) => service.restarting === true) ||
+                repositories.some((repository) => repository.switching)
+              }
+              onPendingChange={setIsStackRestarting}
+              onRestartChanged={() => restartServices(restartTarget?.serviceNames ?? [], pristineFetch)}
+              isRestartChangedDisabled={restartTarget === null}
+              restartServiceName={readRestartTargetServiceName(restartTarget)}
+              restartChangedShortcut={formatShortcutLabel(restartServicesShortcut ?? DEFAULT_RESTART_SERVICES_SHORTCUT)}
+            />
+          ) : undefined
+        }
+        headerStartEnhancer={
           isShowingServices ? undefined : (
             <Button
               aria-label="Back to services"
@@ -112,6 +140,20 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
               onClick={onBack}
             />
           )
+        }
+        headerEndEnhancer={
+          isShowingServices && stoppedServices.length > 0 ? (
+            <Button
+              ref={stoppedServicesButton}
+              disabled={onStartServices === undefined}
+              endEnhancer={<Icon glyph={ChevronRightIcon} size="sm" />}
+              onClick={(): void => {
+                setIsChoosingStoppedService(true);
+              }}
+            >
+              {`Stopped services (${stoppedServices.length})`}
+            </Button>
+          ) : undefined
         }
         notice={
           errorMessage !== null ? (
@@ -132,7 +174,7 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
           ) : undefined
         }
         panelLabel={isShowingStoppedServices ? "Stopped services" : "Services"}
-        panelWidth={isShowingServices ? "lg" : "sm"}
+        panelWidth="lg"
         testId="ServiceStatusPanel--popover"
         triggerContent={
           <>
@@ -161,69 +203,64 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
             }
             onStart={onStartServices}
           />
-        ) : (
-          <>
+        ) : repositories.length > 0 ? (
+          <div className="flex flex-col gap-2.5 p-2.5">
             {repositories.map((repository) => {
+              const repoServices = props.services.filter((service) => repository.serviceNames.includes(service.name));
+              const repoUpCount = repoServices.filter((service) => service.status).length;
+              const hasDownServices = repoUpCount < repoServices.length;
+
               return (
                 <section
                   key={repository.id}
-                  aria-label={repository.name + " repository"}
-                  className="not-first:border-t-2"
+                  aria-label={`${repository.name} repository`}
+                  className="overflow-hidden rounded-md border border-border bg-card"
                 >
-                  <header className="flex items-center gap-1.5 border-b bg-secondary px-2 py-1">
-                    <strong className="min-w-0 flex-1 truncate">{repository.name}</strong>
+                  <header
+                    className={cn(
+                      "flex items-center gap-1.5 bg-secondary px-2.5 py-1.5",
+                      repoServices.length > 0 && "border-b border-border",
+                    )}
+                  >
+                    <Icon glyph={FolderGit2Icon} size="sm" tone="muted" />
+                    <strong className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">
+                      {repository.name}
+                    </strong>
                     {repository.switching ? (
                       <Badge variant="warning">switching</Badge>
                     ) : repository.error !== undefined ? (
                       <Badge variant="destructive">stopped</Badge>
+                    ) : repoServices.length > 0 ? (
+                      <span
+                        className={cn(
+                          "shrink-0 text-xs tabular-nums",
+                          hasDownServices ? "font-semibold text-destructive" : "text-muted-foreground",
+                        )}
+                      >
+                        {`${repoUpCount}/${repoServices.length}`}
+                      </span>
                     ) : null}
                   </header>
                   <ServiceLists
-                    services={props.services.filter((service) => repository.serviceNames.includes(service.name))}
+                    services={repoServices}
                     onSetErrorMessage={onSetErrorMessage}
                     isBlocked={isRestartPending || repository.switching || repository.error !== undefined}
                   />
                 </section>
               );
             })}
-            <ServiceLists
-              services={props.services.filter(
-                (service) => !repositories.some((repository) => repository.serviceNames.includes(service.name)),
-              )}
-              onSetErrorMessage={onSetErrorMessage}
-              isBlocked={isRestartPending}
-            />
-            {stoppedServices.length > 0 ? (
-              <PanelActions>
-                <Button
-                  ref={stoppedServicesButton}
-                  disabled={onStartServices === undefined}
-                  endEnhancer={<Icon glyph={ChevronRightIcon} />}
-                  onClick={(): void => {
-                    setIsChoosingStoppedService(true);
-                  }}
-                >
-                  {`Stopped services (${stoppedServices.length})`}
-                </Button>
-              </PanelActions>
-            ) : null}
-            {props.services.some((service) => service.managed) ? (
-              <RestartStackButton
-                isDisabled={
-                  isChangedRestarting ||
-                  props.services.some((service) => service.restarting === true) ||
-                  repositories.some((repository) => repository.switching)
-                }
-                onPendingChange={setIsStackRestarting}
-                onRestartChanged={() => restartServices(restartTarget?.serviceNames ?? [], pristineFetch)}
-                isRestartChangedDisabled={restartTarget === null}
-                restartServiceName={readRestartTargetServiceName(restartTarget)}
-                restartChangedShortcut={formatShortcutLabel(
-                  restartServicesShortcut ?? DEFAULT_RESTART_SERVICES_SHORTCUT,
-                )}
+            {ungroupedServices.length > 0 ? (
+              <ServiceGroupSection
+                ariaLabel="Other services"
+                services={ungroupedServices}
+                title="Other"
+                onSetErrorMessage={onSetErrorMessage}
+                isBlocked={isRestartPending}
               />
             ) : null}
-          </>
+          </div>
+        ) : (
+          <ServiceLists services={props.services} onSetErrorMessage={onSetErrorMessage} isBlocked={isRestartPending} />
         )}
       </ToolbarPopover>
       {changedCount > 0 && !hasError ? (
@@ -242,31 +279,78 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
   );
 }
 
+interface IServiceGroupSectionProps extends IServiceRowsProps {
+  ariaLabel: string;
+  title: string;
+}
+
+function ServiceGroupSection({
+  ariaLabel,
+  isBlocked,
+  onSetErrorMessage,
+  services,
+  title,
+}: IServiceGroupSectionProps): JSX.Element {
+  const upCount = services.filter((service) => service.status).length;
+  const hasDownServices = upCount < services.length;
+
+  return (
+    <section aria-label={ariaLabel} className="overflow-hidden rounded-md border border-border bg-card">
+      <header className="flex items-center gap-1.5 border-b border-border bg-secondary px-2.5 py-1.5">
+        <Icon glyph={LayersIcon} size="sm" tone="muted" />
+        <strong className="min-w-0 flex-1 truncate text-sm font-semibold text-foreground">{title}</strong>
+        <span
+          className={cn(
+            "shrink-0 text-xs tabular-nums",
+            hasDownServices ? "font-semibold text-destructive" : "text-muted-foreground",
+          )}
+        >
+          {`${upCount}/${services.length}`}
+        </span>
+      </header>
+      <ServiceLists services={services} onSetErrorMessage={onSetErrorMessage} isBlocked={isBlocked} />
+    </section>
+  );
+}
+
 interface IServiceRowsProps {
   services: ServiceHealth[];
   onSetErrorMessage?: (message: string | null) => void;
   isBlocked: boolean;
 }
-function ServiceLists(props: IServiceRowsProps): JSX.Element {
+function ServiceLists(props: IServiceRowsProps): JSX.Element | null {
   const sortedServices = props.services.toSorted((first, second) =>
     serviceNameCollator.compare(first.name, second.name),
   );
   const groups = [
     { label: "Applications", services: sortedServices.filter((service) => service.url !== undefined) },
     { label: "Services", services: sortedServices.filter((service) => service.url === undefined) },
-  ];
+  ].filter((group) => group.services.length > 0);
+
+  if (groups.length === 0) {
+    return null;
+  }
+
+  const showGroupHeadings = groups.length > 1;
 
   return (
-    <>
-      {groups
-        .filter((group) => group.services.length > 0)
-        .map((group) => (
-          <div key={group.label} className="not-first:border-t">
-            <h3 className="m-0 border-b bg-secondary px-2 py-1 font-semibold">{group.label}</h3>
-            <ServiceRows {...props} services={group.services} label={group.label} />
-          </div>
-        ))}
-    </>
+    <div className="py-1">
+      {groups.map((group) => (
+        <div
+          key={group.label}
+          className={cn(
+            showGroupHeadings && "not-first:mt-1 not-first:border-t not-first:border-border not-first:pt-1",
+          )}
+        >
+          {showGroupHeadings ? (
+            <h3 className="m-0 px-2.5 pt-1 pb-0.5 text-xs font-medium tracking-wider text-muted-foreground uppercase">
+              {group.label}
+            </h3>
+          ) : null}
+          <ServiceRows {...props} services={group.services} label={group.label} />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -284,29 +368,32 @@ function ServiceRows({ services, onSetErrorMessage, isBlocked, label }: ILabeled
         return (
           <li
             key={service.name}
-            className="flex min-h-6 items-center gap-1.5 py-0.5 pr-1 pl-2 not-first:border-t hover:bg-secondary"
+            className="flex min-h-7 items-center gap-2 px-2.5 py-1 hover:bg-secondary"
             data-testid="ServiceRows--service"
           >
             <ServiceStatusDot service={service} />
             <span className="sr-only">{serviceStateLabels[dotState]}</span>
-            {service.url === undefined ? (
-              <span className={cn("min-w-0 flex-1 truncate", !service.status && "font-semibold text-destructive")}>
-                {service.name}
-              </span>
-            ) : (
-              <a
-                className={cn(
-                  "min-w-0 flex-1 truncate underline decoration-faint underline-offset-2 hover:text-primary hover:decoration-primary",
-                  service.status ? "text-foreground" : "font-semibold text-destructive",
-                )}
-                href={service.url}
-                rel="noopener noreferrer"
-                target="_blank"
-                title={`Open ${service.name} in a new window`}
-              >
-                {service.name}
-              </a>
-            )}
+            <span className="flex min-w-0 flex-1 items-center">
+              {service.url === undefined ? (
+                <span className={cn("min-w-0 truncate", !service.status && "font-semibold text-destructive")}>
+                  {service.name}
+                </span>
+              ) : (
+                <a
+                  className={cn(
+                    "inline-flex max-w-full min-w-0 items-center gap-1 underline decoration-faint underline-offset-2 hover:text-primary hover:decoration-primary",
+                    service.status ? "text-foreground" : "font-semibold text-destructive",
+                  )}
+                  href={service.url}
+                  rel="noopener noreferrer"
+                  target="_blank"
+                  title={`Open ${service.name} in a new window`}
+                >
+                  <span className="min-w-0 truncate">{service.name}</span>
+                  <Icon glyph={ArrowUpRightIcon} size="sm" tone="muted" />
+                </a>
+              )}
+            </span>
             {service.managed ? null : <Badge title="Not managed by devhost; cannot restart">external</Badge>}
             {isChanged ? <Badge variant="warning">changed</Badge> : null}
             {service.managed ? (
@@ -315,7 +402,7 @@ function ServiceRows({ services, onSetErrorMessage, isBlocked, label }: ILabeled
                 disabled={service.restarting === true || isBlocked}
                 startEnhancer={<Icon glyph={RotateCwIcon} isSpinning={service.restarting === true} />}
                 title={service.restarting === true ? "Restarting…" : `Restart ${service.name}`}
-                variant={isChanged ? "warning" : "default"}
+                variant={isChanged ? "warning" : !service.status ? "danger" : "ghost"}
                 onClick={(): void => {
                   void restartServices([service.name], pristineFetch).then((message) => onSetErrorMessage?.(message));
                 }}

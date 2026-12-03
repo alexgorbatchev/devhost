@@ -27,17 +27,26 @@ export function StoppedServices({ services, isBlocked, onStart }: IStoppedServic
   return (
     <div data-testid="StoppedServices">
       {errorMessage !== null ? <InlineNotice tone="danger">{errorMessage}</InlineNotice> : null}
-      <p className="m-0 border-b px-2 py-1 text-muted-foreground">
+      <p className="m-0 border-b border-border px-2.5 py-2 text-xs text-muted-foreground">
         Starting a service also starts the services it depends on. Running services keep running.
       </p>
-      <ul className="m-0 list-none p-0">
+      {isBlocked && startingName === null ? (
+        <p
+          className="m-0 flex items-center gap-1.5 border-b border-border bg-secondary px-2.5 py-1.5 text-xs text-warning"
+          role="status"
+        >
+          <Icon glyph={RotateCwIcon} isSpinning size="sm" />
+          <span>Waiting for the active restart or worktree switch to finish.</span>
+        </p>
+      ) : null}
+      <ul className="m-0 list-none py-1">
         {services.map((service) => {
           const isStarting = startingName === service.name;
 
           return (
             <li
               key={service.name}
-              className="flex min-h-6 items-center gap-1.5 py-0.5 pr-1 pl-2 not-first:border-t hover:bg-secondary"
+              className="flex min-h-7 items-center gap-2 px-2.5 py-1 hover:bg-secondary"
               data-testid="StoppedServices--service"
             >
               <span className="min-w-0 flex-1 truncate">{service.name}</span>

@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import type { JSX } from "react";
 
 type IconSize = "md" | "sm";
-type IconTone = "current" | "destructive" | "success";
+type IconTone = "current" | "destructive" | "muted" | "success";
 
 interface IIconProps {
   glyph: LucideIcon;

@@ -40,6 +40,9 @@ export const OnDefaultButton: Story = {
     const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     const button = shadowCanvas.getByRole("button", { name: "Restart Changed" });
     const shortcut = shadowCanvas.getByText("Alt+Ctrl+R");
+    const shortcutStyle = getComputedStyle(shortcut);
+    await expect(shortcutStyle.borderTopWidth).toBe("0px");
+    await expect(shortcutStyle.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
     await expect(readContrastRatio(shortcut)).toBeLessThan(readContrastRatio(button));
     await expect(readContrastRatio(shortcut)).toBeGreaterThanOrEqual(4.5);
   },
@@ -49,6 +52,33 @@ export const LightOnDefaultButton: Story = {
   ...OnDefaultButton,
   globals: { devhostTheme: "light" },
   play: OnDefaultButton.play,
+};
+
+export const OnDisabledButton: Story = {
+  render: (_args, context) =>
+    renderInDevtoolsStoryShadowRoot(
+      <StorybookThemeProvider globals={context.globals}>
+        <div className="bg-card p-2">
+          <Button disabled shortcut="Alt+Ctrl+R">
+            Restart Changed
+          </Button>
+        </div>
+      </StorybookThemeProvider>,
+    ),
+  play: async ({ canvasElement }): Promise<void> => {
+    const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    const shortcut = shadowCanvas.getByText("Alt+Ctrl+R");
+    const shortcutStyle = getComputedStyle(shortcut);
+    await expect(shortcutStyle.borderTopWidth).toBe("0px");
+    await expect(shortcutStyle.backgroundColor).not.toBe("rgba(0, 0, 0, 0)");
+    await expect(readContrastRatio(shortcut)).toBeGreaterThanOrEqual(4.5);
+  },
+};
+
+export const LightOnDisabledButton: Story = {
+  ...OnDisabledButton,
+  globals: { devhostTheme: "light" },
+  play: OnDisabledButton.play,
 };
 
 export const Default: Story = {
@@ -83,6 +113,31 @@ export const DarkOnPrimary: Story = {
   ...LightOnPrimary,
   globals: { devhostTheme: "dark" },
   play: LightOnPrimary.play,
+};
+
+export const LightOnWarning: Story = {
+  globals: { devhostTheme: "light" },
+  render: (_args, context) =>
+    renderInDevtoolsStoryShadowRoot(
+      <StorybookThemeProvider globals={context.globals}>
+        <Button variant="warning" shortcut="Alt+Ctrl+R">
+          Restart Changed
+        </Button>
+      </StorybookThemeProvider>,
+    ),
+  play: async ({ canvasElement }): Promise<void> => {
+    const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    const shortcut = shadowCanvas.getByText("Alt+Ctrl+R");
+    const button = shadowCanvas.getByRole("button", { name: "Restart Changed" });
+    await expect(readContrastRatio(shortcut)).toBeGreaterThanOrEqual(4.5);
+    await expect(readContrastRatio(shortcut)).toBeLessThan(readContrastRatio(button));
+  },
+};
+
+export const DarkOnWarning: Story = {
+  ...LightOnWarning,
+  globals: { devhostTheme: "dark" },
+  play: LightOnWarning.play,
 };
 
 export const LightOnSecondary: Story = {

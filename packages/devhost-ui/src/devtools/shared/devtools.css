@@ -330,6 +330,14 @@ button[aria-label="Stop Generating"] > .lucide-square {
     color: var(--destructive);
   }
 
+  [data-slot="icon"][data-tone="muted"] {
+    color: var(--muted-foreground);
+  }
+
+  a:hover [data-slot="icon"][data-tone="muted"] {
+    color: currentColor;
+  }
+
   [data-slot="icon"][data-tone="success"] {
     color: var(--success);
   }

@@ -122,7 +122,12 @@ export const UnavailableCheckout: Story = {
     );
     await expect(canvas.queryByText("Checkout directory is missing.")).not.toBeVisible();
     const badge = canvas.getByRole("button", { name: "Why feature/missing is unavailable" });
-    await waitFor(() => expect(readContrastRatio(within(badge).getByText("unavailable"))).toBeGreaterThanOrEqual(4.5));
+    const badgePill = within(badge).getByText("unavailable");
+    await expect(getComputedStyle(badge).borderTopWidth).toBe("0px");
+    await expect(Math.round(badge.getBoundingClientRect().height)).toBe(
+      Math.round(badgePill.getBoundingClientRect().height),
+    );
+    await waitFor(() => expect(readContrastRatio(badgePill)).toBeGreaterThanOrEqual(4.5));
     await userEvent.click(badge);
     const details = await canvas.findByRole("region", { name: "feature/missing · Unavailable" });
     await waitFor(() => expect(details).toBeVisible());

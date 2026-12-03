@@ -1,6 +1,7 @@
-import { BotIcon, LoaderCircleIcon } from "lucide-react";
+import { ArrowUpRightIcon, BotIcon, LoaderCircleIcon } from "lucide-react";
 import type { JSX } from "react";
 import { Icon } from "../../../../components/ui/Icon";
+import { cn } from "../../../../lib/utils";
 import { ToolbarPopover } from "../../../shared/components/ToolbarPopover";
 import type { RunningAgent } from "../../../shared/readRunningAgents";
 import { formatAgentActivity } from "../formatAgentActivity";
@@ -10,6 +11,13 @@ const STATE_LABELS: Readonly<Record<RunningAgent["state"], string>> = {
   waiting: "Waiting for approval",
   idle: "Idle",
   unknown: "Running, state unknown",
+};
+
+const STATE_DOT_CLASS_NAMES: Readonly<Record<RunningAgent["state"], string>> = {
+  working: "bg-success",
+  waiting: "bg-warning ring-2 ring-warning/25",
+  idle: "bg-faint",
+  unknown: "bg-faint",
 };
 
 /** The checkout root needs no path: the panel already lists only agents in this checkout. */
@@ -34,6 +42,21 @@ export function RunningAgentsPanel({ agents, activityURL }: IRunningAgentsPanelP
   const isWorking = agents.some((agent) => agent.state === "working");
   return (
     <ToolbarPopover
+      footer={
+        activityURL === "" ? undefined : (
+          <div className="px-2.5 py-2">
+            <a
+              className="inline-flex items-center gap-1 text-foreground underline decoration-faint underline-offset-2 hover:text-primary hover:decoration-primary"
+              href={activityURL}
+              rel="noreferrer"
+              target="_blank"
+            >
+              <span>Watch Live Activity</span>
+              <Icon glyph={ArrowUpRightIcon} size="sm" tone="muted" />
+            </a>
+          </div>
+        )
+      }
       panelLabel="Running agents"
       panelWidth="md"
       testId="RunningAgentsPanel"
@@ -50,27 +73,32 @@ export function RunningAgentsPanel({ agents, activityURL }: IRunningAgentsPanelP
         {agents.map((agent) => (
           <li
             key={agent.key}
-            className="flex flex-col gap-0.5 px-2 py-1.5 not-first:border-t"
+            className="flex items-start gap-2 px-2.5 py-2 not-first:border-t"
             data-testid="RunningAgentsPanel--agent"
           >
-            <p className="m-0 font-semibold [overflow-wrap:anywhere]">
-              {agent.harness}
-              {agent.name ? ` · ${agent.name}` : ""}
-              {agent.isOwned ? " · this chat" : ""}
-            </p>
-            <p className="m-0 text-muted-foreground [overflow-wrap:anywhere]">
-              {describeAgentStatus(agent, Date.now())}
-            </p>
+            <span
+              aria-hidden="true"
+              className={cn("mt-1.5 size-2 shrink-0 rounded-full", STATE_DOT_CLASS_NAMES[agent.state])}
+              data-state={agent.state}
+            />
+            <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <p className="m-0 font-semibold [overflow-wrap:anywhere]">
+                {agent.harness}
+                {agent.name ? ` · ${agent.name}` : ""}
+                {agent.isOwned ? " · this chat" : ""}
+              </p>
+              <p
+                className={cn(
+                  "m-0 [overflow-wrap:anywhere]",
+                  agent.state === "waiting" ? "text-warning" : "text-muted-foreground",
+                )}
+              >
+                {describeAgentStatus(agent, Date.now())}
+              </p>
+            </div>
           </li>
         ))}
       </ul>
-      {activityURL === "" ? null : (
-        <div className="border-t px-2 py-1.5">
-          <a className="text-primary underline" href={activityURL} rel="noreferrer" target="_blank">
-            Watch Live Activity
-          </a>
-        </div>
-      )}
     </ToolbarPopover>
   );
 }

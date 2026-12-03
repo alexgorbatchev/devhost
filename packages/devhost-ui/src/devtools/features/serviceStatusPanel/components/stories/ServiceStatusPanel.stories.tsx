@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { readContrastRatio } from "../../../../../../../../test-support/readContrastRatio";
 import { RESTART_SERVICE_PATH } from "../../../../shared";
 import { DevtoolsToolbar } from "../../../../shared/components/DevtoolsToolbar";
 import { storybookDevtoolsThemeGlobalName } from "../../../../shared/storybookTheme";
@@ -52,6 +53,7 @@ export const Default: Story = {
     await waitFor(() => expect(panel).toBeVisible());
     await expect(shadowCanvas.queryByRole("list", { name: "Applications" })).toBeNull();
     await expect(within(panel).getByRole("list", { name: "Services" })).toBeVisible();
+    await expect(within(panel).queryByRole("heading", { name: "Services" })).toBeNull();
     await expect(shadowCanvas.getByText("external")).toBeVisible();
     await expect(shadowCanvas.queryByText("managed")).toBeNull();
     await expect(shadowCanvas.queryByRole("button", { name: "Restart worker" })).toBeNull();
@@ -322,6 +324,13 @@ export const ApplicationsAndServices: Story = {
     await waitFor(() => expect(panel).toBeVisible());
     const lists = within(panel).getAllByRole("list");
     await expect(lists.map((list) => list.getAttribute("aria-label"))).toEqual(["Applications", "Services"]);
+    await expect(within(panel).getByRole("heading", { name: "Applications" })).toBeVisible();
+    await expect(within(panel).getByRole("heading", { name: "Services" })).toBeVisible();
+    await waitFor(() =>
+      expect(readContrastRatio(within(panel).getByRole("heading", { name: "Applications" }))).toBeGreaterThanOrEqual(
+        4.5,
+      ),
+    );
     const applications = within(canvas.getByRole("list", { name: "Applications" }));
     await expect(applications.getAllByRole("link").map((link) => link.textContent)).toEqual(["api", "web"]);
     const services = within(canvas.getByRole("list", { name: "Services" }));
@@ -469,10 +478,16 @@ export const WithStoppedServices: Story = {
     await expect(canvas.queryByRole("button", { name: "Start docs" })).toBeNull();
 
     await userEvent.click(canvas.getByRole("button", { name: "Stopped services (2)" }));
-    await waitFor(() => expect(canvas.getByRole("region", { name: "Stopped services" })).toBeVisible());
+    const stoppedPanel = canvas.getByRole("region", { name: "Stopped services" });
+    await waitFor(() => expect(stoppedPanel).toBeVisible());
     await expect(canvas.queryByRole("button", { name: "Restart web" })).toBeNull();
+    const backButton = canvas.getByRole("button", { name: "Back to services" });
+    const stoppedHeading = within(stoppedPanel).getByText("Stopped services");
+    await expect(backButton.getBoundingClientRect().right).toBeLessThanOrEqual(
+      stoppedHeading.getBoundingClientRect().left,
+    );
 
-    await userEvent.click(canvas.getByRole("button", { name: "Back to services" }));
+    await userEvent.click(backButton);
     await waitFor(() => {
       const opener = canvas.getByRole("button", { name: "Stopped services (2)" });
       expect(Reflect.get(opener.getRootNode(), "activeElement")).toBe(opener);
@@ -491,6 +506,27 @@ export const WithStoppedServices: Story = {
     await expect(canvas.getByRole("button", { name: "Restart docs" })).toBeEnabled();
     await expect(canvas.getByRole("button", { name: "Restart admin" })).toBeEnabled();
     await expect(canvas.queryByRole("button", { name: /^Stopped services/ })).toBeNull();
+  },
+};
+
+export const StoppedServicesAvailable: Story = {
+  args: {
+    errorMessage: null,
+    services: [
+      { managed: true, name: "api", status: true, url: "https://api.localhost" },
+      { managed: true, name: "web", status: true, url: "https://web.localhost" },
+    ],
+    stoppedServices: fixture_stoppedServices.slice(0, 2),
+    onStartServices: fn(async () => null),
+  },
+  play: async ({ canvasElement }): Promise<void> => {
+    const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Services: 2 of 2 up" }));
+    const panel = await canvas.findByRole("region", { name: "Services" });
+    await waitFor(() => expect(panel).toBeVisible());
+    const stoppedButton = within(panel).getByRole("button", { name: "Stopped services (2)" });
+    await expect(stoppedButton).toBeVisible();
+    await waitFor(() => expect(readContrastRatio(stoppedButton)).toBeGreaterThanOrEqual(4.5));
   },
 };
 
@@ -541,6 +577,12 @@ export const GroupedServices: Story = {
         .getAllByRole("link")
         .map((link) => link.textContent),
     ).toEqual(["api", "web"]);
+    await expect(repository.getByRole("heading", { name: "Applications" })).toBeVisible();
+    await expect(repository.getByRole("heading", { name: "Services" })).toBeVisible();
+    const otherGroup = within(canvas.getByRole("region", { name: "Other services" }));
+    await expect(otherGroup.getByText("Other")).toBeVisible();
+    await expect(otherGroup.getByText("postgres")).toBeVisible();
+    await expect(otherGroup.queryByRole("heading", { name: "Services" })).toBeNull();
     await expect(repository.queryByRole("button", { name: /^Worktrees/ })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Worktrees" }));
     const feature = canvas.getByRole("radio", { name: "feature/cart /worktrees/cart" });
@@ -700,4 +742,63 @@ export const DetachedCheckout: Story = {
     await expect(canvas.getByRole("button", { name: /^Worktrees/ })).toBeVisible();
     await expect(canvas.getByRole("button", { name: /^Worktrees/ })).toHaveTextContent("Detached deadbee");
   },
+};
+
+export const MultipleRepositories: Story = {
+  args: {
+    errorMessage: null,
+    services: [
+      { managed: true, name: "archify", status: true, url: "https://archify.localhost" },
+      { managed: true, name: "ui", status: true, url: "https://ui.localhost" },
+      { managed: true, name: "ui-storybook", status: true, url: "https://ui-storybook.localhost" },
+      { managed: true, name: "api", status: false, url: "https://api.localhost" },
+    ],
+    repositories: [
+      {
+        ...factory_worktreeRepository(["archify", "ui", "ui-storybook"]),
+        id: "engine-ui",
+        name: "engine-ui",
+      },
+      {
+        ...factory_worktreeRepository(["api"]),
+        id: "engine-cli-go",
+        name: "engine-cli-go",
+      },
+    ],
+  },
+  play: async ({ canvasElement }): Promise<void> => {
+    const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Services: 3 of 4 up" }));
+    const panel = await canvas.findByRole("region", { name: "Services" });
+    await waitFor(() => expect(panel).toBeVisible());
+
+    const uiRepo = canvas.getByRole("region", { name: "engine-ui repository" });
+    const cliRepo = canvas.getByRole("region", { name: "engine-cli-go repository" });
+    await expect(uiRepo).toBeVisible();
+    await expect(cliRepo).toBeVisible();
+    await expect(cliRepo.getBoundingClientRect().top).toBeGreaterThan(uiRepo.getBoundingClientRect().bottom);
+
+    // Single-category repository cards omit the redundant Applications heading while keeping the accessible list.
+    await expect(within(panel).queryByRole("heading", { name: "Applications" })).toBeNull();
+    await expect(within(uiRepo).getByRole("list", { name: "Applications" })).toBeVisible();
+    await expect(within(uiRepo).getByText("3/3")).toBeVisible();
+    await expect(within(cliRepo).getByText("0/1")).toBeVisible();
+
+    await waitFor(() => {
+      expect(readContrastRatio(within(uiRepo).getByText("engine-ui"))).toBeGreaterThanOrEqual(4.5);
+      expect(readContrastRatio(within(uiRepo).getByText("3/3"))).toBeGreaterThanOrEqual(4.5);
+      expect(readContrastRatio(within(cliRepo).getByText("0/1"))).toBeGreaterThanOrEqual(4.5);
+      expect(readContrastRatio(within(uiRepo).getByRole("link", { name: "archify" }))).toBeGreaterThanOrEqual(4.5);
+      expect(readContrastRatio(within(cliRepo).getByRole("link", { name: "api" }))).toBeGreaterThanOrEqual(4.5);
+    });
+
+    const footer = within(panel).getByTestId("ToolbarPopover--footer");
+    await expect(footer.getBoundingClientRect().top).toBeGreaterThanOrEqual(cliRepo.getBoundingClientRect().bottom);
+  },
+};
+
+export const LightMultipleRepositories: Story = {
+  ...MultipleRepositories,
+  globals: { [storybookDevtoolsThemeGlobalName]: "light" },
+  play: MultipleRepositories.play,
 };

@@ -755,7 +755,7 @@
           gap: var(--dh-space-2);
           height: var(--dh-control-h);
           padding: 0 var(--dh-space-3);
-          border: 1px solid var(--dh-line);
+          border: 1px solid var(--dh-input-line);
           border-radius: var(--dh-radius-sm);
           background: var(--dh-surface-2);
           color: var(--dh-fg);
@@ -831,11 +831,11 @@
           font-weight: 400;
           display: inline-flex;
           align-items: center;
-          height: 14px;
+          height: 16px;
           flex-shrink: 0;
           white-space: nowrap;
-          padding: 0 3px;
-          border: 1px solid currentColor;
+          padding: 0 4px;
+          background: color-mix(in oklab, var(--dh-fg) 10%, transparent);
           border-radius: var(--dh-radius-sm);
           font-size: var(--dh-text-sm);
           line-height: 1;
@@ -845,7 +845,7 @@
         .btn[aria-pressed="true"] .kbd,
         .btn:disabled .kbd {
           color: inherit;
-          opacity: 0.85;
+          background: color-mix(in oklab, currentColor 8%, transparent);
         }
         .tag {
           display: inline-flex;
@@ -853,8 +853,9 @@
           flex: none;
           height: 16px;
           padding: 0 4px;
-          border: 1px solid var(--dh-line);
+          border: 1px solid transparent;
           border-radius: var(--dh-radius-sm);
+          background: color-mix(in oklab, var(--dh-fg) 10%, transparent);
           font-size: var(--dh-text-sm);
           color: var(--dh-fg-muted);
           white-space: nowrap;
@@ -1167,7 +1168,7 @@
           height: var(--dh-control-h);
           max-width: 180px;
           padding: 0 var(--dh-space-3);
-          border: 1px solid var(--dh-line);
+          border: 1px solid var(--dh-input-line);
           border-radius: var(--dh-radius-sm);
           background: var(--dh-surface-2);
           font-size: var(--dh-text-md);
@@ -1250,13 +1251,20 @@
           align-items: center;
           gap: var(--dh-space-3);
           flex: none;
-          height: var(--dh-row-h);
-          padding: 0 var(--dh-space-2) 0 var(--dh-space-4);
+          min-height: 32px;
+          padding: var(--dh-space-2) 10px;
           border-bottom: 1px solid var(--dh-line);
+          background: var(--dh-surface-2);
+          font-size: var(--dh-text-lg);
           font-weight: 700;
         }
         .panel-body {
           overflow: auto;
+        }
+        .panel-footer {
+          flex: none;
+          border-top: 1px solid var(--dh-line);
+          background: var(--dh-surface);
         }
         .worktree-repository {
           width: auto;
@@ -1268,11 +1276,10 @@
         .row {
           display: flex;
           align-items: center;
-          gap: var(--dh-space-3);
-          min-height: var(--dh-row-h);
-          padding: var(--dh-space-1) var(--dh-space-2) var(--dh-space-1) var(--dh-space-4);
+          gap: var(--dh-space-4);
+          min-height: 28px;
+          padding: var(--dh-space-2) 10px;
         }
-        .row + .row,
         .q + .q {
           border-top: 1px solid var(--dh-line);
         }
@@ -1284,6 +1291,9 @@
           text-decoration: underline;
           text-decoration-color: var(--dh-fg-faint);
           text-underline-offset: 2px;
+          display: inline-flex;
+          align-items: center;
+          gap: var(--dh-space-2);
         }
         .row a:hover {
           text-decoration-color: var(--dh-accent);
@@ -1293,19 +1303,55 @@
           color: var(--dh-danger);
           font-weight: 600;
         }
+        .repo-cards {
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          padding: 10px;
+        }
+        .repo-card {
+          overflow: hidden;
+          border: 1px solid var(--dh-line);
+          border-radius: var(--dh-radius-md);
+          background: var(--dh-surface);
+        }
         .repo-head {
           display: flex;
           align-items: center;
           gap: var(--dh-space-3);
-          padding: var(--dh-space-3) var(--dh-space-4);
+          padding: var(--dh-space-3) 10px;
           border-bottom: 1px solid var(--dh-line);
           background: var(--dh-surface-2);
         }
-        .repo-group + .repo-group {
+        .repo-name {
+          font-weight: 600;
+        }
+        .repo-count {
+          flex: none;
+          font-size: var(--dh-text-sm);
+          font-variant-numeric: tabular-nums;
+          color: var(--dh-fg-muted);
+        }
+        .repo-count.degraded {
+          color: var(--dh-danger);
+          font-weight: 600;
+        }
+        .service-lists {
+          padding: var(--dh-space-2) 0;
+        }
+        .service-group + .service-group {
+          margin-top: var(--dh-space-2);
+          padding-top: var(--dh-space-2);
           border-top: 1px solid var(--dh-line);
         }
-        .repo-name {
-          font-weight: 700;
+        .service-group-title {
+          margin: 0;
+          padding: var(--dh-space-2) 10px var(--dh-space-1);
+          font-size: var(--dh-text-sm);
+          font-weight: 500;
+          letter-spacing: 0.05em;
+          text-transform: uppercase;
+          color: var(--dh-fg-muted);
         }
         .repo-head .btn {
           max-width: 230px;
@@ -2897,10 +2943,9 @@
 
       function renderStoppedServicesEntry() {
         if (state.stoppedServices.length === 0) return "";
-        return `<div style="display:flex;justify-content:flex-end;padding:4px 8px">
-          <button class="btn" type="button" data-action="stopped-open" data-focus-key="stopped-open">
-            Stopped services (${state.stoppedServices.length})${icon("chevRight")}
-          </button></div>`;
+        return `<button class="btn" type="button" data-action="stopped-open" data-focus-key="stopped-open">
+          Stopped services (${state.stoppedServices.length})${icon("chevRight")}
+        </button>`;
       }
 
       function renderStoppedServices() {
@@ -2922,7 +2967,7 @@
           })
           .join("");
         return {
-          width: 300,
+          width: 440,
           label: "Stopped services",
           html: `
             <header class="panel-head">
@@ -2941,46 +2986,60 @@
         const ungroupedServices = state.services.filter(
           (service) => !state.repositories.some((repo) => service.name in repo.serviceDirectories),
         );
+        const otherUp = ungroupedServices.filter((service) => service.status).length;
         const rows = state.worktreesEnabled
-          ? state.repositories.map(renderRepositoryGroup).join("") +
-            (ungroupedServices.length > 0
-              ? `<section class="repo-group">${renderServiceLists(ungroupedServices)}</section>`
-              : "")
+          ? `<div class="repo-cards">${
+              state.repositories.map(renderRepositoryGroup).join("") +
+              (ungroupedServices.length > 0
+                ? `<section class="repo-card" aria-label="Other services">
+                    <header class="repo-head">
+                      <span class="repo-name grow trunc">Other</span>
+                      <span class="repo-count ${otherUp < ungroupedServices.length ? "degraded" : ""}">${otherUp}/${ungroupedServices.length}</span>
+                    </header>
+                    ${renderServiceLists(ungroupedServices)}
+                  </section>`
+                : "")
+            }</div>`
           : renderServiceLists(state.services);
+        const footer = renderStackRestart();
         return {
           width: 440,
           label: "Services",
           html: `
             <header class="panel-head">
               <span class="grow">Services</span>
+              ${renderStoppedServicesEntry()}
             </header>
             ${state.serviceError ? renderNotice(state.serviceError, "dismiss-service-error") : ""}
-            <div class="panel-body">${rows}${renderStoppedServicesEntry()}${renderStackRestart()}</div>`,
+            <div class="panel-body">${rows}</div>
+            ${footer ? `<div class="panel-footer">${footer}</div>` : ""}`,
         };
       }
 
       function renderServiceLists(services, repository) {
         const collator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
         const sorted = services.toSorted((first, second) => collator.compare(first.name, second.name));
-        return [
+        const groups = [
           { label: "Applications", services: sorted.filter((service) => service.url !== undefined) },
           { label: "Services", services: sorted.filter((service) => service.url === undefined) },
-        ]
-          .filter((group) => group.services.length > 0)
+        ].filter((group) => group.services.length > 0);
+        if (groups.length === 0) return "";
+        const showHeadings = groups.length > 1;
+        return `<div class="service-lists">${groups
           .map(
-            (group) => `<div class="repo-group">
-            <h3 class="repo-head" style="margin:0;font-size:inherit">${group.label}</h3>
+            (group) => `<div class="${showHeadings ? "service-group" : ""}">
+            ${showHeadings ? `<h3 class="service-group-title">${group.label}</h3>` : ""}
             <ul aria-label="${group.label}" style="margin:0;padding:0;list-style:none">${renderServiceRows(group.services, repository)}</ul>
           </div>`,
           )
-          .join("");
+          .join("")}</div>`;
       }
 
       function renderServiceRows(services, repository) {
         return services
           .map((service) => {
             const name = service.url
-              ? `<a class="name trunc grow" href="${esc(service.url)}" target="_blank" rel="noopener noreferrer" title="Open ${esc(service.name)} in a new window">${esc(service.name)}</a>`
+              ? `<span class="grow trunc"><a class="name" href="${esc(service.url)}" target="_blank" rel="noopener noreferrer" title="Open ${esc(service.name)} in a new window">${esc(service.name)}${icon("external", "muted")}</a></span>`
               : `<span class="name trunc grow">${esc(service.name)}</span>`;
             const tags = [
               !service.managed
@@ -2988,8 +3047,9 @@
                 : "",
               service.dirty && !service.restarting ? `<span class="tag warn">changed</span>` : "",
             ].join("");
+            const variant = service.dirty && !service.restarting ? "warn" : !service.status ? "danger" : "ghost";
             const restart = service.managed
-              ? `<button class="btn icon ${service.dirty && !service.restarting ? "warn" : ""}" type="button" data-action="restart" data-name="${esc(service.name)}"
+              ? `<button class="btn icon ${variant}" type="button" data-action="restart" data-name="${esc(service.name)}"
                   ${service.restarting || repository?.phase || repository?.error ? "disabled" : ""} title="${service.restarting ? "Restarting…" : `Restart ${esc(service.name)}`}" aria-label="Restart ${esc(service.name)}">
                   ${icon("restart", service.restarting ? "spin" : "")}</button>`
               : "";
@@ -3012,12 +3072,15 @@
       }
 
       function renderRepositoryGroup(repository) {
-        return `<section class="repo-group" aria-label="${esc(repository.name)} repository">
+        const services = repositoryServices(repository);
+        const upCount = services.filter((service) => service.status).length;
+        return `<section class="repo-card" aria-label="${esc(repository.name)} repository">
           <header class="repo-head">
+            ${icon("branch", "muted")}
             <span class="repo-name grow trunc">${esc(repository.name)}</span>
-            ${repository.phase ? `<span class="tag warn">switching</span>` : repository.error ? `<span class="tag danger">stopped</span>` : repository.restored ? `<span class="tag" title="Selection restored after devhost restart">restored</span>` : ""}
+            ${repository.phase ? `<span class="tag warn">switching</span>` : repository.error ? `<span class="tag danger">stopped</span>` : repository.restored ? `<span class="tag" title="Selection restored after devhost restart">restored</span>` : services.length > 0 ? `<span class="repo-count ${upCount < services.length ? "degraded" : ""}">${upCount}/${services.length}</span>` : ""}
           </header>
-          ${renderServiceLists(repositoryServices(repository), repository)}
+          ${renderServiceLists(services, repository)}
         </section>`;
       }
 
@@ -3571,7 +3634,7 @@ ${running ? `<span class="t-dim">… thinking</span>` : `<span class="t-ok">✓ 
         if (!state.services.some((service) => service.managed)) return "";
         const disabled =
           state.services.some((service) => service.restarting) || state.repositories.some((repo) => repo.phase);
-        return `<section class="panel-body restart-actions" aria-label="Stack recovery">
+        return `<section class="restart-actions" style="padding:8px 10px" aria-label="Stack recovery">
           <button class="btn" type="button" data-action="restart-changed" title="Restart changed services; when none changed, the service serving this page, or else the primary service" ${disabled ? "disabled" : ""}>
             Restart Changed<span class="kbd">Alt+Ctrl+R</span>
           </button>

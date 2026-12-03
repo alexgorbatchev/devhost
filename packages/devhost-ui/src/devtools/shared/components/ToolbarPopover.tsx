@@ -3,13 +3,15 @@ import { useId, useRef, useState, type JSX, type ReactNode, type Ref, type Toggl
 
 import { cn } from "../../../lib/utils";
 
-type ToolbarPopoverTriggerAppearance = "button" | "segment";
+type ToolbarPopoverTriggerAppearance = "badge" | "segment";
 type ToolbarPopoverTriggerTone = "alert" | "default";
 type ToolbarPopoverWidth = "lg" | "md" | "sm";
 
 interface IToolbarPopoverProps {
   children: ReactNode;
+  footer?: ReactNode;
   headerEndEnhancer?: ReactNode;
+  headerStartEnhancer?: ReactNode;
   notice?: ReactNode;
   onOpenChange?: (isOpen: boolean) => void;
   panelLabel: string;
@@ -38,7 +40,9 @@ const panelWidthClassNames: Record<ToolbarPopoverWidth, string> = {
  */
 export function ToolbarPopover({
   children,
+  footer,
   headerEndEnhancer,
+  headerStartEnhancer,
   notice,
   onOpenChange,
   panelLabel,
@@ -64,10 +68,10 @@ export function ToolbarPopover({
         aria-expanded={isOpen}
         aria-label={triggerLabel}
         className={cn(
-          "flex min-h-5 max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap focus-visible:-outline-offset-2 enabled:hover:bg-secondary",
+          "flex max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap",
           triggerAppearance === "segment"
-            ? "min-h-6 border-l border-border px-2 aria-expanded:bg-accent aria-expanded:shadow-[inset_0_-2px_0_var(--primary)] group-data-[position=top-right]/toolbar:aria-expanded:shadow-[inset_0_2px_0_var(--primary)]"
-            : "h-5 rounded-sm border border-border bg-secondary px-1.5 aria-expanded:border-primary aria-expanded:shadow-[inset_0_0_0_1px_var(--primary)]",
+            ? "min-h-6 border-l border-border px-2 focus-visible:-outline-offset-2 enabled:hover:bg-secondary aria-expanded:bg-accent aria-expanded:shadow-[inset_0_-2px_0_var(--primary)] group-data-[position=top-right]/toolbar:aria-expanded:shadow-[inset_0_2px_0_var(--primary)]"
+            : "rounded-sm p-0 focus-visible:outline-offset-2 enabled:hover:brightness-110 aria-expanded:ring-2 aria-expanded:ring-primary aria-expanded:ring-offset-1 aria-expanded:ring-offset-card",
           triggerTone === "alert" && "font-semibold",
         )}
         data-devhost-instance-testid={testId}
@@ -98,12 +102,23 @@ export function ToolbarPopover({
         }}
       >
         <PortalProvider container={portalReference}>
-          <header className="flex h-6 shrink-0 items-center gap-1.5 border-b border-border pr-1 pl-2 font-bold">
-            <span className="min-w-0 flex-1 truncate">{panelLabel}</span>
+          <header
+            className={cn(
+              "flex min-h-8 shrink-0 items-center gap-1.5 border-b border-border bg-secondary py-1",
+              headerStartEnhancer !== undefined ? "pr-2.5 pl-1.5" : "px-2.5",
+            )}
+          >
+            {headerStartEnhancer}
+            <span className="min-w-0 flex-1 truncate text-lg font-bold text-foreground">{panelLabel}</span>
             {headerEndEnhancer}
           </header>
           {notice}
           <div className="min-h-0 overflow-auto">{children}</div>
+          {footer !== undefined ? (
+            <div className="shrink-0 border-t border-border bg-card" data-testid="ToolbarPopover--footer">
+              {footer}
+            </div>
+          ) : null}
         </PortalProvider>
         <div ref={portalReference} />
       </section>
