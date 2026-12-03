@@ -140,15 +140,26 @@ impl HttpPeer {
                 stream
                     .set_write_timeout(Some(Duration::from_secs(1)))
                     .unwrap();
+                // The prober drops a request it no longer needs: at its
+                // deadline, or when startup is cancelled. Only a complete
+                // request counts as an attempt, and the reply to a client that
+                // has gone away is discarded.
                 let mut request = BufReader::new(stream);
                 let mut line = String::new();
-                request.read_line(&mut line).unwrap();
+                if !matches!(request.read_line(&mut line), Ok(1..)) {
+                    continue;
+                }
                 let recover = line.contains("/eventually");
-                loop {
+                let complete = loop {
                     line.clear();
-                    if request.read_line(&mut line).unwrap() == 0 || line == "\r\n" {
-                        break;
+                    match request.read_line(&mut line) {
+                        Ok(0) | Err(_) => break false,
+                        Ok(_) if line == "\r\n" => break true,
+                        Ok(_) => {}
                     }
+                };
+                if !complete {
+                    continue;
                 }
                 let status = {
                     let mut attempts = observed.lock().unwrap();
@@ -160,11 +171,10 @@ impl HttpPeer {
                     attempts.push((Instant::now(), status));
                     status
                 };
-                write!(
+                let _ = write!(
                     request.get_mut(),
                     "HTTP/1.1 {status} Health\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
-                )
-                .unwrap();
+                );
             }
         });
         Self {
