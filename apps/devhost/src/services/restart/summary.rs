@@ -2,7 +2,7 @@ use super::{MANIFEST_REMOVED, Replacement, report_restarted, report_retired, sta
 use crate::services::stack_info::read_snapshot;
 use crate::{
     caddy::stacks::{LiveStack, read_live_stacks},
-    cliout::ServiceOutput,
+    cliout::{ServiceOutput, instance_heading},
 };
 use cli_command_kit::Mode;
 use std::path::Path;
@@ -16,6 +16,7 @@ pub(super) struct RestartSummary {
 struct Row {
     name: String,
     directory: String,
+    version: String,
     outcome: Outcome,
 }
 
@@ -43,6 +44,7 @@ impl RestartSummary {
         self.rows.push(Row {
             name: replacement.name,
             directory,
+            version: replacement.version,
             outcome: Outcome::Restarted(replacement.stack_id),
         });
         Ok(())
@@ -60,6 +62,7 @@ impl RestartSummary {
         self.rows.push(Row {
             name: stack.name.clone(),
             directory: stack_directory(stack, Path::new("")),
+            version: stack.version.clone(),
             outcome: Outcome::Stopped(if reason == MANIFEST_REMOVED {
                 "Manifest removed"
             } else {
@@ -106,20 +109,25 @@ impl RestartSummary {
                 } else {
                     row.name.clone()
                 };
-                (label, row)
+                (label, instance_heading(&row.version), row)
             })
             .collect();
-        rows.sort_by(|(a, left), (b, right)| {
+        rows.sort_by(|(a, _, left), (b, _, right)| {
             matches!(left.outcome, Outcome::Stopped(_))
                 .cmp(&matches!(right.outcome, Outcome::Stopped(_)))
                 .then(a.cmp(b))
         });
-        let width = rows
+        let label_width = rows
             .iter()
-            .map(|(label, _)| label.width())
+            .map(|(label, _, _)| label.width())
             .max()
             .unwrap_or_default();
-        for (label, row) in rows {
+        let version_width = rows
+            .iter()
+            .map(|(_, version, _)| version.width())
+            .max()
+            .unwrap_or_default();
+        for (label, version, row) in rows {
             let (status, details) = match &row.outcome {
                 Outcome::Stopped(reason) => ("Stopped", vec![(*reason).to_owned()]),
                 Outcome::Restarted(id) => (
@@ -132,7 +140,14 @@ impl RestartSummary {
                 ),
             };
             output
-                .restart_row(&label, width, status, &details)
+                .restart_row(
+                    &label,
+                    label_width,
+                    status,
+                    &version,
+                    version_width,
+                    &details,
+                )
                 .map_err(|error| error.to_string())?;
         }
         if restarted {

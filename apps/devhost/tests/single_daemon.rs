@@ -1327,7 +1327,7 @@ fn idle_exit_connect_race_retries_on_draining_daemon_and_succeeds() {
 }
 
 #[test]
-fn human_restart_lists_each_replacement_url_and_retirement_reason() {
+fn human_restart_lists_versions_urls_and_retirement_reasons() {
     let env = IsolatedEnv::start();
     for (directory, name, hosts) in [
         ("tour", "shared", "['tour', 'tour-api']"),
@@ -1358,10 +1358,12 @@ fn human_restart_lists_each_replacement_url_and_retirement_reason() {
         .unwrap();
     assert!(output.status.success(), "{output:?}");
     let port = env.settings.https_port;
+    let version = devhost::VERSION;
+    let indent = " ".repeat(27 + "devhost []".len() + version.len() + 2);
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
         format!(
-            "shared (tour)   Restarted  https://tour.localhost:{port}/\n                           https://tour-api.localhost:{port}/\nshared (units)  Restarted  https://units.localhost:{port}/\nretired         Stopped    Manifest removed\n\nServices may still be starting.\n"
+            "shared (tour)   Restarted  devhost [{version}]  https://tour.localhost:{port}/\n{indent}https://tour-api.localhost:{port}/\nshared (units)  Restarted  devhost [{version}]  https://units.localhost:{port}/\nretired         Stopped    devhost [{version}]  Manifest removed\n\nServices may still be starting.\n"
         )
     );
 }

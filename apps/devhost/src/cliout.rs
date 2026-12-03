@@ -352,12 +352,14 @@ impl ServiceOutput {
     pub(crate) fn restart_row(
         &self,
         label: &str,
-        width: usize,
+        label_width: usize,
         status: &str,
+        version: &str,
+        version_width: usize,
         details: &[String],
     ) -> io::Result<()> {
         use unicode_width::UnicodeWidthStr;
-        let pad = " ".repeat(width - label.width() + 2);
+        let pad = " ".repeat(label_width - label.width() + 2);
         let status_pad = " ".repeat("Restarted".len() - status.len() + 2);
         let (label, status) = if self.color_stdout {
             let color = self.layout.lock().expect("layout lock").color_for(label);
@@ -368,11 +370,12 @@ impl ServiceOutput {
         } else {
             (label.to_owned(), status.to_owned())
         };
-        let mut line = format!("{label}{pad}{status}");
+        let mut line = format!("{label}{pad}{status}{status_pad}{version}");
         if let Some((first, rest)) = details.split_first() {
-            line.push_str(&status_pad);
+            let version_pad = " ".repeat(version_width - version.width() + 2);
+            line.push_str(&version_pad);
             line.push_str(first);
-            let indent = " ".repeat(width + 2 + "Restarted".len() + 2);
+            let indent = " ".repeat(label_width + 2 + "Restarted".len() + 2 + version_width + 2);
             for detail in rest {
                 line.push('\n');
                 line.push_str(&indent);
