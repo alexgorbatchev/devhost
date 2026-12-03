@@ -80,9 +80,16 @@ function readBasicEscape(text: string, position: number): ITomlText | null {
   }
 
   const digits: number = marker === "u" ? 4 : marker === "U" ? 8 : 0;
-  const codePoint: number = Number.parseInt(text.slice(position + 2, position + 2 + digits), 16);
+  const hexadecimal = text.slice(position + 2, position + 2 + digits);
+  const codePoint: number = Number.parseInt(hexadecimal, 16);
 
-  if (digits === 0 || Number.isNaN(codePoint) || codePoint > 0x10ffff) {
+  if (
+    digits === 0 ||
+    hexadecimal.length !== digits ||
+    !/^[0-9a-f]+$/i.test(hexadecimal) ||
+    codePoint > 0x10ffff ||
+    (codePoint >= 0xd800 && codePoint <= 0xdfff)
+  ) {
     return null;
   }
 
