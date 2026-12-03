@@ -21,14 +21,18 @@ def server():
     instance = socketserver.ThreadingTCPServer(('127.0.0.1', 0), Handler)
     threading.Thread(target=instance.serve_forever, daemon=True).start()
     return instance
+def write_atomic(path, text):
+    tmp = path.with_suffix(path.suffix + '.tmp')
+    tmp.write_text(text)
+    os.replace(tmp, path)
 raw = socket.socket(); raw.bind(('127.0.0.1', 0)); raw.listen()
 time.sleep(0.3)
 first = server(); second = None
-(root/'ports.json').write_text(json.dumps({'first':first.server_address[1], 'raw':raw.getsockname()[1]}))
+write_atomic(root/'ports.json', json.dumps({'first':first.server_address[1], 'raw':raw.getsockname()[1]}))
 while True:
     if (root/'second').exists() and second is None:
         second = server()
-        (root/'second-port').write_text(str(second.server_address[1]))
+        write_atomic(root/'second-port', str(second.server_address[1]))
     if (root/'close-first').exists() and first is not None:
         first.shutdown(); first.server_close(); first = None
         (root/'first-closed').touch()
@@ -188,8 +192,18 @@ fn command_routes_keep_alias_and_port_qualifiers_as_listeners_change() {
         serde_json::from_slice(&fs::read(directory.join("ports.json")).unwrap()).unwrap();
     let first = ports["first"].as_u64().unwrap();
     fs::write(directory.join("second"), "").unwrap();
-    wait_until(|| directory.join("second-port").exists());
-    let second = fs::read_to_string(directory.join("second-port")).unwrap();
+    let mut second = String::new();
+    wait_until(|| {
+        let Ok(raw) = fs::read_to_string(directory.join("second-port")) else {
+            return false;
+        };
+        let trimmed = raw.trim();
+        if trimmed.parse::<u16>().is_ok() {
+            second = trimmed.to_owned();
+            return true;
+        }
+        false
+    });
     let first_host = format!("{}-{first}.localhost", session.name);
     let second_host = format!("{}-{second}.localhost", session.name);
     let deadline = Instant::now() + Duration::from_secs(15);

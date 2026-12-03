@@ -150,7 +150,7 @@ fn shared_settings_saved_during_service_startup_are_applied_after_readiness() {
     files(root);
     fs::write(
         root.join("project/public/server.py"),
-        "import http.server, os, pathlib, socketserver, time\nprint('waiting for startup', flush=True)\nwhile not pathlib.Path('../../startup.gate').exists():\n    time.sleep(0.01)\nsocketserver.TCPServer.allow_reuse_address = True\nsocketserver.TCPServer(('127.0.0.1', int(os.environ['PORT'])), http.server.SimpleHTTPRequestHandler).serve_forever()\n",
+        "import http.server, os, pathlib, socketserver, time\nprint('waiting for startup', flush=True)\nwhile not pathlib.Path('../../startup.gate').exists():\n    time.sleep(0.01)\nsocketserver.ThreadingTCPServer.allow_reuse_address = True\nsocketserver.ThreadingTCPServer.daemon_threads = True\nsocketserver.ThreadingTCPServer(('127.0.0.1', int(os.environ['PORT'])), http.server.SimpleHTTPRequestHandler).serve_forever()\n",
     )
     .unwrap();
     write_manifest(
@@ -173,10 +173,10 @@ fn shared_settings_saved_during_service_startup_are_applied_after_readiness() {
     });
     stack.wait_log("Applied the shared Caddy settings from");
     stack.wait_log(&format!("https://runtime.localhost:{next_https}"));
-    assert!(
+    assert!(wait_until(Duration::from_secs(5), || {
         http_get_host(caddy.settings.http_port, "runtime.localhost", "/note.txt")
             .contains("runtime content")
-    );
+    }));
     stack.stop();
     assert!(read_live_stack_owners(&caddy.caddy_dir).unwrap().is_empty());
 }
@@ -314,10 +314,10 @@ fn failed_route_refresh_stops_replacement_and_allows_retry() {
     );
     fs::write(&applied_path, applied).unwrap();
     stack.restart(&["files"]).unwrap();
-    assert!(
+    assert!(wait_until(Duration::from_secs(5), || {
         http_get_host(caddy.settings.http_port, "runtime.localhost", "/note.txt")
             .contains("runtime content")
-    );
+    }));
     stack.stop();
     assert!(read_live_stack_owners(&caddy.caddy_dir).unwrap().is_empty());
 }
@@ -362,10 +362,10 @@ fn partial_include_glob_recovery_and_shared_settings_reload() {
     )
     .unwrap();
     stack.wait_log("local domainSuffix changed while this stack is running");
-    assert!(
+    assert!(wait_until(Duration::from_secs(5), || {
         http_get_host(caddy.settings.http_port, "runtime.localhost", "/note.txt")
             .contains("runtime content")
-    );
+    }));
     let next_https = free_port();
     fs::write(
         &stack.config_path,
@@ -379,10 +379,10 @@ fn partial_include_glob_recovery_and_shared_settings_reload() {
     stack.wait_log(&format!("https://runtime.localhost:{next_https}"));
     fs::write(&stack.config_path, "[caddy]\nhttpPort = -1\n").unwrap();
     stack.wait_log("shared Caddy settings rejected:");
-    assert!(
+    assert!(wait_until(Duration::from_secs(5), || {
         http_get_host(caddy.settings.http_port, "runtime.localhost", "/note.txt")
             .contains("runtime content")
-    );
+    }));
     stack.stop();
 }
 
