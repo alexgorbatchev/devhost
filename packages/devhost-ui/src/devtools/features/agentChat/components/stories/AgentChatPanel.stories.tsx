@@ -130,6 +130,24 @@ async function dragChatHeader(panel: HTMLElement, by: IAnnotationPoint): Promise
   });
 }
 
+async function scrollChatViewport(viewport: HTMLDivElement, deltaY: number): Promise<void> {
+  const expectedTop = Math.max(0, Math.min(viewport.scrollHeight - viewport.clientHeight, viewport.scrollTop + deltaY));
+  if (Math.abs(viewport.scrollTop - expectedTop) <= 1) return;
+  const ended = Promise.withResolvers<void>();
+  const onEnd = (): void => {
+    if (Math.abs(viewport.scrollTop - expectedTop) > 1) return;
+    viewport.removeEventListener("scrollend", onEnd);
+    ended.resolve();
+  };
+  viewport.addEventListener("scrollend", onEnd);
+  try {
+    await nativeUserEvent.wheel(viewport, { delta: { y: deltaY } });
+    await ended.promise;
+  } finally {
+    viewport.removeEventListener("scrollend", onEnd);
+  }
+}
+
 export const DraggingTheHeaderMovesThePanelAndSavesIt: Story = {
   render: () => <ChatReloadScene />,
   beforeEach: () => installChatReloadServer([], "", []),
@@ -379,16 +397,11 @@ export const ReloadRestoresConversationView: Story = {
     const viewport = readChatViewport(canvas.getByRole("complementary", { name: "Agent chat" }));
     await waitFor(() => expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight + 1000));
     await document.fonts.ready;
-    await Promise.all([
-      new Promise<void>((resolve) => viewport.addEventListener("scrollend", () => resolve(), { once: true })),
-      nativeUserEvent.wheel(viewport, { delta: { y: -100000 } }),
-    ]);
-    await waitFor(() => expect(viewport.scrollTop).toBe(0));
-    await Promise.all([
-      new Promise<void>((resolve) => viewport.addEventListener("scrollend", () => resolve(), { once: true })),
-      nativeUserEvent.wheel(viewport, { delta: { y: 400 } }),
-    ]);
-    await waitFor(() => expect(viewport.scrollTop).toBe(400));
+    await waitFor(() => expect(viewport.scrollTop).toBeGreaterThan(0));
+    await scrollChatViewport(viewport, -100000);
+    expect(viewport.scrollTop).toBe(0);
+    await scrollChatViewport(viewport, 400);
+    expect(viewport.scrollTop).toBeCloseTo(400, 0);
     await userEvent.click(canvas.getByRole("button", { name: "Collapse Chat" }));
     const savedScroll = createDevtoolsSettingsStore(
       { projectRootPath: fixture_reloadSession.projectRootPath, pageURL: window.location.href },
