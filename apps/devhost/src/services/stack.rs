@@ -1319,22 +1319,13 @@ fn start_service_with_retries(
                 });
             }
         };
-        if let Err(err) = validate_assigned_auto_port(&service) {
-            if matches!(ports, PortReassignment::Preserve)
-                || !should_retry_auto_port_startup(&service, Some(&err), &[], retry_count)
-            {
-                return Err(StartServiceError::Failed {
-                    message: err,
-                    exited_service: None,
-                });
-            }
-            retry_count += 1;
-            if let Err(e) = reassign_startup_auto_port(manifest, service_name, output) {
-                return Err(StartServiceError::Failed {
-                    message: e,
-                    exited_service: None,
-                });
-            }
+        // A file service binds its port itself, which checks and claims the port in one step.
+        // Checking first would release the port again and leave a gap in which another
+        // process can take it.
+        if service.serve.is_empty()
+            && let Err(err) = validate_assigned_auto_port(&service)
+        {
+            move_taken_auto_port(manifest, &service, err, &ports, &mut retry_count, output)?;
             continue;
         }
 
@@ -1349,10 +1340,8 @@ fn start_service_with_retries(
         ) {
             Ok(started) => started,
             Err(err) => {
-                return Err(StartServiceError::Failed {
-                    message: err,
-                    exited_service: None,
-                });
+                move_taken_auto_port(manifest, &service, err, &ports, &mut retry_count, output)?;
+                continue;
             }
         };
 
@@ -1434,6 +1423,32 @@ fn start_service_with_retries(
     }
 }
 
+/// Gives a service whose automatic port was taken a new one, or returns the error that ends its start.
+fn move_taken_auto_port(
+    manifest: &mut ResolvedManifest,
+    service: &ResolvedService,
+    error: String,
+    ports: &PortReassignment,
+    retry_count: &mut usize,
+    output: &ServiceOutput,
+) -> Result<(), StartServiceError> {
+    if matches!(ports, PortReassignment::Preserve)
+        || !should_retry_auto_port_startup(service, Some(&error), &[], *retry_count)
+    {
+        return Err(StartServiceError::Failed {
+            message: error,
+            exited_service: None,
+        });
+    }
+    *retry_count += 1;
+    reassign_startup_auto_port(manifest, &service.name, output).map_err(|message| {
+        StartServiceError::Failed {
+            message,
+            exited_service: None,
+        }
+    })
+}
+
 fn start_service_process(
     manifest: &ResolvedManifest,
     service: &ResolvedService,
@@ -1446,11 +1461,22 @@ fn start_service_process(
         let port = service
             .port
             .ok_or_else(|| format!("service {} has no file server port", service.name))?;
-        let server = super::serve::FileServer::start(
-            Path::new(&service.serve),
-            &format_listener_address(&service.bind_host, port),
-        )
-        .map_err(|error| format!("start file service {}: {error}", service.name))?;
+        let listener = crate::sockets::bind_released_listener(&format_listener_address(
+            &service.bind_host,
+            port,
+        ))
+        .map_err(|error| {
+            if service.port_source == "auto" {
+                format!(
+                    "service {} could not bind its assigned port {port}; use Restart Stack to recover: {error}",
+                    service.name
+                )
+            } else {
+                format!("start file service {}: start file listener: {error}", service.name)
+            }
+        })?;
+        let server = super::serve::FileServer::start_on(Path::new(&service.serve), listener)
+            .map_err(|error| format!("start file service {}: {error}", service.name))?;
         return Ok(StartedService {
             started_at: live::now(),
             exited_at: server.exited_at.clone(),
@@ -2528,6 +2554,86 @@ mod tests {
         );
         assert!(attempted.elapsed() < Duration::from_secs(1));
         drop(occupied);
+    }
+
+    #[test]
+    fn file_service_moves_off_an_automatic_port_taken_before_its_bind() {
+        use std::{io::Read, net::TcpStream};
+
+        let fixture = tempfile::tempdir().unwrap();
+        fs::create_dir(fixture.path().join("public")).unwrap();
+        fs::write(fixture.path().join("public/note.txt"), "served").unwrap();
+        fs::write(
+            fixture.path().join("devhost.toml"),
+            "name = \"demo\"\n[services.files]\nserve = \"public\"\nhost = \"files\"\n",
+        )
+        .unwrap();
+        let manifest = read_manifest(fixture.path(), None).unwrap();
+        let mut resolved =
+            resolve_service_ports(&manifest, &PortResolutionOptions::default()).unwrap();
+        let reserved = resolved.services["files"].clone();
+        assert_eq!(reserved.port_source, "auto");
+        // Another process binds the reserved port after resolution released it.
+        let taken = TcpListener::bind(format_proxy_address(
+            &reserved.bind_host,
+            reserved.port.unwrap(),
+        ))
+        .unwrap();
+        let (output, buffer) = crate::cliout::capture::combined(cli_command_kit::Mode::Agent);
+        let cancel = AtomicBool::new(false);
+        let (exit_tx, _exit_rx) = mpsc::channel();
+        let start = |manifest: &mut ResolvedManifest, ports| {
+            start_service_with_retries(
+                manifest,
+                "files",
+                &BTreeMap::new(),
+                &[],
+                &output,
+                Duration::from_secs(1),
+                ServiceStartContext {
+                    live: None,
+                    cancel: &cancel,
+                    exit_tx: &exit_tx,
+                    ports,
+                },
+            )
+        };
+
+        let mut preserved = resolved.clone();
+        match start(&mut preserved, PortReassignment::Preserve) {
+            Err(StartServiceError::Failed { message, .. }) => assert!(
+                message.contains("could not bind its assigned port")
+                    && message.contains("use Restart Stack to recover"),
+                "{message}"
+            ),
+            _ => panic!("a preserved port that is taken must fail the start"),
+        }
+
+        let Ok(mut started) = start(&mut resolved, PortReassignment::Allowed) else {
+            panic!("a taken automatic port must move to a free one");
+        };
+        let moved = resolved.services["files"].port.unwrap();
+        assert_ne!(moved, reserved.port.unwrap());
+        assert_eq!(started.service.port, Some(moved));
+        assert!(
+            buffer
+                .text()
+                .contains("Retrying with a new auto port after a bind collision."),
+            "{}",
+            buffer.text()
+        );
+        let mut client =
+            TcpStream::connect(format_proxy_address(&reserved.bind_host, moved)).unwrap();
+        std::io::Write::write_all(
+            &mut client,
+            b"GET /note.txt HTTP/1.1\r\nHost: files.localhost\r\nConnection: close\r\n\r\n",
+        )
+        .unwrap();
+        let mut response = String::new();
+        client.read_to_string(&mut response).unwrap();
+        assert!(response.ends_with("served"), "{response}");
+        stop_started_service(&mut started, Duration::from_secs(1)).unwrap();
+        drop(taken);
     }
 
     #[test]

@@ -41,6 +41,18 @@ impl FileServer {
         let handler = FileHandler::open(directory)?;
         let listener = crate::sockets::bind_released_listener(address)
             .map_err(|error| format!("start file listener: {error}"))?;
+        Self::serve(handler, listener)
+    }
+
+    /// Serves `directory` on a listener the caller has already bound.
+    pub(crate) fn start_on(
+        directory: &Path,
+        listener: std::net::TcpListener,
+    ) -> Result<Self, String> {
+        Self::serve(FileHandler::open(directory)?, listener)
+    }
+
+    fn serve(handler: FileHandler, listener: std::net::TcpListener) -> Result<Self, String> {
         let shutdown_listener = listener
             .try_clone()
             .map_err(|error| format!("duplicate file listener for shutdown: {error}"))?;
