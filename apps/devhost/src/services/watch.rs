@@ -201,11 +201,80 @@ fn watch_error(output: &ServiceOutput, label: &str, error: &str) {
     }
 }
 
+/// How often an input watch compares its files with the last reload, so a change the operating system never
+/// reported still reloads. macOS FSEvents can drop events without a notice while `fseventsd` is overloaded.
+const INPUT_SCAN_INTERVAL: Duration = Duration::from_secs(2);
+
+/// What an input file looked like: any write or replacement changes it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct FileStamp {
+    inode: u64,
+    len: u64,
+    modified: Option<std::time::SystemTime>,
+}
+
+/// The inputs as they stand: the directories to watch, and every input file or include match.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct InputSnapshot {
+    directories: BTreeSet<PathBuf>,
+    files: BTreeMap<PathBuf, Option<FileStamp>>,
+}
+
+impl InputSnapshot {
+    fn take(inputs: &Inputs) -> Result<Self, String> {
+        use std::os::unix::fs::MetadataExt;
+
+        let stamp = |path: &Path| {
+            fs::metadata(path).ok().map(|info| FileStamp {
+                inode: info.ino(),
+                len: info.len(),
+                modified: info.modified().ok(),
+            })
+        };
+        let mut snapshot = Self::default();
+        for file in &inputs.files {
+            add_existing_parent(&mut snapshot.directories, file.parent());
+            snapshot.files.insert(file.clone(), stamp(file));
+        }
+        for pattern in &inputs.patterns {
+            for entry in glob::glob(pattern)
+                .map_err(|e| format!("watch include pattern {pattern}: {e}"))?
+                .flatten()
+            {
+                let stamp = stamp(&entry);
+                snapshot.files.insert(entry, stamp);
+            }
+            let mut parent = Path::new(pattern).parent();
+            while let Some(path) = parent {
+                let raw = path.to_string_lossy();
+                for entry in glob::glob(&raw)
+                    .map_err(|e| format!("watch include pattern {pattern}: {e}"))?
+                    .flatten()
+                {
+                    add_existing_parent(&mut snapshot.directories, Some(&entry));
+                }
+                if !raw.contains(['*', '?', '[']) {
+                    add_existing_parent(&mut snapshot.directories, Some(path));
+                    break;
+                }
+                parent = path.parent();
+            }
+        }
+        Ok(snapshot)
+    }
+}
+
 pub(crate) struct InputWatch {
     watcher: RecommendedWatcher,
     events: Receiver<notify::Result<Event>>,
     pub inputs: Inputs,
     pending: Option<Instant>,
+    /// The inputs as they stood when the last reload was handed out, before it read them.
+    applied: InputSnapshot,
+    /// The inputs as they stood at the last look, so one change starts one debounce.
+    seen: InputSnapshot,
+    scan_interval: Duration,
+    next_scan: Instant,
 }
 
 impl InputWatch {
@@ -218,33 +287,25 @@ impl InputWatch {
             events,
             inputs: Inputs::default(),
             pending: None,
+            applied: InputSnapshot::default(),
+            seen: InputSnapshot::default(),
+            scan_interval: INPUT_SCAN_INTERVAL,
+            next_scan: Instant::now() + INPUT_SCAN_INTERVAL,
         };
         result.update(inputs)?;
         Ok(result)
     }
 
     pub fn update(&mut self, inputs: Inputs) -> Result<(), String> {
-        let mut directories = BTreeSet::new();
-        for file in &inputs.files {
-            add_existing_parent(&mut directories, file.parent());
-        }
-        for pattern in &inputs.patterns {
-            let mut parent = Path::new(pattern).parent();
-            while let Some(path) = parent {
-                let raw = path.to_string_lossy();
-                for entry in glob::glob(&raw)
-                    .map_err(|e| format!("watch include pattern {pattern}: {e}"))?
-                    .flatten()
-                {
-                    add_existing_parent(&mut directories, Some(&entry));
-                }
-                if !raw.contains(['*', '?', '[']) {
-                    add_existing_parent(&mut directories, Some(path));
-                    break;
-                }
-                parent = path.parent();
+        let mut current = InputSnapshot::take(&inputs)?;
+        // A file the last reload already covered keeps the state it had then, so a change made since then, even
+        // one made while the reload read it, still differs. New inputs start from what they are now.
+        for (path, stamp) in &mut current.files {
+            if let Some(applied) = self.applied.files.get(path) {
+                stamp.clone_from(applied);
             }
         }
+        let directories = current.directories.clone();
         let previous: BTreeSet<_> = self
             .watcher
             .watched_paths()
@@ -262,6 +323,8 @@ impl InputWatch {
             let _ = self.watcher.unwatch(path);
         }
         self.inputs = inputs;
+        self.seen = current.clone();
+        self.applied = current;
         Ok(())
     }
 
@@ -270,6 +333,7 @@ impl InputWatch {
     }
 
     pub fn poll(&mut self) -> Result<bool, String> {
+        let mut reported = false;
         while let Ok(event) = self.events.try_recv() {
             let event = event.map_err(|e| format!("manifest watcher: {e}"))?;
             if matches!(
@@ -287,14 +351,26 @@ impl InputWatch {
                 .iter()
                 .any(|path| self.matches(path, &event.kind))
             {
+                reported = true;
+            }
+        }
+        let now = Instant::now();
+        if reported || now >= self.next_scan {
+            self.next_scan = now + self.scan_interval;
+            let current = InputSnapshot::take(&self.inputs)?;
+            // A late event for a change the last reload already read changes nothing.
+            if current != self.applied && current != self.seen {
                 self.check();
             }
+            self.seen = current;
         }
         if self
             .pending
             .is_some_and(|deadline| Instant::now() >= deadline)
         {
             self.pending = None;
+            self.applied = InputSnapshot::take(&self.inputs)?;
+            self.seen = self.applied.clone();
             Ok(true)
         } else {
             Ok(false)
@@ -363,8 +439,12 @@ mod tests {
     use super::*;
     use std::thread;
 
+    /// How long a test waits for a reload. The input scan finds a change within one scan
+    /// interval even when FSEvents reports it late or never, so this only bounds a hang.
+    const EVENT_WAIT: Duration = Duration::from_secs(10);
+
     fn changed(watch: &mut InputWatch) {
-        let until = Instant::now() + Duration::from_secs(3);
+        let until = Instant::now() + EVENT_WAIT;
         while Instant::now() < until {
             if watch.poll().unwrap() {
                 return;
@@ -400,6 +480,42 @@ mod tests {
         changed(&mut watch);
         watch.update(inputs).unwrap();
         fs::write(&path, "edited again").unwrap();
+        changed(&mut watch);
+    }
+
+    #[test]
+    fn manifest_watch_reloads_changes_the_watcher_never_reports_exactly_once() {
+        let root = tempfile::tempdir().unwrap();
+        let path = root.path().join("config.toml");
+        fs::write(&path, "initial").unwrap();
+        let inputs = Inputs {
+            files: vec![path.clone()],
+            patterns: Vec::new(),
+        };
+        let mut watch = InputWatch::new(inputs.clone()).unwrap();
+        // The operating system reports nothing: FSEvents drops events while fseventsd is overloaded.
+        let (sender, events) = mpsc::channel();
+        watch.events = events;
+        watch.scan_interval = Duration::from_millis(20);
+        fs::write(&path, "edited").unwrap();
+        changed(&mut watch);
+
+        // The late event for the change the reload already read starts no second reload.
+        watch.update(inputs.clone()).unwrap();
+        sender
+            .send(Ok(Event::new(EventKind::Modify(
+                notify::event::ModifyKind::Data(notify::event::DataChange::Content),
+            ))
+            .add_path(path.clone())))
+            .unwrap();
+        assert!(!watch.poll().unwrap());
+        assert!(watch.pending.is_none());
+
+        // A save made while the reload reads the inputs reloads again afterwards.
+        fs::write(&path, "first save").unwrap();
+        changed(&mut watch);
+        fs::write(&path, "saved during the reload").unwrap();
+        watch.update(inputs).unwrap();
         changed(&mut watch);
     }
 
@@ -448,11 +564,9 @@ mod tests {
         fs::remove_file(&file).unwrap();
         changed(&mut watch);
         watch.update(Inputs::default()).unwrap();
-        fs::write(file, "retired").unwrap();
-        let until = Instant::now() + DEBOUNCE * 2;
-        while Instant::now() < until {
-            assert!(!watch.poll().unwrap());
-            thread::sleep(Duration::from_millis(10));
-        }
+        // Retired inputs leave nothing watched, and a late event for them no longer matches.
+        assert!(watch.watcher.watched_paths().unwrap().is_empty());
+        fs::write(&file, "retired").unwrap();
+        assert!(!watch.matches(&file, &EventKind::Create(notify::event::CreateKind::File)));
     }
 }

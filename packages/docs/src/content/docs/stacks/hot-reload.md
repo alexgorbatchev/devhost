@@ -4,6 +4,8 @@ title: "Hot reload"
 
 While a stack runs, saving `devhost.toml` or any included manifest applies the change without restarting devhost. Only the services the edit affects restart, and an invalid edit leaves the stack running as it was.
 
+devhost learns of a save from the operating system's file events, and it also checks the files every two seconds: macOS can report a save late, or not at all, while its file event service is overloaded. Such a save still applies, within about two seconds, and it applies once.
+
 ## What happens when you save
 
 ```mermaid
