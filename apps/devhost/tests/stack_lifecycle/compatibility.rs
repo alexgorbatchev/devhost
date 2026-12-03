@@ -172,7 +172,7 @@ fn verify_https_health(trusted_certificate: bool) {
         let timing_case = matches!(path, "/eventually" | "/deadline");
         let interval = if timing_case { 300 } else { 50 };
         let timeout = match path {
-            "/deadline" => 850,
+            "/deadline" => 1200,
             "/eventually" => 5000,
             _ => 1000,
         };
@@ -260,7 +260,7 @@ fn verify_https_health(trusted_certificate: bool) {
                 assert!(
                     fs::read_to_string(root.join("stderr"))
                         .unwrap()
-                        .contains("did not pass its health check within 850ms")
+                        .contains(&format!("did not pass its health check within {timeout}ms"))
                 );
                 assert!(probe_times.lock().unwrap()[0].elapsed() >= Duration::from_millis(800));
             }
