@@ -16,15 +16,18 @@ use super::detach::{DETACHED_LOG_ENV, STACK_LOG_ENV};
 use std::collections::{BTreeMap, BTreeSet};
 #[cfg(any(target_os = "macos", test))]
 mod macos;
+mod summary;
 use crate::{
     caddy::stacks::{LiveStack, read_live_stacks, signal_live_stack},
     cliout::{self, ServiceOutput},
     daemon::{
         self,
+        client::Replacement,
         protocol::{LaunchKind, StoredLaunchSpec},
     },
     paths::manifest_identity,
 };
+use summary::RestartSummary;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
 const STOP_TIMEOUT: Duration = Duration::from_secs(15);
@@ -294,6 +297,7 @@ pub fn restart_stacks(
     // Runtime logs remain available to the replacement and for failure diagnosis.
     let _retained_logs = directory.keep();
     let mut errors = Vec::new();
+    let mut summary = RestartSummary::default();
 
     if manifest.is_some() {
         for action in daemon_actions {
@@ -351,12 +355,15 @@ pub fn restart_stacks(
                     &log_path,
                     record_log,
                 )
-                .map(|(_, pid, name)| (pid, name, stack.version.clone()))
+                .map(|(stack_id, pid, name)| Replacement {
+                    stack_id,
+                    pid,
+                    name,
+                    version: stack.version.clone(),
+                })
             };
             match result {
-                Ok((new_pid, new_name, version)) => {
-                    report_restarted(output, &new_name, &directory, new_pid, &version)?
-                }
+                Ok(replacement) => summary.restarted(output, replacement, directory)?,
                 Err(error) => errors.push(format!(
                     "restart {} (PID {}), log {}: {error}",
                     stack.name,
@@ -450,7 +457,7 @@ pub fn restart_stacks(
                     }
                     for (stack, reason) in retire_list {
                         if stopped.contains(&stack.stack_id) {
-                            report_retired(output, &stack, reason)?;
+                            summary.stopped(output, &stack, reason)?;
                         }
                     }
                     for item in replace_list {
@@ -488,9 +495,7 @@ pub fn restart_stacks(
                 item.record_log,
                 output.mode(),
             ) {
-                Ok((new_pid, new_name, version)) => {
-                    report_restarted(output, &new_name, &directory, new_pid, &version)?
-                }
+                Ok(replacement) => summary.restarted(output, replacement, directory)?,
                 Err(error) => errors.push(format!(
                     "restart {} (PID {}), log {}: {error}",
                     item.stack.name,
@@ -513,7 +518,7 @@ pub fn restart_stacks(
             }
             RestartAction::Retire(stack, reason) => {
                 match stop_stack(&stack, &caddy_dir) {
-                    Ok(()) => report_retired(output, &stack, reason)?,
+                    Ok(()) => summary.stopped(output, &stack, reason)?,
                     Err(error) => errors.push(format!(
                         "stop {} (PID {}) because {reason}: {error}",
                         stack.name, stack.pid
@@ -528,15 +533,21 @@ pub fn restart_stacks(
             &stack_directory(&launch.stack, &launch.spec.cwd),
             &launch.log_path,
         )?;
-        if let Err(error) = replace_stack(&launch, state_dir, &caddy_dir, &executable, output) {
-            errors.push(format!(
+        match replace_stack(&launch, state_dir, &caddy_dir, &executable, output) {
+            Ok(replacement) => summary.restarted(
+                output,
+                replacement,
+                stack_directory(&launch.stack, &launch.spec.cwd),
+            )?,
+            Err(error) => errors.push(format!(
                 "restart {} (PID {}), log {}: {error}",
                 launch.stack.name,
                 launch.stack.pid,
                 cliout::display_path(&launch.log_path.to_string_lossy())
-            ));
+            )),
         }
     }
+    summary.write(output, &caddy_dir)?;
     if errors.is_empty() {
         Ok(())
     } else {
@@ -787,6 +798,9 @@ fn report_restarting(
     directory: &str,
     log_path: &Path,
 ) -> Result<(), String> {
+    if output.mode() == cli_command_kit::Mode::Human {
+        return Ok(());
+    }
     output
         .info_checked(
             (&stack.name, stack.pid),
@@ -1057,22 +1071,15 @@ fn replace_stack(
     caddy_dir: &Path,
     executable: &Path,
     output: &ServiceOutput,
-) -> Result<(), String> {
+) -> Result<Replacement, String> {
     stop_stack(&launch.stack, caddy_dir)?;
-    let (new_pid, new_name, version) = daemon::client::start_replaced_in_daemon(
+    daemon::client::start_replaced_in_daemon(
         state_dir,
         executable,
         launch.spec.clone(),
         &launch.log_path,
         launch.record_log,
         output.mode(),
-    )?;
-    report_restarted(
-        output,
-        &new_name,
-        &stack_directory(&launch.stack, &launch.spec.cwd),
-        new_pid,
-        &version,
     )
 }
 

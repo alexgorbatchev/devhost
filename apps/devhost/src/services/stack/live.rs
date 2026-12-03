@@ -509,7 +509,7 @@ impl LiveState {
                                 .is_some_and(|state| matches!(state.phase, Phase::Restarting)),
                             primary: name == manifest.primary_service,
                             port: service.port,
-                            urls: read_service_urls(service, manifest.caddy.https_port),
+                            urls: read_service_urls(service, manifest),
                             since: state.map(|state| state.since.clone()).unwrap_or_default(),
                             ..Default::default()
                         };

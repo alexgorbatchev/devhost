@@ -343,6 +343,45 @@ impl ServiceOutput {
         }
     }
 
+    pub(crate) fn result_line(&self, line: &str) -> io::Result<()> {
+        let mut writer = self.stdout.lock().expect("stdout lock");
+        writeln!(writer, "{line}")?;
+        writer.flush()
+    }
+
+    pub(crate) fn restart_row(
+        &self,
+        label: &str,
+        width: usize,
+        status: &str,
+        details: &[String],
+    ) -> io::Result<()> {
+        use unicode_width::UnicodeWidthStr;
+        let pad = " ".repeat(width - label.width() + 2);
+        let status_pad = " ".repeat("Restarted".len() - status.len() + 2);
+        let (label, status) = if self.color_stdout {
+            let color = self.layout.lock().expect("layout lock").color_for(label);
+            (
+                format!("\x1b[38;5;{color}m{label}{RESET}"),
+                format!("{}{status}{RESET}", Level::Info.color()),
+            )
+        } else {
+            (label.to_owned(), status.to_owned())
+        };
+        let mut line = format!("{label}{pad}{status}");
+        if let Some((first, rest)) = details.split_first() {
+            line.push_str(&status_pad);
+            line.push_str(first);
+            let indent = " ".repeat(width + 2 + "Restarted".len() + 2);
+            for detail in rest {
+                line.push('\n');
+                line.push_str(&indent);
+                line.push_str(detail);
+            }
+        }
+        self.result_line(&line)
+    }
+
     /// Copies a line that is already formatted, such as one read back from a
     /// stack log, to stderr unchanged.
     pub fn write_preformatted_stderr(&self, line: &str) {

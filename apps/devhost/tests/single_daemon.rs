@@ -1325,3 +1325,43 @@ fn idle_exit_connect_race_retries_on_draining_daemon_and_succeeds() {
     server.join().unwrap();
     assert_eq!(code, 0);
 }
+
+#[test]
+fn human_restart_lists_each_replacement_url_and_retirement_reason() {
+    let env = IsolatedEnv::start();
+    for (directory, name, hosts) in [
+        ("tour", "shared", "['tour', 'tour-api']"),
+        ("units", "shared", "['units']"),
+        ("retired", "retired", "['retired']"),
+    ] {
+        let project = env.root_path.join(directory);
+        fs::create_dir(&project).unwrap();
+        fs::write(
+            project.join("devhost.toml"),
+            format!("name = '{name}'\n[services.web]\nserve = '.'\nhost = {hosts}\n"),
+        )
+        .unwrap();
+        let start = env
+            .command()
+            .current_dir(project)
+            .args(["start", "--detach"])
+            .output()
+            .unwrap();
+        assert!(start.status.success(), "{start:?}");
+    }
+    fs::remove_file(env.root_path.join("retired/devhost.toml")).unwrap();
+    let output = env
+        .command()
+        .env("AGENT", "0")
+        .arg("restart")
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let port = env.settings.https_port;
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap(),
+        format!(
+            "shared (tour)   Restarted  https://tour.localhost:{port}/\n                           https://tour-api.localhost:{port}/\nshared (units)  Restarted  https://units.localhost:{port}/\nretired         Stopped    Manifest removed\n\nServices may still be starting.\n"
+        )
+    );
+}

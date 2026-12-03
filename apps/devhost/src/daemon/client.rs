@@ -1259,14 +1259,22 @@ pub fn drain_daemon(
     }
 }
 
-pub fn start_replaced_in_daemon(
+#[derive(Debug)]
+pub(crate) struct Replacement {
+    pub stack_id: String,
+    pub pid: i32,
+    pub name: String,
+    pub version: String,
+}
+
+pub(crate) fn start_replaced_in_daemon(
     state_dir: &Path,
     executable: &Path,
     spec: StoredLaunchSpec,
     output_log_path: &Path,
     record_log: bool,
     mode: Mode,
-) -> Result<(i32, String, String), String> {
+) -> Result<Replacement, String> {
     let mut attempt = 0u8;
     loop {
         attempt += 1;
@@ -1283,8 +1291,17 @@ pub fn start_replaced_in_daemon(
             "start-replaced",
         );
         match reply {
-            Ok(ServerEvent::Restarted { pid, name, .. }) => {
-                return Ok((pid, name, endpoint.version));
+            Ok(ServerEvent::Restarted {
+                stack_id,
+                pid,
+                name,
+            }) => {
+                return Ok(Replacement {
+                    stack_id,
+                    pid,
+                    name,
+                    version: endpoint.version,
+                });
             }
             Ok(ServerEvent::Error { draining: true, .. }) if attempt < 2 => continue,
             Ok(ServerEvent::Error { message, .. }) => return Err(message),

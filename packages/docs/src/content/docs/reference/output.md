@@ -11,7 +11,7 @@ A running stack prints its own messages and every service's output. Each line st
 - `[web]`: a service, for its URLs, health checks, restarts, and shutdown.
 - `[hello]`: the stack itself, by the manifest's `name`, for reloads, worktree switches, and `Stack stopped.`
 - `[devhost]`: anything else, such as messages before the manifest is read.
-- `[web:48211]`: a line that concerns one process adds its PID. Every line a service prints carries its process's PID; so do detached starts, restarts, and stops of a stack.
+- `[web:48211]`: a line that concerns one process adds its PID. Every line a service prints carries its process's PID; so do detached starts, stops, and agent-mode restart diagnostics.
 
 A file or existing-port `devhost serve` session uses `serve-` followed by its `--domain` value, such as `serve-notes.localhost`. A command session uses its generated `<name>-<session-id>` label, and child output uses `command`. See [command sessions](../../start/serve/#launch-a-command) for naming and port discovery.
 
@@ -61,9 +61,15 @@ $ AGENT=1 devhost star
 
 A failed command writes its error and hint to stderr, as does the log tail of a failed `devhost start --detach` and Caddy's diagnostics from a failed `devhost caddy` command. Manifest warnings also go to stderr, so they never mix with the results of a command such as `devhost service list`. Paths under your home directory are shortened to `~/` in devhost's own messages. Output meant for other programs carries no tags and is identical in both modes: `devhost stack list`, `stack find`, `stack info` for agents, `service list`, `--version`, completion scripts, and `devhost caddy print-root-cert`, which also keep absolute paths.
 
+## Restart results
+
+In human mode, `devhost restart` and `devhost stack restart` print one row per restarted or retired stack. A restarted stack shows its URLs, one per line. Stacks with the same name include the distinguishing part of their project directory in parentheses. A stopped stack shows the reason, such as `Manifest removed`. The batch ends with `Services may still be starting.` if any replacement registered. A service that discovers its routes during startup can gain URLs after the summary prints.
+
+With `AGENT=1`, progress and completion lines include the original and replacement supervisor PIDs and versions, project directory, and restart log path.
+
 ## Instance versions
 
-Instance summaries use `devhost [<version>]` for the stack or serve session's supervisor. For a stack that cannot supply its version, the summary uses `devhost [unknown]`. Restart progress identifies the instance being stopped, and completion identifies the replacement. `devhost --version` reports the executable you invoked.
+Instance summaries use `devhost [<version>]` for the stack or serve session's supervisor. For a stack that cannot supply its version, the summary uses `devhost [unknown]`. `devhost --version` reports the executable you invoked.
 
 ## Caddy's lines
 

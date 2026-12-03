@@ -684,6 +684,7 @@ pub fn start_stack(
             .runtime_control
             .take()
             .unwrap_or_else(|| super::control::RuntimeControl::channel().1);
+        cleanup.manifest.caddy = shared.caddy.clone();
         control.live.initialize(cleanup.manifest);
         let (dev_source, warning) = crate::devtools::dev_source::load_dev_source_checkout(
             &cleanup.environment,
@@ -780,7 +781,6 @@ pub fn start_stack(
             ),
             &format!("apply the devhost config file {config_path_label}"),
         )?;
-        cleanup.manifest.caddy = shared.caddy.clone();
 
         let mut zombie_cleanup = ZombieCleanup::default();
         for service in cleanup.manifest.services.values() {
@@ -2254,42 +2254,26 @@ fn remote_options(
 }
 
 pub fn collect_manifest_service_urls(manifest: &ResolvedManifest) -> Vec<String> {
-    let https_port = if manifest.remote.is_some() || manifest.caddy.https_port == 0 {
-        443
-    } else {
-        manifest.caddy.https_port
-    };
     let mut urls = Vec::new();
     for name in ordered_manifest_service_names(manifest) {
         if let Some(service) = manifest.services.get(&name) {
-            if manifest.remote.is_some() && service.hosts.is_empty() {
-                continue;
-            }
-            urls.extend(read_service_urls(service, https_port));
+            urls.extend(read_service_urls(service, manifest));
         }
     }
     urls
 }
 
 pub fn log_service_urls(manifest: &ResolvedManifest, output: &ServiceOutput) {
-    let https_port = if manifest.remote.is_some() || manifest.caddy.https_port == 0 {
-        443
-    } else {
-        manifest.caddy.https_port
-    };
     for service_name in ordered_manifest_service_names(manifest) {
         let Some(service) = manifest.services.get(&service_name) else {
             continue;
         };
-        if manifest.remote.is_some() && service.hosts.is_empty() {
-            continue;
-        }
         let primary = if service.name == manifest.primary_service {
             " (primary)"
         } else {
             ""
         };
-        for url in read_service_urls(service, https_port) {
+        for url in read_service_urls(service, manifest) {
             output.info(&service.name, &format!("{url}{primary}"));
         }
     }
@@ -2337,7 +2321,15 @@ fn stopped_service_names(manifest: &ResolvedManifest) -> Vec<String> {
     ordered
 }
 
-fn read_service_urls(service: &ResolvedService, https_port: u16) -> Vec<String> {
+fn read_service_urls(service: &ResolvedService, manifest: &ResolvedManifest) -> Vec<String> {
+    if manifest.remote.is_some() && service.hosts.is_empty() {
+        return Vec::new();
+    }
+    let https_port = if manifest.remote.is_some() || manifest.caddy.https_port == 0 {
+        443
+    } else {
+        manifest.caddy.https_port
+    };
     if !service.hosts.is_empty()
         && let Some(ref raw_path) = service.path
     {
