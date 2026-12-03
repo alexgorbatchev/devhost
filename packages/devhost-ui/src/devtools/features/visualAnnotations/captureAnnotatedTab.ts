@@ -31,6 +31,7 @@ export async function captureAnnotatedTab(options: IAnnotatedTabCaptureOptions):
         await waitForPaint(signal);
       },
       prepare: async (signal) => {
+        await waitForTooltipTransitions(roots, signal);
         includedSurfaces.length = 0;
         const bounds = options.shouldKeepAnnotatedSurfaces ? readAnnotationBounds(options) : [];
         const surfaces = new Set(
@@ -99,6 +100,47 @@ function intersects(annotation: IRectSnapshot, surface: DOMRect): boolean {
     annotation.y < surface.bottom &&
     annotation.y + annotation.height > surface.top
   );
+}
+
+/**
+ * A tooltip closes when its trigger is pressed, so pressing Send leaves the Send Message tooltip fading out while the
+ * capture begins. The frame the capture compares against can already show it almost gone, and hiding it then changes
+ * too few pixels to prove a fresh frame. Let tooltip transitions end, and the closed tooltip unmount, before reading
+ * which surfaces must change.
+ */
+async function waitForTooltipTransitions(roots: ReadonlySet<HTMLElement>, signal: AbortSignal): Promise<void> {
+  while (true) {
+    const transitions = Array.from(roots).flatMap((root) =>
+      Array.from(root.querySelectorAll(tooltipSelector)).flatMap((tooltip) =>
+        tooltip
+          .getAnimations()
+          .filter(
+            (animation) =>
+              (animation.playState === "running" || animation.pending) &&
+              Number.isFinite(animation.effect?.getComputedTiming().endTime),
+          ),
+      ),
+    );
+    if (transitions.length === 0) return;
+    await waitForSettled(
+      transitions.map((animation) => animation.finished),
+      signal,
+    );
+    // The tooltip unmounts once its exit animation finishes; read the page after that commit.
+    await waitForPaint(signal);
+  }
+}
+
+function waitForSettled(promises: readonly Promise<unknown>[], signal: AbortSignal): Promise<void> {
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const abort = (): void => reject(signal.reason);
+    signal.addEventListener("abort", abort, { once: true });
+    void Promise.allSettled(promises).then(() => {
+      signal.removeEventListener("abort", abort);
+      resolve();
+    });
+  });
 }
 
 function waitForPaint(signal: AbortSignal): Promise<void> {

@@ -56,6 +56,34 @@ test.each([
   expect(getComputedStyle(tooltip).visibility).toBe("visible");
 });
 
+test("lets a closing tooltip fade out instead of waiting for its already faded pixels to change", async () => {
+  const fixture = createSharedTabFixture();
+  const root = document.createElement("div");
+  const tooltip = document.createElement("div");
+  tooltip.setAttribute("data-slot", "tooltip-content");
+  tooltip.textContent = "Send Message";
+  placeElement(tooltip, { x: 400, y: 300, width: 120, height: 30 });
+  root.append(tooltip);
+  document.body.append(root);
+  // A tooltip closes when its trigger is pressed: it fades out, then unmounts. The shared tab already shows it gone,
+  // so hiding it changes none of the captured pixels.
+  const fadeOut = tooltip.animate([{ opacity: 1 }, { opacity: 0 }], 200);
+  void fadeOut.finished.then(() => tooltip.remove());
+  const states: string[] = [];
+  const observer = new MutationObserver(() => {
+    states.push(`capturing: ${root.hasAttribute("data-devhost-capturing")}, tooltip mounted: ${tooltip.isConnected}`);
+  });
+  observer.observe(root, { attributes: true, attributeFilter: ["data-devhost-capturing"] });
+  try {
+    const snapshot = await captureAnnotatedTab({ ...fixture, root, shouldKeepAnnotatedSurfaces: true });
+    expect(snapshot.width).toBe(64);
+    expect(states).toEqual(["capturing: true, tooltip mounted: false", "capturing: false, tooltip mounted: false"]);
+  } finally {
+    observer.disconnect();
+    root.remove();
+  }
+});
+
 test("retains an annotated native popover outside the bounds of its hidden devtools ancestor", async () => {
   const fixture = createChatCaptureFixture();
   const popover = document.createElement("section");
