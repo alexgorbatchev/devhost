@@ -8,6 +8,18 @@ import { createDemoRuntime } from "../createDemoRuntime";
 import { recordBrowserScene } from "../recordBrowserScene";
 import type { IDemoRuntime } from "../types";
 
+// An animated image as a browser decodes it.
+export interface IAnimation {
+  width: number;
+  height: number;
+  // How many times the animation plays again after the first time; Infinity when it loops forever.
+  repetitionCount: number;
+  // Seconds, the frames' durations added up.
+  duration: number;
+  // Each frame's average color as red, green and blue from 0 to 255, in the order the frames play.
+  colors: number[][];
+}
+
 // What a stand-in for a starting devhost stack answers with.
 export interface IStartingStackState {
   isApiUp: boolean;
