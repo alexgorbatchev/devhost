@@ -97,22 +97,60 @@ fn http(
     body: &str,
     headers: &[(&str, &str)],
 ) -> (u16, String) {
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .proxy(None)
-        .http_status_as_error(false)
-        .timeout_global(Some(Duration::from_secs(3)))
-        .build()
-        .into();
-    let url = format!("http://127.0.0.1:{port}/__devhost__/{path}");
-    let mut request = http::Request::builder().method(method).uri(url);
-    for (key, value) in headers {
-        request = request.header(*key, *value);
+    use std::io::{Read, Write};
+    use std::net::TcpStream;
+
+    // Send headers and body in one write so early 4xx rejections from hyper
+    // cannot close the socket between separate header/body writes and trigger
+    // ECONNRESET on loopback.
+    let mut raw = format!("{method} /__devhost__/{path} HTTP/1.1\r\n");
+    if !headers
+        .iter()
+        .any(|(key, _)| key.eq_ignore_ascii_case("host"))
+    {
+        raw.push_str(&format!("Host: 127.0.0.1:{port}\r\n"));
     }
-    let request = request.body(body.to_owned()).unwrap();
-    let mut response = agent.run(request).unwrap();
-    let status = response.status().as_u16();
-    let body = response.body_mut().read_to_string().unwrap();
-    (status, body)
+    raw.push_str("Connection: close\r\n");
+    if !body.is_empty() {
+        raw.push_str(&format!("Content-Length: {}\r\n", body.len()));
+    }
+    for (key, value) in headers {
+        raw.push_str(&format!("{key}: {value}\r\n"));
+    }
+    raw.push_str("\r\n");
+    raw.push_str(body);
+
+    let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    stream
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    stream
+        .set_write_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    if let Err(error) = stream.write_all(raw.as_bytes())
+        && !matches!(
+            error.kind(),
+            std::io::ErrorKind::BrokenPipe | std::io::ErrorKind::ConnectionReset
+        )
+    {
+        panic!("write request failed: {error}");
+    }
+    let mut response = String::new();
+    if let Err(error) = stream.read_to_string(&mut response)
+        && !(error.kind() == std::io::ErrorKind::ConnectionReset && !response.is_empty())
+    {
+        panic!("read response failed: {error}");
+    }
+    let (head, body) = response
+        .split_once("\r\n\r\n")
+        .unwrap_or_else(|| panic!("invalid HTTP response: {response:?}"));
+    let status = head
+        .lines()
+        .next()
+        .and_then(|line| line.split_whitespace().nth(1))
+        .and_then(|code| code.parse::<u16>().ok())
+        .unwrap_or_else(|| panic!("invalid HTTP status line: {head:?}"));
+    (status, body.to_owned())
 }
 
 #[test]
