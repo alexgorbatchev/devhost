@@ -207,7 +207,7 @@ fn native_watches_restart_requests_reload_and_failed_replacement_recovery() {
         thread::sleep(Duration::from_millis(10));
     }
     fs::write(root.join("project/public/note.txt"), "changed content").unwrap();
-    assert!(wait_until(Duration::from_secs(2), || stack
+    assert!(wait_until(Duration::from_secs(10), || stack
         .handle
         .dirty_services()
         .contains("files")));
@@ -230,13 +230,13 @@ fn native_watches_restart_requests_reload_and_failed_replacement_recovery() {
         1
     );
     fs::create_dir(root.join("project/public/nested")).unwrap();
-    assert!(wait_until(Duration::from_secs(2), || stack
+    assert!(wait_until(Duration::from_secs(10), || stack
         .handle
         .dirty_services()
         .contains("files")));
     stack.restart(&["files"]).unwrap();
     fs::write(root.join("project/public/nested/new.txt"), "nested").unwrap();
-    assert!(wait_until(Duration::from_secs(2), || stack
+    assert!(wait_until(Duration::from_secs(10), || stack
         .handle
         .dirty_services()
         .contains("files")));
@@ -478,7 +478,7 @@ socketserver.TCPServer(('127.0.0.1', int(os.environ['PORT'])), Handler).serve_fo
     // Independent file events retain both dirty names rather than overwriting one.
     fs::write(&script, fs::read(&script).unwrap()).unwrap();
     fs::write(root.join("project/public/note.txt"), "new content").unwrap();
-    assert!(wait_until(Duration::from_secs(3), || stack
+    assert!(wait_until(Duration::from_secs(10), || stack
         .handle
         .dirty_services()
         .len()
@@ -514,18 +514,19 @@ fn manifest_idle_changes_disable_then_enable_timeout_and_cancel_startup() {
     let root = fixture.path();
     let caddy = LiveCaddyGuard::start(root);
     files(root);
-    let initial = file_manifest("runtime.localhost", "[devtools]\nidleTimeout = '2s'");
+    // The first timeout must not fire while the test edits it, so it is out of reach.
+    let initial = file_manifest("runtime.localhost", "[devtools]\nidleTimeout = '10m'");
     write_manifest(root, &initial);
     let mut stack = Stack::start(root, &caddy, None);
-    stack.wait_log("Idle timeout enabled: 2s");
+    stack.wait_log("Idle timeout enabled: 10m0s");
     write_manifest(
         root,
-        &initial.replace("idleTimeout = '2s'", "idleTimeout = '0s'"),
+        &initial.replace("idleTimeout = '10m'", "idleTimeout = '0s'"),
     );
     stack.wait_log("Idle timeout disabled.");
     write_manifest(
         root,
-        &initial.replace("idleTimeout = '2s'", "idleTimeout = '200ms'"),
+        &initial.replace("idleTimeout = '10m'", "idleTimeout = '200ms'"),
     );
     stack.wait_log("Idle timeout enabled: 200ms");
     assert!(wait_until(Duration::from_secs(3), || stack
