@@ -41,6 +41,8 @@ For agents (`AGENT=1`, `true`, or `yes`), each line is the tag, the level, and t
 
 Your services' output keeps its content apart from the tag. Invalid UTF-8 bytes display as replacement characters without stopping subsequent lines.
 
+A foreground `devhost start` whose terminal stops reading, such as one suspended with **Ctrl-Z**, gets the newest 1 MiB of its stack's output, at most 16,384 lines, when it reads again. Older lines are dropped for that terminal only, and the first line it prints counts them: `[devhost] WARN Skipped 4810 lines (962000 bytes) of output while this terminal was not reading.` The stack, other stacks, and the browser's log panel keep every line.
+
 ## Output for agents
 
 `AGENT=1` changes more than logs:
@@ -156,3 +158,4 @@ service name=worker state=ready since=2026-11-20T14:01:05Z
 | `... sending SIGTERM (signal 15)`                                    | devhost is stopping a service that failed its health check. A following `Exited with code 143` is that stop.                                                      |
 | `[devhost:PID] INFO Stopping zombie ...` (or `... zombie stack ...`) | A leftover process or hosted stack from an earlier run is being cleaned up. See [Zombie cleanup messages](../../guides/troubleshooting/#zombie-cleanup-messages). |
 | `Idle timeout of 1h reached`                                         | The [idle timeout](../../guides/stack-lifecycle/#stop-automatically-when-idle) is stopping the stack.                                                             |
+| `[devhost] WARN Skipped 4810 lines (962000 bytes) of output ...`     | This terminal stopped reading, for example after **Ctrl-Z**, and missed that much of its stack's output. See [Stack logs](#stack-logs).                           |

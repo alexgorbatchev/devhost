@@ -17,7 +17,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use base64::{Engine, engine::general_purpose::STANDARD};
 use cli_command_kit::Mode;
 
 use super::{
@@ -27,8 +26,9 @@ use super::{
 };
 use crate::{
     Failure, caddy,
-    cliout::ServiceOutput,
+    cliout::{Level, ServiceOutput, Stream},
     config,
+    daemon::client_output::{self, ClientOutputQueue, ClientOutputSender},
     daemon::protocol::{
         ExportedStack, FailureWire, FrameReader, LaunchKind, OutputStream, OverlapWire, Request,
         ServerEvent, StoredLaunchSpec, write_frame,
@@ -269,27 +269,6 @@ impl DaemonState {
     }
 }
 
-struct StreamWriter {
-    stream: OutputStream,
-    tx: Sender<ServerEvent>,
-}
-
-impl Write for StreamWriter {
-    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        if !buf.is_empty() {
-            let _ = self.tx.send(ServerEvent::Output {
-                stream: self.stream,
-                data: STANDARD.encode(buf),
-            });
-        }
-        Ok(buf.len())
-    }
-
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
 #[derive(Clone)]
 struct SharedFileWriter(Arc<Mutex<File>>);
 
@@ -307,7 +286,7 @@ impl Write for SharedFileWriter {
 }
 
 enum OutputSink {
-    Stream(Sender<ServerEvent>),
+    Stream(ClientOutputSender),
     LogFile(Arc<Mutex<File>>),
 }
 
@@ -316,19 +295,21 @@ impl OutputSink {
     /// file never gets color.
     fn build_output(&self, mode: Mode, color: bool, labels: &[&str]) -> ServiceOutput {
         match self {
-            Self::Stream(tx) => ServiceOutput::new(
-                mode,
-                Box::new(StreamWriter {
-                    stream: OutputStream::Stdout,
-                    tx: tx.clone(),
-                }),
-                Box::new(StreamWriter {
-                    stream: OutputStream::Stderr,
-                    tx: tx.clone(),
-                }),
-                labels,
-            )
-            .with_color(color, color),
+            Self::Stream(sender) => {
+                let output = ServiceOutput::new(
+                    mode,
+                    Box::new(sender.writer(OutputStream::Stdout)),
+                    Box::new(sender.writer(OutputStream::Stderr)),
+                    labels,
+                )
+                .with_color(color, color);
+                sender.set_notice_prefix(output.line_prefix(
+                    Stream::Stdout,
+                    "devhost",
+                    Some(Level::Warn),
+                ));
+                output
+            }
             Self::LogFile(file) => ServiceOutput::new(
                 mode,
                 Box::new(SharedFileWriter(file.clone())),
@@ -730,12 +711,7 @@ fn handle_start(
     wait_for_ready: bool,
     attach_output: bool,
 ) {
-    let (event_tx, event_rx) = if attach_output {
-        let (tx, rx) = mpsc::channel();
-        (Some(tx), Some(rx))
-    } else {
-        (None, None)
-    };
+    let client_output = attach_output.then(ClientOutputQueue::new);
     let (ready_tx, ready_rx) = if wait_for_ready {
         let (tx, rx) = mpsc::channel();
         (Some(tx), Some(rx))
@@ -743,8 +719,8 @@ fn handle_start(
         (None, None)
     };
 
-    let sink = if let Some(tx) = event_tx {
-        OutputSink::Stream(tx)
+    let sink = if let Some(queue) = &client_output {
+        OutputSink::Stream(queue.sender())
     } else {
         match open_log_file(Path::new(&spec.log_path)) {
             Ok(file) => OutputSink::LogFile(Arc::new(Mutex::new(file))),
@@ -847,26 +823,10 @@ fn handle_start(
             }
         });
 
-        if let Some(rx) = event_rx {
-            loop {
-                match rx.recv_timeout(Duration::from_millis(50)) {
-                    Ok(event) => {
-                        if write_frame(stream, &event).is_err() {
-                            hosted.request_stop(libc::SIGHUP);
-                            break;
-                        }
-                    }
-                    Err(mpsc::RecvTimeoutError::Disconnected) => break,
-                    Err(mpsc::RecvTimeoutError::Timeout) => {
-                        if hosted.outcome().is_some() {
-                            while let Ok(event) = rx.try_recv() {
-                                let _ = write_frame(stream, &event);
-                            }
-                            break;
-                        }
-                    }
-                }
-            }
+        if let Some(queue) = client_output
+            && client_output::forward(&queue, stream, || hosted.outcome().is_some()).is_err()
+        {
+            hosted.request_stop(libc::SIGHUP);
         }
         let outcome = hosted
             .wait_finished(Duration::from_secs(60))

@@ -18,6 +18,7 @@ use sha2::{Digest, Sha256};
 use crate::{paths::clean, procid};
 
 pub mod client;
+mod client_output;
 pub mod protocol;
 pub mod server;
 
