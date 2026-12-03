@@ -60,8 +60,10 @@ pub(crate) fn read_live_stack_info(stack: &LiveStack) -> Result<StackInfo, Failu
     } else {
         read_snapshot(stack.control_port).map_err(|error| {
             Failure::from(format!(
-                "read live state from stack {} (PID {}): {error}",
-                stack.name, stack.pid
+                "{} · could not read live state from stack {} (PID {}): {error}",
+                cliout::instance_heading(&stack.version),
+                stack.name,
+                stack.pid
             ))
         })?
     };
@@ -174,6 +176,10 @@ fn format_agent(info: &StackInfo) -> String {
     };
     let mut fields = vec![
         format!("name={}", agent_value(&stack.name)),
+        format!(
+            "version={}",
+            agent_value(cliout::instance_version(&stack.version))
+        ),
         format!("pid={}", stack.pid),
         format!("mode={mode}"),
         format!("ready={}", info.ready),
@@ -236,6 +242,7 @@ fn format_human(info: &StackInfo, now: SystemTime) -> String {
         "detached"
     };
     let mut header = vec![
+        cliout::instance_heading(&stack.version),
         stack.name.clone(),
         info.run_state.to_owned(),
         format!("PID {}", stack.pid),

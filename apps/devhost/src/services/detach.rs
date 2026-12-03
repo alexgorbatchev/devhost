@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     Failure,
     caddy::stacks::{LiveStack, read_live_stacks},
-    cliout::{Level, ServiceOutput, Stream},
+    cliout::{self, Level, ServiceOutput, Stream},
     paths::manifest_identity,
     services::resolve::ResolvedManifest,
 };
@@ -321,7 +321,10 @@ pub(crate) fn report_detached_stack(
     } else {
         "Started"
     };
-    output.info_checked((&stack.name, stack.pid), &format!("{state}."))?;
+    output.info_checked(
+        (&stack.name, stack.pid),
+        &format!("{} · {state}.", cliout::instance_heading(&stack.version)),
+    )?;
     if !existing || stack.remote {
         for url in &stack.urls {
             output.info_checked(&stack.name, url)?;

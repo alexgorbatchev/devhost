@@ -37,6 +37,7 @@ pub fn generate_stack_id() -> String {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LiveStack {
+    pub version: String,
     pub stack_id: String,
     pub daemon_socket: String,
     pub remote: bool,
@@ -77,6 +78,7 @@ pub struct StackOwner {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ManifestOverlapError {
+    pub version: String,
     pub manifest_path: String,
     pub owner: StackOwner,
     pub stack_name: String,
@@ -92,7 +94,8 @@ impl ManifestOverlapError {
 
     pub fn message(&self, stop_command: &str) -> String {
         format!(
-            "devhost is already running with manifest {} (PID {}, stack {}, root {}); stop that stack with {stop_command} before starting this one",
+            "{} is already running with manifest {} (PID {}, stack {}, root {}); stop that stack with {stop_command} before starting this one",
+            cliout::instance_heading(&self.version),
             cliout::display_path(&self.manifest_path),
             self.owner.pid,
             self.stack_name,
@@ -117,6 +120,8 @@ impl From<String> for RegisterStackError {
 #[serde(rename_all = "camelCase")]
 pub struct StackRecord {
     #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub version: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub stack_id: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub daemon_socket: String,
@@ -138,6 +143,20 @@ pub struct StackRecord {
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub owner_start_identity: String,
     pub stack_name: String,
+}
+
+impl StackRecord {
+    fn instance_version(&self, caddy_dir: &Path) -> String {
+        if !self.version.is_empty() {
+            return self.version.clone();
+        }
+        caddy_dir
+            .parent()
+            .and_then(|state| crate::daemon::is_live_daemon_pid(state, self.owner_pid))
+            .filter(|daemon| daemon.socket_path == self.daemon_socket)
+            .map(|daemon| daemon.version)
+            .unwrap_or_default()
+    }
 }
 
 fn is_zero_u16(value: &u16) -> bool {
@@ -174,6 +193,7 @@ pub fn register_stack(
     let manifest_files = canonical_manifest_files(&all_files)?;
 
     let mut record = StackRecord {
+        version: crate::VERSION.to_owned(),
         stack_id: options.stack_id.clone(),
         daemon_socket: options.daemon_socket.clone(),
         remote: options.remote,
@@ -271,6 +291,7 @@ pub fn read_live_stacks(caddy_dir: &Path) -> Result<Vec<LiveStack>, String> {
         let record = path_ctx(parse_stack_record(&bytes), "read stack", &path)?;
         if procid::is_record_owner_alive(record.owner_pid, &record.owner_start_identity) {
             stacks.push(LiveStack {
+                version: record.instance_version(caddy_dir),
                 stack_id: record.stack_id,
                 daemon_socket: record.daemon_socket,
                 remote: record.remote,
@@ -574,6 +595,7 @@ fn check_manifest_overlap(
         for file in &candidate.manifest_files {
             if owner_files.contains(file) {
                 return Ok(Some(ManifestOverlapError {
+                    version: owner.instance_version(stacks_dir.parent().unwrap_or(stacks_dir)),
                     manifest_path: file.clone(),
                     stack_name: owner.stack_name,
                     owner: StackOwner {
@@ -726,6 +748,7 @@ mod tests {
 
         // Write a stale stack record and verify cleanup removes it.
         let stale = StackRecord {
+            version: String::new(),
             stack_id: String::new(),
             daemon_socket: String::new(),
             remote: false,
@@ -760,6 +783,7 @@ mod tests {
             .unwrap();
         let other_pid = sleeper.id() as i32;
         let other = StackRecord {
+            version: String::new(),
             stack_id: String::new(),
             daemon_socket: String::new(),
             remote: false,

@@ -101,24 +101,39 @@ pub fn stop_stack(
     let live_stacks = read_live_stacks(caddy_dir).unwrap_or_default();
     let grace = options.grace_period.unwrap_or(STOP_GRACE_PERIOD);
     for owner in &targets {
-        if options.worktrees {
+        let target_id = manifest_identity(Path::new(&owner.manifest_path));
+        let matching_stacks = live_stacks.iter().filter(|stack| {
+            stack.pid == owner.pid
+                && manifest_identity(Path::new(&stack.manifest_path)) == target_id
+        });
+        let daemon_stacks: Vec<&LiveStack> = matching_stacks
+            .clone()
+            .filter(|stack| !stack.daemon_socket.is_empty())
+            .collect();
+        if daemon_stacks.is_empty() {
+            let version = matching_stacks
+                .map(|stack| stack.version.as_str())
+                .next()
+                .unwrap_or_default();
             output.info(
                 ("devhost", owner.pid),
-                &format!("Stopping stack {}", owner.manifest_path),
+                &format!(
+                    "{} · Stopping stack {}",
+                    cliout::instance_heading(version),
+                    owner.manifest_path
+                ),
             );
         }
-        let target_id = manifest_identity(Path::new(&owner.manifest_path));
-        let daemon_stacks: Vec<&LiveStack> = live_stacks
-            .iter()
-            .filter(|stack| {
-                !stack.daemon_socket.is_empty()
-                    && stack.pid == owner.pid
-                    && manifest_identity(Path::new(&stack.manifest_path)) == target_id
-            })
-            .collect();
         if !daemon_stacks.is_empty() {
             for stack in daemon_stacks {
-                output.info((&stack.name, stack.pid), "Stopping stack...");
+                output.info(
+                    (&stack.name, stack.pid),
+                    &format!(
+                        "{} · Stopping stack {}...",
+                        cliout::instance_heading(&stack.version),
+                        owner.manifest_path
+                    ),
+                );
                 let already_stopped = ctx(
                     daemon::client::stop_live_stack(
                         Path::new(&stack.daemon_socket),

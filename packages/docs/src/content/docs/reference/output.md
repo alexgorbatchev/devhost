@@ -61,6 +61,10 @@ $ AGENT=1 devhost star
 
 A failed command writes its error and hint to stderr, as does the log tail of a failed `devhost start --detach` and Caddy's diagnostics from a failed `devhost caddy` command. Manifest warnings also go to stderr, so they never mix with the results of a command such as `devhost service list`. Paths under your home directory are shortened to `~/` in devhost's own messages. Output meant for other programs carries no tags and is identical in both modes: `devhost stack list`, `stack find`, `stack info` for agents, `service list`, `--version`, completion scripts, and `devhost caddy print-root-cert`, which also keep absolute paths.
 
+## Instance versions
+
+Instance summaries use `devhost [<version>]` for the stack or serve session's supervisor. For a stack that cannot supply its version, the summary uses `devhost [unknown]`. Restart progress identifies the instance being stopped, and completion identifies the replacement. `devhost --version` reports the executable you invoked.
+
 ## Caddy's lines
 
 Lines Caddy writes are tagged `[caddy]` and keep Caddy's own level: its warnings as `WARN`, its errors as `ERROR`, and lines without a level as `INFO`. devhost's own messages about Caddy are tagged `[devhost]`.
@@ -78,8 +82,8 @@ Caddy's full log stays in `<state>/caddy/caddy.runtime.log`; see [Files and dire
 
 | Line                                                               | Meaning                                                                                                                                                                                                     |
 | ------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `[hello:48211] INFO Started.`                                      | The stack is ready: every started service passed its health check and its routes are registered. One line per URL follows, such as `https://hello.localhost`, in the order the manifest lists the services. |
-| `[hello:48211] INFO Already running.`                              | A stack from the same manifest was already running in the requested local or remote mode, so nothing was started.                                                                                           |
+| `[hello:48211] INFO devhost [1.2.3] · Started.`                    | The stack is ready: every started service passed its health check and its routes are registered. One line per URL follows, such as `https://hello.localhost`, in the order the manifest lists the services. |
+| `[hello:48211] INFO devhost [1.2.3] · Already running.`            | A stack from the same manifest was already running in the requested local or remote mode, so nothing was started.                                                                                           |
 | `[hello] INFO Log: ~/.local/state/devhost/logs/stack-<sha256>.log` | The file the stack's output is appended to; see [Files and directories](../cli/#files-and-directories). Left out when the running stack was started in the foreground, which has no log.                    |
 
 With [remote routing](../../stacks/remote-previews/) selected automatically by machine configuration or explicitly with `--remote`, readiness also requires a connected relay, and both a new start and an already-running remote stack print public HTTPS URLs. This does not verify public DNS or gateway authentication. A repeat requesting a different local or remote mode fails and asks you to stop the existing stack first.
@@ -125,7 +129,7 @@ On systems other than Linux and macOS the command fails at once with `devhost st
 For people (`AGENT` unset or `0`), it prints a concise summary header, one aligned row per service with its live state and URLs (or `(no route)`), the last output line below an exited or failed service, and the home-shortened log path for detached stacks:
 
 ```text
-Acme Shop · degraded · PID 8519 · detached · up 12m
+devhost [1.2.3] · Acme Shop · degraded · PID 8519 · detached · up 12m
 web (primary)  ready     https://shop.acme.localhost
 api            exited 1  https://shop.acme.localhost/api/
   └ fatal: lost connection to the payments database
@@ -133,10 +137,10 @@ worker         ready     (no route)
 Log: ~/.local/state/devhost/logs/stack-<sha256>.log
 ```
 
-For agents (`AGENT=1`, `true`, or `yes`), it prints `stack` and `service` key-value lines, without tags, with absolute manifest, included manifest, and log paths, the control port, creation time, and per-service state, primary flag, exit code, state timestamp, port, URLs, and last output line for exited or failed services:
+For agents (`AGENT=1`, `true`, or `yes`), it prints `stack` and `service` key-value lines, without tags, with the running supervisor’s `version` (or `unknown`), absolute manifest, included manifest, and log paths, the control port, creation time, and per-service state, primary flag, exit code, state timestamp, port, URLs, and last output line for exited or failed services:
 
 ```text
-stack name="Acme Shop" pid=8519 mode=detached ready=false manifest=/abs/devhost.toml manifestFiles=/abs/devhost.toml,/abs/admin/devhost.toml controlPort=41231 log=/abs/stack-<sha256>.log createdAt=2026-11-20T14:01:02Z
+stack name="Acme Shop" version=1.2.3 pid=8519 mode=detached ready=false manifest=/abs/devhost.toml manifestFiles=/abs/devhost.toml,/abs/admin/devhost.toml controlPort=41231 log=/abs/stack-<sha256>.log createdAt=2026-11-20T14:01:02Z
 service name=web state=ready primary=true since=2026-11-20T14:01:05Z port=22250 url=https://shop.acme.localhost
 service name=api state=exited exitCode=1 since=2026-11-20T14:01:53Z port=22310 url=https://shop.acme.localhost/api/ last="fatal: lost connection to the payments database"
 service name=worker state=ready since=2026-11-20T14:01:05Z

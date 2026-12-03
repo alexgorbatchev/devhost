@@ -27,7 +27,7 @@ use crate::{
             cleanup_stale_stack_records, register_stack,
         },
     },
-    cliout::{Level, ServiceOutput, Stream},
+    cliout::{self, Level, ServiceOutput, Stream},
     config::{self, MachineConfig},
     manifest::Manifest,
     services::{
@@ -737,6 +737,12 @@ pub fn start_stack(
             });
         }
         cleanup.stack_registered = true;
+        if options.daemon_socket.is_empty() || launch.detached {
+            options.output.info(
+                (&cleanup.manifest.name, std::process::id() as i32),
+                &cliout::instance_heading(crate::VERSION),
+            );
+        }
 
         routes::cleanup_stale_registrations(&options.caddy_dir)?;
         routes::cleanup_stale_fixed_port_claims(&options.caddy_dir)?;
@@ -2722,6 +2728,7 @@ process = true
         );
 
         let overlap = ManifestOverlapError {
+            version: String::new(),
             manifest_path: file_path.to_string_lossy().into_owned(),
             owner: crate::caddy::stacks::StackOwner {
                 manifest_path: file_path.to_string_lossy().into_owned(),

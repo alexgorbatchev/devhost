@@ -130,6 +130,8 @@ impl From<FailureWire> for Failure {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct OverlapWire {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub version: String,
     pub manifest_path: String,
     pub owner_manifest_path: String,
     pub owner_pid: i32,
@@ -139,6 +141,7 @@ pub struct OverlapWire {
 impl From<ManifestOverlapError> for OverlapWire {
     fn from(overlap: ManifestOverlapError) -> Self {
         Self {
+            version: overlap.version,
             manifest_path: overlap.manifest_path,
             owner_manifest_path: overlap.owner.manifest_path,
             owner_pid: overlap.owner.pid,
@@ -150,6 +153,7 @@ impl From<ManifestOverlapError> for OverlapWire {
 impl From<OverlapWire> for ManifestOverlapError {
     fn from(wire: OverlapWire) -> Self {
         Self {
+            version: wire.version,
             manifest_path: wire.manifest_path,
             owner: StackOwner {
                 manifest_path: wire.owner_manifest_path,

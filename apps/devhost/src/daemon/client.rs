@@ -28,7 +28,7 @@ use super::{
 use crate::{
     Failure,
     caddy::stacks::{LiveStack, ManifestOverlapError},
-    cliout::ServiceOutput,
+    cliout::{self, ServiceOutput},
     daemon::protocol::{
         ExportedStack, FrameReader, OutputStream, Request, ServerEvent, StoredLaunchSpec,
         write_frame,
@@ -155,7 +155,8 @@ pub fn ensure_daemon(
                 if protocol_version != PROTOCOL_VERSION {
                     return Err(Failure {
                         message: format!(
-                            "running devhost daemon (PID {pid}) uses incompatible protocol version {protocol_version} (expected {PROTOCOL_VERSION})"
+                            "{} (PID {pid}) uses incompatible protocol version {protocol_version} (expected {PROTOCOL_VERSION})",
+                            cliout::instance_heading(&version)
                         ),
                         summary: None,
                         hint: Some(
@@ -167,7 +168,8 @@ pub fn ensure_daemon(
                 if !context_fingerprint.is_empty() && context_fingerprint != current_context {
                     return Err(Failure {
                         message: format!(
-                            "running devhost daemon (PID {pid}) runs in a different execution context (sandbox or namespace mismatch)"
+                            "{} (PID {pid}) runs in a different execution context (sandbox or namespace mismatch)",
+                            cliout::instance_heading(&version)
                         ),
                         summary: Some(
                             "cannot share the running devhost daemon across different sandbox or namespace contexts"
@@ -185,7 +187,7 @@ pub fn ensure_daemon(
                 {
                     output.warn(
                         ("devhost", pid),
-                        "This devhost daemon uses a different executable; run \"devhost restart\" to switch to this binary.",
+                        &format!("{} uses a different executable; run \"devhost restart\" to switch to this binary.", cliout::instance_heading(&version)),
                     );
                 }
                 return Ok(DaemonEndpoint {
@@ -431,7 +433,11 @@ pub fn run_foreground(
             }
 
             match reader.read_frame::<ServerEvent>() {
-                Ok(Some(ServerEvent::Started { stack_id: id, .. })) => {
+                Ok(Some(ServerEvent::Started { stack_id: id, pid })) => {
+                    warning_out.info(
+                        ("devhost", pid),
+                        &cliout::instance_heading(&endpoint.version),
+                    );
                     stack_id = id;
                     let sig = FOREGROUND_SIGNAL.swap(0, Ordering::SeqCst);
                     if sig != 0 && !cancel_sent {
@@ -619,7 +625,7 @@ pub fn run_detached(options: DetachedDaemonStartOptions) -> Result<(), Failure> 
     )? {
         if existing.remote != options.manifest.remote.is_some() {
             return Err(Failure {
-                message: "the running stack uses a different remote preview mode".to_owned(),
+                message: format!("{} · the running stack uses a different remote preview mode", cliout::instance_heading(&existing.version)),
                 summary: None,
                 hint: Some(
                     "Stop this stack with devhost stop, then start it again with --local or the configured relay mode."
@@ -759,6 +765,7 @@ pub fn run_detached(options: DetachedDaemonStartOptions) -> Result<(), Failure> 
             failure_path: &failure_path,
             stack_id: &stack_id,
             daemon_pid: endpoint.pid,
+            daemon_version: &endpoint.version,
             deadline,
             limit,
         },
@@ -856,6 +863,7 @@ struct DetachedReadyWait<'a> {
     failure_path: &'a Path,
     stack_id: &'a str,
     daemon_pid: i32,
+    daemon_version: &'a str,
     deadline: Instant,
     limit: Duration,
 }
@@ -871,6 +879,7 @@ fn wait_detached_ready(
         failure_path,
         stack_id,
         daemon_pid,
+        daemon_version,
         deadline,
         limit,
     } = *wait;
@@ -920,6 +929,7 @@ fn wait_detached_ready(
                     return Ok(stack);
                 }
                 return Ok(LiveStack {
+                    version: daemon_version.to_owned(),
                     stack_id: stack_id.to_owned(),
                     daemon_socket: String::new(),
                     remote,
@@ -1256,7 +1266,7 @@ pub fn start_replaced_in_daemon(
     output_log_path: &Path,
     record_log: bool,
     mode: Mode,
-) -> Result<(String, i32, String), String> {
+) -> Result<(i32, String, String), String> {
     let mut attempt = 0u8;
     loop {
         attempt += 1;
@@ -1273,11 +1283,9 @@ pub fn start_replaced_in_daemon(
             "start-replaced",
         );
         match reply {
-            Ok(ServerEvent::Restarted {
-                stack_id,
-                pid,
-                name,
-            }) => return Ok((stack_id, pid, name)),
+            Ok(ServerEvent::Restarted { pid, name, .. }) => {
+                return Ok((pid, name, endpoint.version));
+            }
             Ok(ServerEvent::Error { draining: true, .. }) if attempt < 2 => continue,
             Ok(ServerEvent::Error { message, .. }) => return Err(message),
             Ok(_) => {
@@ -1573,6 +1581,7 @@ mod tests {
                     exit_code: 1,
                     failure: None,
                     overlap: Some(OverlapWire {
+                        version: "test".to_owned(),
                         manifest_path: "/a/devhost.toml".to_owned(),
                         owner_manifest_path: "/a/devhost.toml".to_owned(),
                         owner_pid: pid,

@@ -733,20 +733,26 @@ fn daemon_handles_unknown_rpc_targets_retires_removed_cwd_and_shuts_down_on_sigt
         .unwrap();
     assert!(restart_out.status.success(), "{restart_out:?}");
     let restart_stdout = String::from_utf8_lossy(&restart_out.stdout);
+    let heading = format!("] INFO devhost [{}] · ", devhost::VERSION);
     for expected in [
         "[vanish-stack:",
-        "] INFO Stopped in ~/vanish-stack because its launch directory was removed.\n",
+        "Stopped in ~/vanish-stack because its launch directory was removed.\n",
         "[unlisted-stack:",
-        "] INFO Stopped in ~/unlisted-stack because its manifest was removed.\n",
+        "Stopped in ~/unlisted-stack because its manifest was removed.\n",
         "[keep-stack:",
-        "] INFO Restarting in ~/keep-stack; log: ",
-        "] INFO Restarted in ~/keep-stack; services may still be starting.\n",
+        "Restarting in ~/keep-stack; log: ",
+        "Restarted in ~/keep-stack; services may still be starting.\n",
     ] {
         assert!(
             restart_stdout.contains(expected),
             "{expected}: {restart_stdout}"
         );
     }
+    assert_eq!(
+        restart_stdout.matches(&heading).count(),
+        4,
+        "{restart_stdout}"
+    );
     assert!(wait_until(Duration::from_secs(10), || {
         http_get_host(env.settings.http_port, "keep-edge.localhost", "/").contains("keep:keep")
     }));

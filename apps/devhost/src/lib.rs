@@ -14,6 +14,11 @@ pub mod services;
 mod sockets;
 pub mod statuspage;
 
+pub const VERSION: &str = match option_env!("DEVHOST_BUILD_VERSION") {
+    Some(version) => version,
+    None => "dev",
+};
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Failure {
     pub message: String,

@@ -25,6 +25,18 @@ use cli_command_kit::Mode;
 
 use crate::{Failure, paths::clean};
 
+pub(crate) fn instance_version(version: &str) -> &str {
+    if version.is_empty() {
+        "unknown"
+    } else {
+        version
+    }
+}
+
+pub(crate) fn instance_heading(version: &str) -> String {
+    format!("devhost [{}]", instance_version(version))
+}
+
 type LogObserver = Arc<dyn Fn(&str, &str, &str) + Send + Sync>;
 type SharedWriter = Arc<Mutex<Box<dyn Write + Send>>>;
 

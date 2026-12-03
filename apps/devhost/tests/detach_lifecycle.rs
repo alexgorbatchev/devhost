@@ -585,7 +585,7 @@ process = true
     });
     let out = outputs
         .iter()
-        .find(|out| String::from_utf8_lossy(&out.stdout).contains("] INFO Started."))
+        .find(|out| String::from_utf8_lossy(&out.stdout).contains(" · Started."))
         .unwrap_or_else(|| panic!("no concurrent start launched the stack: {outputs:?}"));
     let stdout = String::from_utf8_lossy(&out.stdout);
     let stderr = String::from_utf8_lossy(&out.stderr);
@@ -613,7 +613,7 @@ process = true
             text.contains(&format!("[detach-live:{}] INFO ", stack.pid)),
             "{text}"
         );
-        if text.contains("] INFO Already running.") {
+        if text.contains(" · Already running.") {
             already_running += 1;
         }
     }
@@ -631,7 +631,10 @@ process = true
         )]
     );
 
-    assert!(stdout.contains(&format!("[detach-live:{}] INFO Started.", stack.pid)));
+    assert!(stdout.contains(&format!(
+        "[detach-live:{}] INFO devhost [{}] · Started.",
+        stack.pid, stack.version
+    )));
     assert!(stdout.contains(&stack.urls[0]));
     assert!(stdout.contains(&format!("[detach-live] INFO Log: {}", stack.log_path)));
 
@@ -679,8 +682,8 @@ process = true
     let second_stderr = String::from_utf8_lossy(&second.stderr);
     assert!(second.status.success(), "{second_stdout}\n{second_stderr}");
     assert!(second_stdout.contains(&format!(
-        "[detach-live:{}] INFO Already running.",
-        stack.pid
+        "[detach-live:{}] INFO devhost [{}] · Already running.",
+        stack.pid, stack.version
     )));
     assert!(second_stdout.contains(&format!("[detach-live] INFO Log: {}", stack.log_path)));
     assert!(!second_stdout.contains(&stack.urls[0]));
@@ -1099,7 +1102,10 @@ interval = 50
     unregister_stack(&caddy.caddy_dir).unwrap();
     assert_eq!(
         rem_err.message,
-        "the running stack uses a different remote preview mode"
+        format!(
+            "devhost [{}] · the running stack uses a different remote preview mode",
+            devhost::VERSION
+        )
     );
 }
 
@@ -1353,7 +1359,7 @@ fn detach_await_earlier_unsettled_start() {
     wait_lock_held(&lock_path);
     set_stack_ready(&caddy_dir, Vec::new()).unwrap();
     handle_a.join().unwrap().unwrap();
-    assert!(stdout_a.text().contains("] INFO Already running."));
+    assert!(stdout_a.text().contains(" · Already running."));
     drop(_guard_a);
 
     // Case B: earlier unready stack unregisters -> waiter launches its own stack via daemon.
@@ -1703,7 +1709,8 @@ interval = 50
     let second_out = String::from_utf8_lossy(&second.stdout);
     assert!(
         second_out.contains(&format!(
-            "[symlink-append:{first_pid}] INFO Already running."
+            "[symlink-append:{first_pid}] INFO devhost [{}] · Already running.",
+            devhost::VERSION
         )),
         "{second_out}"
     );

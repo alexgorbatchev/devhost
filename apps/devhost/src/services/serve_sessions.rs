@@ -2,6 +2,7 @@ use super::stack_info::{StackInfo, read_live_stack_info};
 use crate::{
     Failure,
     caddy::stacks::{LiveStack, read_live_stacks, signal_live_stack},
+    cliout::{self, ServiceOutput},
 };
 use std::{
     path::Path,
@@ -29,8 +30,15 @@ pub fn read_info(caddy_dir: &Path, name: &str) -> Result<StackInfo, Failure> {
     read_live_stack_info(&find_session(caddy_dir, name).map_err(Failure::from)?)
 }
 
-pub fn stop_session(caddy_dir: &Path, name: &str) -> Result<(), String> {
+pub fn stop_session(caddy_dir: &Path, name: &str, output: &ServiceOutput) -> Result<(), String> {
     let stack = find_session(caddy_dir, name)?;
+    output.info(
+        (&stack.name, stack.pid),
+        &format!(
+            "{} · Stopping serve session...",
+            cliout::instance_heading(&stack.version)
+        ),
+    );
     if !stack.daemon_socket.is_empty() {
         crate::daemon::client::stop_live_stack(
             Path::new(&stack.daemon_socket),
@@ -65,8 +73,9 @@ mod tests {
     fn stops_legacy_non_daemon_session_and_rejects_missing_session() {
         let dir = tempfile::tempdir().unwrap();
         let caddy_dir = dir.path().join("caddy");
+        let output = ServiceOutput::stdio(cli_command_kit::Mode::Agent, &["devhost"]);
         assert!(
-            stop_session(&caddy_dir, "missing")
+            stop_session(&caddy_dir, "missing", &output)
                 .unwrap_err()
                 .contains("no running serve session")
         );
@@ -105,7 +114,7 @@ mod tests {
         let waiter = thread::spawn(move || {
             let _ = child.wait();
         });
-        stop_session(&caddy_dir, "legacy-session").unwrap();
+        stop_session(&caddy_dir, "legacy-session", &output).unwrap();
         waiter.join().unwrap();
     }
 }

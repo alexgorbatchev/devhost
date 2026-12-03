@@ -819,8 +819,8 @@ fn global_restart_retires_deleted_launch_directories_and_restarts_healthy_stacks
             .unwrap_or_default();
         assert!(
             stdout.contains(&format!(
-                "[{}:{}] INFO Stopped{location} because its launch directory was removed.",
-                stack.name, stack.pid
+                "[{}:{}] INFO devhost [{}] · Stopped{location} because its launch directory was removed.",
+                stack.name, stack.pid, stack.version
             )),
             "{stdout}"
         );

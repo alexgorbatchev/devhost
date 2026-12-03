@@ -107,7 +107,12 @@ fn inspection_uses_live_state_and_exit_status_in_both_output_modes() {
     let root = fixture.path();
     let manifest = manifest(root);
     let server = ControlServer::start(snapshot("ready"));
-    register(root, &manifest, server.port, json!({"remote":true}));
+    register(
+        root,
+        &manifest,
+        server.port,
+        json!({"remote":true,"version":"0.9.7"}),
+    );
     for (state, code, summary) in [
         ("ready", 0, "running"),
         ("starting", 1, "starting"),
@@ -128,7 +133,10 @@ fn inspection_uses_live_state_and_exit_status_in_both_output_modes() {
             assert!(output.stderr.is_empty(), "{output:?}");
             let text = String::from_utf8(output.stdout).unwrap();
             if agent == "1" {
-                assert!(text.contains("name=\"live stack\""), "{text}");
+                assert!(
+                    text.starts_with("stack name=\"live stack\" version=0.9.7 "),
+                    "{text}"
+                );
                 assert!(text.contains(&format!("ready={}", code == 0)), "{text}");
                 assert!(text.contains("remote=true"), "{text}");
                 assert!(text.contains("name=web state="), "{text}");
@@ -139,7 +147,7 @@ fn inspection_uses_live_state_and_exit_status_in_both_output_modes() {
                 assert!(text.contains("createdAt=2023-11-14T22:13:20Z"), "{text}");
             } else {
                 assert!(
-                    text.contains(&format!("live stack · {summary} · PID")),
+                    text.starts_with(&format!("devhost [0.9.7] · live stack · {summary} · PID")),
                     "{text}"
                 );
                 assert!(text.contains("web (primary)"), "{text}");
@@ -248,7 +256,7 @@ fn inspection_reports_missing_starting_and_unreachable_owners() {
     assert!(
         error
             .message
-            .contains("read live state from stack registered (PID")
+            .contains("could not read live state from stack registered (PID")
     );
     fs::write(root.join("caddy/stacks/info.json"), "invalid").unwrap();
     let error = read_stack_info(&root.join("caddy"), &manifest)
@@ -295,6 +303,7 @@ fn inspection_formats_failure_context_quoting_logs_and_elapsed_time() {
     register(root, &manifest, server.port, json!({"logPath":log}));
     let info = read_stack_info(&root.join("caddy"), &manifest).unwrap();
     let agent = format_stack_info(&info, Mode::Agent, std::time::UNIX_EPOCH);
+    assert!(agent.contains("version=unknown"), "{agent}");
     assert!(agent.contains("mode=detached ready=false"), "{agent}");
     assert!(agent.contains("exitCode=7"), "{agent}");
     assert!(

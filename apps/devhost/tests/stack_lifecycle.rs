@@ -727,7 +727,7 @@ process = true
     assert!(!dup.status.success());
     let dup_err = String::from_utf8_lossy(&dup.stderr);
     assert!(
-        dup_err.contains("devhost is already running with manifest"),
+        dup_err.contains("is already running with manifest"),
         "expected overlap error, got: {dup_err}"
     );
 
@@ -1055,7 +1055,11 @@ process = true
     )
     .unwrap();
     let _ = wt_sleeper.wait();
-    assert!(wt_buf.text().contains("] INFO Stopping stack "));
+    assert!(
+        wt_buf
+            .text()
+            .contains("devhost [unknown] · Stopping stack ")
+    );
     assert!(wt_buf.text().contains("Process stopped cleanly."));
 
     // Verify register_stack overlap path returns StartStackError::Overlap when calling start_stack.

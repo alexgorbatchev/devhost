@@ -12,7 +12,7 @@ use cli_command_kit::{
     HelpOptions, Mode, QuickstartItem, SkillSource, TechInfo, setup, write_skill,
 };
 use devhost::{
-    Failure, caddy,
+    Failure, VERSION, caddy,
     cli::boolean_arg,
     cliout, config,
     daemon::{
@@ -30,11 +30,6 @@ use devhost::{
         stack::{StartStackError, format_overlap_for_cwd},
         stop::{StopStackOptions, stop_stack},
     },
-};
-
-const VERSION: &str = match option_env!("DEVHOST_BUILD_VERSION") {
-    Some(version) => version,
-    None => "dev",
 };
 
 mod completion;
@@ -500,7 +495,11 @@ fn run_stop(args: &clap::ArgMatches, mode: Mode) -> Result<ExitCode, Box<dyn Err
             )?);
         }
         let result = machine::state_directory().and_then(|state| {
-            devhost::services::serve_sessions::stop_session(&state.join("caddy"), name)
+            devhost::services::serve_sessions::stop_session(
+                &state.join("caddy"),
+                name,
+                &cliout::ServiceOutput::stdio(mode, &["devhost"]),
+            )
         });
         return Ok(match result {
             Ok(()) => ExitCode::SUCCESS,
