@@ -63,7 +63,7 @@ A failed command writes its error and hint to stderr, as does the log tail of a 
 
 ## Restart results
 
-In human mode, `devhost restart` and `devhost stack restart` print one row per restarted or retired stack. A restarted stack shows the version of the supervisor now hosting it and its URLs, one per line. Stacks with the same name include the distinguishing part of their project directory in parentheses. A stopped stack shows its last supervisor version and the reason, such as `Manifest removed`. The batch ends with `Services may still be starting.` if any replacement registered. A service that discovers its routes during startup can gain URLs after the summary prints.
+In human mode, `devhost restart` and `devhost stack restart` print one row per restarted or retired stack. A restarted stack shows its URLs, one per line. Stacks with the same name include the distinguishing part of their project directory in parentheses. A stopped stack shows the reason, such as `Manifest removed`. The batch ends with `Services may still be starting.` if any replacement registered. A service that discovers its routes during startup can gain URLs after the summary prints.
 
 With `AGENT=1`, progress and completion lines include the original and replacement supervisor PIDs and versions, project directory, and restart log path.
 
