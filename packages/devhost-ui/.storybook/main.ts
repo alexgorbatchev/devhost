@@ -1,5 +1,7 @@
 import type { StorybookConfig } from "@storybook/react-vite";
 import { mergeConfig } from "vite";
+import { optimizeDependencyEntries } from "../vite.config";
+import { browserDependencies } from "./browserDependencies";
 
 function readStorybookAllowedHosts(): string[] {
   const allowedHostsText = process.env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS;
@@ -36,13 +38,26 @@ const config: StorybookConfig = {
     "../scripts/**/*.stories.@(ts|tsx)",
     "../test-support/**/*.stories.@(ts|tsx)",
   ],
-  addons: ["@storybook/addon-vitest"],
+  addons: [],
   viteFinal(existingConfig) {
-    if (storybookAllowedHosts.length === 0) {
-      return existingConfig;
-    }
-
     return mergeConfig(existingConfig, {
+      optimizeDeps: {
+        include: [...optimizeDependencyEntries, ...browserDependencies],
+        noDiscovery: true,
+        rolldownOptions: {
+          output: {
+            strictExecutionOrder: true,
+            codeSplitting: {
+              groups: [
+                { name: "tanstack-query-devtools", test: /[/\\]@tanstack[/\\]query-devtools[/\\]/ },
+                { name: "tanstack-router-devtools", test: /[/\\]@tanstack[/\\]router-devtools-core[/\\]/ },
+                { name: "tanstack-table-devtools", test: /[/\\]@tanstack[/\\]table-devtools[/\\]/ },
+                { name: "tanstack-devtools-utils", test: /[/\\]@tanstack[/\\]devtools-utils[/\\]/ },
+              ],
+            },
+          },
+        },
+      },
       server: {
         allowedHosts: storybookAllowedHosts,
       },

@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { useId, useLayoutEffect, useRef, useState, type JSX } from "react";
 import { createPortal } from "react-dom";
 import { expect, fn, waitFor, within } from "storybook/test";
-import { userEvent } from "vitest/browser";
+import { nativeStoryInput as userEvent } from "../../../../../test-support/nativeStoryInput";
 
 import { AnnotationTopLayer } from "../AnnotationTopLayer";
 import { DevtoolsTopLayer } from "../DevtoolsTopLayer";

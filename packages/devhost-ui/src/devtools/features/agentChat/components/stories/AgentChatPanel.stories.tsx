@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { userEvent as nativeUserEvent } from "vitest/browser";
+import { nativeStoryInput as nativeUserEvent } from "../../../../../../test-support/nativeStoryInput";
 import { AgentChatPanel } from "../AgentChatPanel";
+import { createDevtoolsSettingsStore } from "../../../../shared/createDevtoolsSettingsStore";
 import { z } from "zod";
 import {
   ChatPreparationScene,
@@ -123,7 +124,7 @@ async function openChatPanel(canvasElement: HTMLElement): Promise<HTMLElement> {
 async function dragChatHeader(panel: HTMLElement, by: IAnnotationPoint): Promise<void> {
   const header = panel.querySelector("header");
   if (header === null) throw new Error("The chat panel has no header.");
-  await nativeUserEvent.dragAndDrop(header, header, {
+  await nativeUserEvent.drag(header, header, {
     sourcePosition: { x: 120, y: 8 },
     targetPosition: { x: 120 + by.x, y: 8 + by.y },
   });
@@ -149,7 +150,7 @@ export const DraggingFromAHeaderButtonMovesNothing: Story = {
     const panel = await openChatPanel(canvasElement);
     const before = panel.getBoundingClientRect();
     const expand = within(panel).getByRole("button", { name: "Expand Chat" });
-    await nativeUserEvent.dragAndDrop(expand, panel, { targetPosition: { x: 20, y: 200 } });
+    await nativeUserEvent.drag(expand, panel, { targetPosition: { x: 20, y: 200 } });
     expect(panel.getBoundingClientRect().left).toBe(before.left);
     expect(readSavedChatPanelPosition()).toBeNull();
   },
@@ -283,9 +284,9 @@ export const PasteImageDuringActiveTurn: Story = {
     await copyChatImage();
     const composer = canvas.getByRole("textbox", { name: "Message input" });
     await nativeUserEvent.click(composer);
-    await nativeUserEvent.keyboard("{ControlOrMeta>}v{/ControlOrMeta}");
+    await nativeUserEvent.press("ControlOrMeta+v");
     await waitFor(() => expect(canvas.getByRole("button", { name: /^Remove .*\.png$/ })).toBeVisible());
-    await nativeUserEvent.keyboard("{Enter}");
+    await nativeUserEvent.press("Enter");
     await waitFor(() => expect(readSentChatCommands()).toHaveLength(1));
     const command = z
       .object({ commandId: z.string(), text: z.string(), images: z.array(z.object({ dataURL: z.string() })) })
@@ -324,7 +325,7 @@ export const EscapeInInjectedComposerInterruptsTurn: Story = {
     const composer = shadowCanvas.getByRole("textbox", { name: "Message input" });
     await nativeUserEvent.click(composer);
     expect(shadowRoot.activeElement).toBe(composer);
-    await nativeUserEvent.keyboard("{Escape}");
+    await nativeUserEvent.press("Escape");
     await waitFor(() => expect(readSentChatCommands()).toContainEqual({ type: "interrupt" }));
   },
 };
@@ -377,12 +378,24 @@ export const ReloadRestoresConversationView: Story = {
     await userEvent.type(composer, "Keep this unsent review");
     const viewport = readChatViewport(canvas.getByRole("complementary", { name: "Agent chat" }));
     await waitFor(() => expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight + 1000));
-    await nativeUserEvent.wheel(viewport, { delta: { y: -100000 } });
+    await document.fonts.ready;
+    await Promise.all([
+      new Promise<void>((resolve) => viewport.addEventListener("scrollend", () => resolve(), { once: true })),
+      nativeUserEvent.wheel(viewport, { delta: { y: -100000 } }),
+    ]);
     await waitFor(() => expect(viewport.scrollTop).toBe(0));
-    await nativeUserEvent.wheel(viewport, { delta: { y: 400 } });
+    await Promise.all([
+      new Promise<void>((resolve) => viewport.addEventListener("scrollend", () => resolve(), { once: true })),
+      nativeUserEvent.wheel(viewport, { delta: { y: 400 } }),
+    ]);
     await waitFor(() => expect(viewport.scrollTop).toBe(400));
-    const position = viewport.scrollTop;
     await userEvent.click(canvas.getByRole("button", { name: "Collapse Chat" }));
+    const savedScroll = createDevtoolsSettingsStore(
+      { projectRootPath: fixture_reloadSession.projectRootPath, pageURL: window.location.href },
+      () => localStorage,
+    ).getState().chat.scroll;
+    expect(savedScroll?.top).toBeGreaterThan(0);
+    const position = savedScroll?.top ?? 0;
     await userEvent.click(canvas.getByRole("button", { name: "Reload devtools" }));
     await expect(canvas.getByRole("button", { name: "Chat" })).toHaveAttribute("aria-expanded", "false");
     await userEvent.click(canvas.getByRole("button", { name: "Chat" }));
@@ -818,7 +831,7 @@ export const MobileControlsRemainReachable: Story = {
       canvas.getByRole("toolbar", { name: "Page Annotation Tools" }).getBoundingClientRect().bottom,
     );
     const drawing = canvas.getByRole("img", { name: "Annotation drawing canvas" });
-    await nativeUserEvent.dragAndDrop(drawing, drawing, {
+    await nativeUserEvent.drag(drawing, drawing, {
       sourcePosition: { x: 20, y: 90 },
       targetPosition: { x: 90, y: 150 },
     });

@@ -9,7 +9,7 @@ import {
   installUnavailableHarnessCatalog,
 } from "./helpers";
 import { readDevtoolsStoryShadowCanvas } from "../../../../shared/components/stories/helpers";
-import { userEvent as nativeUserEvent } from "vitest/browser";
+import { nativeStoryInput as nativeUserEvent } from "../../../../../../test-support/nativeStoryInput";
 const meta: Meta<typeof ChatSettings> = {
   component: ChatSettings,
   title: "@alexgorbatchev/devhost-ui/devtools/features/agentChat/components/ChatSettings",

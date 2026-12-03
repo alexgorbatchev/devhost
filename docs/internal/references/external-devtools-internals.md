@@ -1,6 +1,6 @@
 ---
 created_on: 2026-10-25 10:59
-last_modified: 2026-11-25 14:30
+last_modified: 2026-12-02 16:03
 status: current
 ---
 
@@ -87,7 +87,7 @@ Host-mounted aggregation is scoped to launchers, not panels. devhost may hide su
 - Multiple attached shells share upstream events and preferences; the single **TanStack** entry proxies the upstream shared toggle and assigns no shell identities. Browser tests verify that opening a shell on `127.0.0.1` leaves the shell on `localhost` closed. devhost does not rewrite upstream channels or storage.
 - devhost does not proxy controls into detached documents; it rediscovers the shell when the popup closes.
 - The tested shell uses its default browser event bus; devhost creates no server connection.
-- These packages select native event clients only with `NODE_ENV=development`. Storybook browser checks run `NODE_ENV=development bun vitest run -c vitest.storybook.config.ts`; Vite's mode alone does not select that runtime. A test-mode browser probe confirms that Pacer devtools 0.9.1's React `/production` entry, which still imports the base core, renders no pane outside development.
+- These packages select native event clients only with `NODE_ENV=development`. Storybook browser checks run `just ui test-stories`, which sets command-scoped `NODE_ENV=development` for the Bun and Playwright runner; Vite's mode alone does not select that runtime. A test-mode browser probe confirms that Pacer devtools 0.9.1's React `/production` entry, which still imports the base core, renders no pane outside development.
 - Table's fixture uses `rowSelectionFeature` and verifies live selected rows in both native state views.
 
 ## React Hook Form

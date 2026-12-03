@@ -1,13 +1,17 @@
 # Run package-local checks (TypeScript, unused exports, unit, browser and Storybook tests, merged line coverage)
 check: && test coverage
     bun node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json
-    bun --bun x ts-unused tsconfig.json
+    bun run ts-unused tsconfig.json
 
 # Run the unit, browser and Storybook tests, each writing a coverage report
 test:
     bash ../../test-support/runTests.sh bun test --coverage --coverage-reporter=lcov --coverage-dir=.cache/coverage/unit
     bash ../../test-support/runTests.sh bun vitest run -c vitest.browser.config.ts --coverage
-    NODE_ENV=development bash ../../test-support/runTests.sh bun vitest run -c vitest.storybook.config.ts --coverage
+    just test-stories
+
+# Run Storybook play tests through Bun and Playwright, optionally matching title and story name
+test-stories pattern="":
+    NODE_ENV=development DEVHOST_STORY_PATTERN={{quote(pattern)}} bash ../../test-support/runTests.sh bun ./node_modules/.bin/playwright test --config .storybook/playwright.config.ts
 
 # Print the line coverage of the three test runs of the last `test` as one table; fail below the floor
 coverage:

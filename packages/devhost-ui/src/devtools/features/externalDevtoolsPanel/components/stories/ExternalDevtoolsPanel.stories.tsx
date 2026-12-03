@@ -95,7 +95,8 @@ export const TanStackNativePlugins: Story = {
       const selectedKeys = shell.getAllByText('"0":', { exact: true });
       expect(selectedKeys.map((key) => key.parentElement?.textContent?.trim())).toEqual(['"0": true', '"0": true']);
     });
-    await expect(readScriptRequestsSince(tableSelectionStartedAt)).toEqual([]);
+    const tableRequests = readScriptRequestsSince(tableSelectionStartedAt);
+    await expect(tableRequests, JSON.stringify(tableRequests)).toEqual([]);
     await userEvent.click(shell.getByRole("button", { name: "TanStack Pacer" }));
     await shell.findByRole("button", { name: "TANSTACK TanStack Pacer" });
     await userEvent.click(canvas.getByRole("button", { name: "Schedule debouncer" }));
@@ -284,11 +285,12 @@ export const TanStackHiddenTrigger: Story = {
     );
     await userEvent.keyboard("{Control>}~{/Control}");
     await userEvent.click(await within(document.body).findByRole("button", { name: "Settings" }));
-    await userEvent.click(
-      await within(document.body).findByRole("checkbox", {
-        name: "Completely hide trigger Completely removes the trigger from the DOM (you can still open it with the hotkey)",
-      }),
-    );
+    const hideTrigger = await within(document.body).findByRole("checkbox", {
+      name: "Completely hide trigger Completely removes the trigger from the DOM (you can still open it with the hotkey)",
+    });
+    await expect(hideTrigger).toBeChecked();
+    await userEvent.click(hideTrigger);
+    await waitFor(() => expect(hideTrigger).not.toBeChecked());
     const launcher = await canvas.findByRole("button", { name: "TanStack" });
     await expect(launcher).toHaveAttribute("aria-pressed", "true");
     await userEvent.click(launcher);

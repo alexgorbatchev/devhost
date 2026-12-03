@@ -30,7 +30,7 @@ import { createMockWebSocket, type IMockWebSocketConnection } from "../../../../
 import { fixture_devhostSession, fixture_reloadEvents, fixture_reloadSession } from "./fixtures";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { IAnnotationPoint } from "../../../visualAnnotations/types";
-import { cdp, userEvent as nativeUserEvent } from "vitest/browser";
+import { nativeStoryInput as nativeUserEvent } from "../../../../../../test-support/nativeStoryInput";
 import { z } from "zod";
 
 /** Opens a toolbar popup and returns the rectangle it opens at, then closes it. */
@@ -155,13 +155,7 @@ export function acknowledgeChatSend(commandId: string, error?: string, delivery?
 }
 
 export async function copyChatImage(): Promise<void> {
-  const { targetInfo } = await cdp().send("Target.getTargetInfo");
-  await cdp().send("Browser.grantPermissions", {
-    browserContextId: targetInfo.browserContextId,
-    origin: window.location.origin,
-    permissions: ["clipboardReadWrite", "clipboardSanitizedWrite"],
-  });
-  await cdp().send("Page.bringToFront");
+  await nativeUserEvent.prepareClipboard();
   const canvas = document.createElement("canvas");
   canvas.width = 2;
   canvas.height = 2;
@@ -476,14 +470,7 @@ type MouseEventPhase = "mousePressed" | "mouseMoved" | "mouseReleased";
 
 async function sendMouseEvent(type: MouseEventPhase, point: IAnnotationPoint): Promise<void> {
   const { x, y } = readTopLevelPoint(point);
-  await cdp().send("Input.dispatchMouseEvent", {
-    type,
-    x,
-    y,
-    button: "left",
-    buttons: type === "mouseReleased" ? 0 : 1,
-    clickCount: 1,
-  });
+  await nativeUserEvent.mouse(type, { x, y });
 }
 
 /** Drags with the real mouse from `from` to `to`; `keys` are pressed while the button is still down. */
@@ -491,7 +478,7 @@ export async function dragWithMouse(from: IAnnotationPoint, to: IAnnotationPoint
   await sendMouseEvent("mouseMoved", from);
   await sendMouseEvent("mousePressed", from);
   await sendMouseEvent("mouseMoved", to);
-  if (keys) await nativeUserEvent.keyboard(keys);
+  if (keys) await nativeUserEvent.press(keys.replace(/[{}]/g, ""));
   await sendMouseEvent("mouseReleased", to);
 }
 

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, waitFor, within } from "storybook/test";
-import { userEvent } from "vitest/browser";
+import { nativeStoryInput as userEvent } from "../../../../../../test-support/nativeStoryInput";
 
 import { AnnotationCanvas } from "../AnnotationCanvas";
 
@@ -16,7 +16,7 @@ export const MoveArrow: Story = {
   args: { tool: null, shapes: [{ id: "moving", kind: "arrow", start: { x: 100, y: 120 }, end: { x: 240, y: 200 } }] },
   play: async ({ canvasElement, args }) => {
     const surface = within(canvasElement).getByRole("img", { name: "Annotation drawing canvas" });
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x: 170, y: 160 },
       targetPosition: { x: 230, y: 200 },
     });
@@ -35,7 +35,7 @@ export const MoveLine: Story = {
   args: { tool: null, shapes: [{ id: "moving", kind: "line", start: { x: 100, y: 120 }, end: { x: 240, y: 200 } }] },
   play: async ({ canvasElement, args }) => {
     const surface = within(canvasElement).getByRole("img", { name: "Annotation drawing canvas" });
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x: 170, y: 160 },
       targetPosition: { x: 230, y: 200 },
     });
@@ -52,7 +52,7 @@ export const MoveBox: Story = {
   args: { tool: null, shapes: [{ id: "moving", kind: "box", start: { x: 100, y: 120 }, end: { x: 240, y: 200 } }] },
   play: async ({ canvasElement, args }) => {
     const surface = within(canvasElement).getByRole("img", { name: "Annotation drawing canvas" });
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x: 170, y: 120 },
       targetPosition: { x: 230, y: 160 },
     });
@@ -69,7 +69,7 @@ export const DrawArrow: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const surface = canvas.getByRole("img", { name: "Annotation drawing canvas" });
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x: 100, y: 120 },
       targetPosition: { x: 240, y: 200 },
     });
@@ -88,7 +88,7 @@ export const DrawBoxBackwards: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const surface = canvas.getByRole("img", { name: "Annotation drawing canvas" });
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x: 240, y: 200 },
       targetPosition: { x: 100, y: 120 },
     });
@@ -107,7 +107,7 @@ export const DrawLine: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const surface = canvas.getByRole("img", { name: "Annotation drawing canvas" });
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x: 100, y: 120 },
       targetPosition: { x: 240, y: 120 },
     });

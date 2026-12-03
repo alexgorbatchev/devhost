@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { userEvent as nativeUserEvent } from "vitest/browser";
+import { nativeStoryInput as nativeUserEvent } from "../../../../../../test-support/nativeStoryInput";
 import { AgentChatBody } from "../AgentChatBody";
 import { PageChatScene, ShadowPageChatScene, installPageChatCatalog } from "../../components/stories/helpers";
 import { readDevtoolsStoryShadowCanvas } from "../../../../shared/components/stories/helpers";
@@ -48,11 +48,12 @@ export const InjectedComposerSpacing: Story = {
     ).toBeLessThanOrEqual(16);
     await expect(send).toBeDisabled();
     await nativeUserEvent.click(composer);
-    await nativeUserEvent.keyboard("Inspect this page");
+    await nativeUserEvent.type("Inspect this page");
     await expect(composer).toHaveValue("Inspect this page");
     await expect(send).toBeEnabled();
     await waitFor(() => expect(composer.getBoundingClientRect().top).toBeCloseTo(initialBounds.top, 0));
-    await nativeUserEvent.keyboard("{ControlOrMeta>}a{/ControlOrMeta}{Backspace}");
+    await nativeUserEvent.press("ControlOrMeta+a");
+    await nativeUserEvent.press("Backspace");
     await expect(composer).toHaveValue("");
     await expect(send).toBeDisabled();
     await waitFor(() => expect(composer.getBoundingClientRect().top).toBeCloseTo(initialBounds.top, 0));

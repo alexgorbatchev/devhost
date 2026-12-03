@@ -122,7 +122,7 @@ export function ConfigEditorPanel(props: IConfigEditorPanelProps): JSX.Element {
         className="devhost-fade pointer-events-auto fixed inset-0 z-(--devhost-z-modal) bg-backdrop"
         data-testid="ConfigEditorPanel--backdrop"
         hidden={!props.isOpen}
-        onClick={props.onClose}
+        onClick={(): void => props.onClose()}
       />
       <section
         aria-labelledby={titleId}
@@ -189,7 +189,7 @@ export function ConfigEditorPanel(props: IConfigEditorPanelProps): JSX.Element {
             startEnhancer={<Icon glyph={XIcon} />}
             testId="ConfigEditorPanel--close"
             title="Close; unsaved changes are kept"
-            onClick={props.onClose}
+            onClick={(): void => props.onClose()}
           >
             Close
           </Button>

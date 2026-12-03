@@ -1,4 +1,4 @@
-import { vi, type Mock } from "vitest";
+import { fn, type Mock } from "storybook/test";
 
 import type { FetchFunction } from "../src/devtools/shared/pristineFetch";
 
@@ -13,7 +13,7 @@ export interface IInstalledMockFetch {
 /** Replaces `globalThis.fetch`, the function devtools control-plane clients use outside production. */
 export function installMockFetch(): IInstalledMockFetch {
   const originalFetch: unknown = Reflect.get(globalThis, "fetch");
-  const fetch = vi.fn<FetchFunction>();
+  const fetch = fn<FetchFunction>();
 
   Reflect.set(globalThis, "fetch", fetch);
 

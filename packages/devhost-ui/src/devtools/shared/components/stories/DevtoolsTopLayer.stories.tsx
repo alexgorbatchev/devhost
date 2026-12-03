@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type JSX, type ReactNode } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { userEvent as nativeUserEvent } from "vitest/browser";
+import { nativeStoryInput as nativeUserEvent } from "../../../../../test-support/nativeStoryInput";
 
 import { Textarea } from "@alexgorbatchev/shadcn";
 import { isEventTargetEditingSurface } from "../../isEventTargetEditingSurface";
@@ -374,7 +374,7 @@ export const KeepsDevtoolsKeysFromHostShortcuts: Story = {
     const player = canvas.getByRole("status", { name: "Host player" });
 
     await nativeUserEvent.click(note);
-    await nativeUserEvent.keyboard("play pause");
+    await nativeUserEvent.type("play pause");
     expect(note).toHaveValue("play pause");
     expect(shadowRoot.activeElement).toBe(note);
     await expect(player).toHaveTextContent("Paused");
@@ -383,12 +383,12 @@ export const KeepsDevtoolsKeysFromHostShortcuts: Story = {
     await nativeUserEvent.click(trigger);
     await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "true"));
     expect(shadowRoot.activeElement).toBe(trigger);
-    await nativeUserEvent.keyboard(" ");
+    await nativeUserEvent.type(" ");
     await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "false"));
     await expect(player).toHaveTextContent("Paused");
 
     await nativeUserEvent.click(player);
-    await nativeUserEvent.keyboard(" ");
+    await nativeUserEvent.type(" ");
     await expect(player).toHaveTextContent("Playing");
   },
 };

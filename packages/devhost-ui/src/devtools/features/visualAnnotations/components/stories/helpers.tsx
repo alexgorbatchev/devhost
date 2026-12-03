@@ -1,7 +1,7 @@
 import { Button, PortalProvider } from "@alexgorbatchev/shadcn";
 import { useRef, useState, type JSX } from "react";
 import { expect, userEvent, within } from "storybook/test";
-import { userEvent as nativeUserEvent } from "vitest/browser";
+import { nativeStoryInput as nativeUserEvent } from "../../../../../../test-support/nativeStoryInput";
 import { createScreenshotFixture } from "../../../../../../test-support/createScreenshotFixture";
 import { ScreenshotShareDialog } from "../ScreenshotShareDialog";
 import { useScreenshotSelection } from "../../hooks/useScreenshotSelection";
@@ -67,7 +67,7 @@ export async function dragScreenshotArea(dialog: ReturnType<typeof within>): Pro
   const bounds = preview.getBoundingClientRect();
   const start = new DOMPoint(480, 270).matrixTransform(matrix);
   const end = new DOMPoint(160, 90).matrixTransform(matrix);
-  await nativeUserEvent.dragAndDrop(preview, preview, {
+  await nativeUserEvent.drag(preview, preview, {
     sourcePosition: { x: start.x - bounds.left, y: start.y - bounds.top },
     targetPosition: { x: end.x - bounds.left, y: end.y - bounds.top },
   });

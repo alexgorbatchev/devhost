@@ -385,8 +385,10 @@ export const ClosesWithoutLosingChanges: Story = {
     await expect(args.onClose).toHaveBeenCalledTimes(0);
     await userEvent.keyboard("{Escape}");
     await expect(args.onClose).toHaveBeenCalledTimes(1);
+    await expect(args.onClose).toHaveBeenNthCalledWith(1);
     await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
     await expect(args.onClose).toHaveBeenCalledTimes(2);
+    await expect(args.onClose).toHaveBeenNthCalledWith(2);
     await expect(within(fileSelect).getByText("devhost.toml (unsaved)", { exact: true })).toBeVisible();
   },
 };

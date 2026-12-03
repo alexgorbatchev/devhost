@@ -1,8 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
-import { userEvent as nativeUserEvent } from "vitest/browser";
+import { nativeStoryInput as nativeUserEvent } from "../../../../../../test-support/nativeStoryInput";
 import { z } from "zod";
-import { assert } from "vitest";
 import { CompactChat } from "../CompactChat";
 import { readContrastRatio } from "../../../../../../../../test-support/readContrastRatio";
 import {
@@ -61,7 +60,7 @@ export const StopGenerationInBothViews: Story = {
       deliverChatStatus("running");
       const stop = await canvas.findByRole("button", { name: "Stop Generating" });
       const icon = stop.querySelector("svg");
-      assert(icon);
+      if (!icon) throw new Error("Chat view icon is missing");
       expect(icon.getBoundingClientRect().width).toBe(12);
       expect(icon.getBoundingClientRect().height).toBe(12);
       expect(getComputedStyle(icon).fill).toBe(getComputedStyle(icon).color);
@@ -175,7 +174,7 @@ export const CompactPasteImage: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Compact Chat" }));
     await copyChatImage();
     await nativeUserEvent.click(canvas.getByRole("textbox", { name: "Message input" }));
-    await nativeUserEvent.keyboard("{ControlOrMeta>}v{/ControlOrMeta}");
+    await nativeUserEvent.press("ControlOrMeta+v");
     await canvas.findByRole("button", { name: /^Remove .*\.png$/ });
     await userEvent.click(canvas.getByRole("button", { name: "Expand Chat" }));
     await canvas.findByRole("button", { name: /^Remove .*\.png$/ });

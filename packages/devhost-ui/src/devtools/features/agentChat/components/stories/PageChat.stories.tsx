@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
-import { assert } from "vitest";
-import { userEvent } from "vitest/browser";
+import { nativeStoryInput as userEvent } from "../../../../../../test-support/nativeStoryInput";
 import { z } from "zod";
 import {
   PageChatScene,
@@ -38,12 +37,13 @@ export const SendSelectedContextWithoutSharing: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Open chat" }));
     await userEvent.click(canvas.getByRole("button", { name: "Chat Settings" }));
     await chooseChatSetting(canvas, "Conversation", "codex · saved-conversation");
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     await userEvent.click(canvas.getByRole("button", { name: "Select Elements" }));
     await userEvent.click(canvas.getByRole("button", { name: "Page counter: 0" }));
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     await canvas.findByRole("region", { name: "Page context" });
-    await userEvent.type(canvas.getByRole("textbox", { name: "Message input" }), "Review the counter");
+    await userEvent.click(canvas.getByRole("textbox", { name: "Message input" }));
+    await userEvent.type("Review the counter");
     await userEvent.click(canvas.getByRole("button", { name: "Send Message" }));
     await waitFor(() => expect(readSentChatCommands()).toHaveLength(1));
     const command = z
@@ -77,7 +77,7 @@ export const FloatingToolsAndSettings: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Chat Settings" }));
     const dialog = await canvas.findByRole("dialog", { name: "Chat Settings" });
     await waitFor(() => expect(within(dialog).getByRole("combobox", { name: "Harness" })).toBeVisible());
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     await waitFor(() => expect(canvas.getByRole("button", { name: "Chat Settings" })).toHaveFocus());
     await expect(canvas.getByRole("button", { name: "Share Tab" })).toBeVisible();
   },
@@ -89,12 +89,12 @@ export const RemoveIndividualContext: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Open chat" }));
     await userEvent.click(canvas.getByRole("button", { name: "Select Elements" }));
     await userEvent.click(canvas.getByRole("button", { name: "Page counter: 0" }));
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     await userEvent.click(canvas.getByRole("button", { name: "Remove Element 1" }));
     await expect(canvas.queryByRole("region", { name: "Page context" })).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Box" }));
     const surface = canvas.getByRole("img", { name: "Annotation drawing canvas" });
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x: 80, y: 120 },
       targetPosition: { x: 220, y: 220 },
     });
@@ -127,7 +127,7 @@ export const SelectionBecomesChatContext: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Page counter: 0" }));
     await expect(await canvas.findByRole("region", { name: "Page context" })).toHaveTextContent("#1");
     await expect(canvas.getByRole("button", { name: "Page counter: 0" })).toBeVisible();
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     await userEvent.click(canvas.getByRole("button", { name: "Page counter: 0" }));
     await expect(canvas.getByRole("button", { name: "Page counter: 1" })).toBeVisible();
     await userEvent.click(canvas.getByRole("button", { name: "Clear Page Context" }));
@@ -141,7 +141,7 @@ export const DrawAndUndo: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Open chat" }));
     await userEvent.click(canvas.getByRole("button", { name: "Arrow" }));
     const surface = canvas.getByRole("img", { name: "Annotation drawing canvas" });
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x: 80, y: 120 },
       targetPosition: { x: 220, y: 220 },
     });
@@ -180,7 +180,7 @@ export const AnnotateDevhostUI: Story = {
     const x = chat.left + 30;
     const y = chat.top + 60;
     expect(shadowRoot.elementFromPoint(x, y)).toBe(surface);
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x, y },
       targetPosition: { x: x + 120, y: y + 80 },
     });
@@ -216,7 +216,7 @@ export const ProjectAnnotationsStayBelowDevhostUI: Story = {
     await waitFor(() => expect(shadowCanvas.queryByRole("dialog", { name: "Chat Settings" })).toBeNull());
     await userEvent.click(canvas.getByRole("button", { name: "Page counter: 0" }));
     await expect(await shadowCanvas.findByRole("region", { name: "Page context" })).toHaveTextContent("#1");
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     await userEvent.click(within(tools).getByRole("button", { name: "Box" }));
     const surface = shadowCanvas.getByRole("img", { name: "Annotation drawing canvas" });
     const panel = chat.getBoundingClientRect();
@@ -227,7 +227,7 @@ export const ProjectAnnotationsStayBelowDevhostUI: Story = {
     await userEvent.click(within(tools).getByRole("button", { name: "Box" }));
     await dragWithMouse({ x: toolbar.left - 80, y: toolbar.top - 60 }, { x: toolbar.right - 2, y: toolbar.bottom - 2 });
     const [panelBox, dockBox] = within(surface).getAllByRole("img", { name: "box annotation" });
-    assert(panelBox && dockBox);
+    if (!panelBox || !dockBox) throw new Error("Chat panel or dock bounds are missing");
     await waitFor(() => {
       expectDevtoolsSurfaceAbove(shadowRoot, chat, panelBox);
       expectDevtoolsSurfaceAbove(shadowRoot, dock, dockBox);
@@ -243,7 +243,8 @@ export const ProjectAnnotationsStayBelowDevhostUI: Story = {
       await waitFor(() => {
         const chatTree = chat.getRootNode();
         const drawingTree = panelBox.getRootNode();
-        assert(chatTree instanceof ShadowRoot && drawingTree instanceof ShadowRoot);
+        if (!(chatTree instanceof ShadowRoot && drawingTree instanceof ShadowRoot))
+          throw new Error("Chat or drawing shadow root is missing");
         expect(hostPopover.contains(drawingTree.host)).toBe(true);
         expect(document.elementFromPoint(overlap.left + 10, overlap.top + 30)).toBe(chatTree.host);
       });
@@ -273,13 +274,13 @@ export const AnnotateNativePopover: Story = {
     await userEvent.click(within(tools).getByRole("button", { name: "Select Elements" }));
     await userEvent.click(within(panel).getByRole("button", { name: "Panel counter: 0" }));
     await expect(canvas.getByRole("region", { name: "Page context" })).toHaveTextContent("#1");
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     expect(panel.matches(":popover-open")).toBe(true);
     await userEvent.click(within(tools).getByRole("button", { name: "Undo Drawing" }));
     await userEvent.click(within(panel).getByRole("button", { name: "Panel counter: 0" }));
     await expect(within(panel).getByRole("button", { name: "Panel counter: 1" })).toBeVisible();
     await expect(canvas.queryByRole("img", { name: "box annotation" })).toBeNull();
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     await waitFor(() => expect(panel.matches(":popover-open")).toBe(false));
   },
 };
@@ -310,14 +311,14 @@ export const AnnotateNativeModal: Story = {
     await userEvent.click(within(modal).getByRole("button", { name: "Modal counter: 0" }));
     await expect(within(panel).getByRole("region", { name: "Page context" })).toHaveTextContent("#1");
     const composer = within(panel).getByRole("textbox", { name: "Message input" });
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     expect(modal.matches(":modal")).toBe(true);
     expect(modal.getBoundingClientRect().toJSON()).toEqual(bounds.toJSON());
     await userEvent.fill(composer, "Review this modal.");
     await expect(composer).toHaveValue("Review this modal.");
     await userEvent.click(within(modal).getByRole("button", { name: "Modal counter: 0" }));
     await expect(within(modal).getByRole("button", { name: "Modal counter: 1" })).toBeVisible();
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     await waitFor(() => expect(modal.matches(":modal")).toBe(false));
     await waitFor(() => expect(devtools.getByRole("toolbar", { name: "Page Annotation Tools" })).toBe(tools));
     await userEvent.click(within(tools).getByRole("button", { name: "Undo Drawing" }));
@@ -341,7 +342,7 @@ export const AnnotationsFocusComposer: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Arrow" }));
     await expect(composer).not.toHaveFocus();
     const surface = canvas.getByRole("img", { name: "Annotation drawing canvas" });
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x: 80, y: 120 },
       targetPosition: { x: 220, y: 220 },
     });
@@ -370,7 +371,7 @@ export const EscapeInInjectedComposerEndsSelection: Story = {
     await expect(await shadowCanvas.findByRole("region", { name: "Page context" })).toHaveTextContent("#1");
     const composer = shadowCanvas.getByRole("textbox", { name: "Message input" });
     await waitFor(() => expect(shadowRoot.activeElement).toBe(composer));
-    await userEvent.keyboard("{Escape}");
+    await userEvent.press("Escape");
     await expect(select).toHaveAttribute("aria-pressed", "false");
     await userEvent.click(canvas.getByRole("button", { name: "Page counter: 0" }));
     await expect(canvas.getByRole("button", { name: "Page counter: 1" })).toBeVisible();
@@ -388,7 +389,7 @@ export const EscapeCancelsMoveWhileComposerHasFocus: Story = {
     );
     await userEvent.click(await shadowCanvas.findByRole("button", { name: "Arrow" }));
     const surface = shadowCanvas.getByRole("img", { name: "Annotation drawing canvas" });
-    await userEvent.dragAndDrop(surface, surface, {
+    await userEvent.drag(surface, surface, {
       sourcePosition: { x: 80, y: 120 },
       targetPosition: { x: 220, y: 220 },
     });
