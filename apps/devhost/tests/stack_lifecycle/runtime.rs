@@ -304,9 +304,14 @@ fn failed_route_refresh_stops_replacement_and_allows_retry() {
         error.contains("parse applied managed Caddy settings"),
         "{error}"
     );
-    let released = TcpListener::bind(("127.0.0.1", port));
-    assert!(released.is_ok(), "replacement port {port}: {released:?}");
-    drop(released);
+    assert!(
+        wait_until(Duration::from_secs(5), || TcpListener::bind((
+            "127.0.0.1",
+            port
+        ))
+        .is_ok()),
+        "replacement kept port {port}"
+    );
     fs::write(&applied_path, applied).unwrap();
     stack.restart(&["files"]).unwrap();
     assert!(
@@ -467,11 +472,9 @@ socketserver.TCPServer(('127.0.0.1', int(os.environ['PORT'])), Handler).serve_fo
     write_manifest(root, source);
     let mut stack = Stack::start(root, &caddy, None);
     let response = |name: &str| {
-        http_get_host(stack.ports[name], &format!("{name}.localhost"), "/")
-            .split("\r\n\r\n")
-            .nth(1)
-            .unwrap()
-            .to_owned()
+        let response = http_get_host(caddy.settings.http_port, &format!("{name}.localhost"), "/");
+        assert!(response.starts_with("HTTP/1.1 200 "), "{response}");
+        response.split_once("\r\n\r\n").unwrap().1.to_owned()
     };
     let old_api = response("api");
     let old_web = response("web");
@@ -502,7 +505,8 @@ socketserver.TCPServer(('127.0.0.1', int(os.environ['PORT'])), Handler).serve_fo
     assert_ne!(restarted_api, next_api);
     assert_ne!(restarted_web, next_web);
     assert!(
-        http_get_host(stack.ports["files"], "files.localhost", "/note.txt").contains("new content")
+        http_get_host(caddy.settings.http_port, "files.localhost", "/note.txt")
+            .contains("new content")
     );
     stack.wait_log("watch path");
     stack.stop();
