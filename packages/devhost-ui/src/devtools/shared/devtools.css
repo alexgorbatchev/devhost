@@ -34,12 +34,13 @@
 }
 
 .aui-thread-viewport-footer {
+  padding-top: calc(var(--spacing) * 2);
   padding-bottom: calc(var(--spacing) * 2);
 }
 
-/* Tighten native thread rhythm for compact devtools and collapse empty action-bar footers or renderless items. */
+/* Tighten native thread rhythm while reserving assistant footer height so hover action bars never shift scroll. */
 [data-slot="aui_message-group"] {
-  row-gap: calc(var(--spacing) * 3);
+  row-gap: calc(var(--spacing) * 2);
   margin-bottom: calc(var(--spacing) * 4);
 }
 
@@ -53,8 +54,9 @@
   content-visibility: visible;
 }
 
-[data-slot="aui_assistant-message-footer"]:empty {
-  display: none;
+[data-slot="aui_assistant-message-footer"] {
+  min-height: calc(var(--ag-control-h) + var(--spacing));
+  padding-top: var(--spacing);
 }
 
 [data-slot="aui_assistant-message-root"]:has(> [data-slot="aui_assistant-message-content"]:empty):has(

@@ -398,16 +398,19 @@ export const ReloadRestoresConversationView: Story = {
     await waitFor(() => expect(viewport.scrollHeight).toBeGreaterThan(viewport.clientHeight + 1000));
     await document.fonts.ready;
     await waitFor(() => expect(viewport.scrollTop).toBeGreaterThan(0));
+    const initialScrollHeight = viewport.scrollHeight;
     await scrollChatViewport(viewport, -100000);
     expect(viewport.scrollTop).toBe(0);
     await scrollChatViewport(viewport, 400);
+    await waitFor(() => expect(within(viewport).getAllByRole("button", { name: "Copy" }).length).toBeGreaterThan(1));
+    expect(viewport.scrollHeight).toBe(initialScrollHeight);
     expect(viewport.scrollTop).toBeCloseTo(400, 0);
     await userEvent.click(canvas.getByRole("button", { name: "Collapse Chat" }));
     const savedScroll = createDevtoolsSettingsStore(
       { projectRootPath: fixture_reloadSession.projectRootPath, pageURL: window.location.href },
       () => localStorage,
     ).getState().chat.scroll;
-    expect(savedScroll?.top).toBeGreaterThan(0);
+    expect(savedScroll?.top).toBeCloseTo(400, 0);
     const position = savedScroll?.top ?? 0;
     await userEvent.click(canvas.getByRole("button", { name: "Reload devtools" }));
     await expect(canvas.getByRole("button", { name: "Chat" })).toHaveAttribute("aria-expanded", "false");
@@ -674,7 +677,7 @@ export const RepliesFollowUntilReaderScrollsBack: Story = {
     await chooseChatSetting(canvas, "Conversation", "codex · saved-conversation");
     await userEvent.keyboard("{Escape}");
     await userEvent.click(canvas.getByRole("button", { name: "Expand Chat" }));
-    const viewport = readChatViewport(canvas.getByRole("complementary", { name: "Agent chat" }));
+    const viewport = await waitFor(() => readChatViewport(canvas.getByRole("complementary", { name: "Agent chat" })));
     for (let sequence = 1; sequence <= 50; sequence += 1) {
       deliverChatReply(sequence);
       await canvas.findByText(`Live reply ${sequence}.`);
