@@ -106,7 +106,7 @@ impl RestartSummary {
                 } else {
                     row.name.clone()
                 };
-                (label, row)
+                (escape_label_controls(label), row)
             })
             .collect();
         rows.sort_by(|(a, left), (b, right)| {
@@ -142,6 +142,21 @@ impl RestartSummary {
         }
         Ok(())
     }
+}
+
+fn escape_label_controls(label: String) -> String {
+    if !label.chars().any(char::is_control) {
+        return label;
+    }
+    let mut escaped = String::with_capacity(label.len());
+    for character in label.chars() {
+        if character.is_control() {
+            escaped.extend(character.escape_debug());
+        } else {
+            escaped.push(character);
+        }
+    }
+    escaped
 }
 
 fn replacement_urls(stack: &LiveStack) -> Vec<String> {

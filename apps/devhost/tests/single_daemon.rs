@@ -1330,15 +1330,15 @@ fn idle_exit_connect_race_retries_on_draining_daemon_and_succeeds() {
 fn human_restart_lists_each_replacement_url_and_retirement_reason() {
     let env = IsolatedEnv::start();
     for (directory, name, hosts) in [
-        ("tour", "shared", "['tour', 'tour-api']"),
-        ("units", "shared", "['units']"),
+        ("tour", r"東京\tweb", "['tour', 'tour-api']"),
+        ("units", r"東京\tweb", "['units']"),
         ("retired", "retired", "['retired']"),
     ] {
         let project = env.root_path.join(directory);
         fs::create_dir(&project).unwrap();
         fs::write(
             project.join("devhost.toml"),
-            format!("name = '{name}'\n[services.web]\nserve = '.'\nhost = {hosts}\n"),
+            format!("name = \"{name}\"\n[services.web]\nserve = '.'\nhost = {hosts}\n"),
         )
         .unwrap();
         let start = env
@@ -1361,7 +1361,7 @@ fn human_restart_lists_each_replacement_url_and_retirement_reason() {
     assert_eq!(
         String::from_utf8(output.stdout).unwrap(),
         format!(
-            "shared (tour)   Restarted  https://tour.localhost:{port}/\n                           https://tour-api.localhost:{port}/\nshared (units)  Restarted  https://units.localhost:{port}/\nretired         Stopped    Manifest removed\n\nServices may still be starting.\n"
+            "東京\\tweb (tour)   Restarted  https://tour.localhost:{port}/\n                              https://tour-api.localhost:{port}/\n東京\\tweb (units)  Restarted  https://units.localhost:{port}/\nretired            Stopped    Manifest removed\n\nServices may still be starting.\n"
         )
     );
 }
