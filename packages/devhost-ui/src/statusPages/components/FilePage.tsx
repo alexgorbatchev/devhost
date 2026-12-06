@@ -8,8 +8,9 @@ import {
   Separator,
 } from "@alexgorbatchev/shadcn";
 import { ArrowUpRightIcon, CodeIcon } from "lucide-react";
-import type { ReactElement } from "react";
+import { type ComponentProps, type ReactElement, useEffect } from "react";
 import Markdown from "react-markdown";
+import rehypeSlug from "rehype-slug";
 import remarkFrontmatter from "remark-frontmatter";
 import remarkGfm from "remark-gfm";
 import { useMarkdownSource } from "../hooks/useMarkdownSource";
@@ -18,6 +19,9 @@ import type { FilePageData } from "../types";
 import { FileBreadcrumbs } from "./FileBreadcrumbs";
 
 const remarkPlugins = [remarkFrontmatter, remarkGfm];
+// Keep IDs derived from Markdown in their own namespace, away from page controls and footnotes.
+const headingPrefix = "markdown-heading-";
+const rehypePlugins: ComponentProps<typeof Markdown>["rehypePlugins"] = [[rehypeSlug, { prefix: headingPrefix }]];
 // `remark-frontmatter` parses a leading YAML block into a `yaml` node, which rendering would otherwise drop.
 const remarkRehypeOptions = { handlers: { yaml: renderFrontMatter } };
 
@@ -27,6 +31,21 @@ interface IFilePageProps {
 
 export function FilePage({ data }: IFilePageProps): ReactElement {
   const { isSource, toggleSource } = useMarkdownSource();
+  useEffect(() => {
+    if (!data.markdown || isSource) return;
+    function scrollToHeading(): void {
+      const fragment = window.location.hash.slice(1);
+      if (!fragment) return;
+      try {
+        document.getElementById(headingPrefix + decodeURIComponent(fragment))?.scrollIntoView();
+      } catch {
+        // Malformed percent escapes do not identify a heading.
+      }
+    }
+    scrollToHeading();
+    window.addEventListener("hashchange", scrollToHeading);
+    return () => window.removeEventListener("hashchange", scrollToHeading);
+  }, [data.markdown, data.source, isSource]);
   return (
     <main
       data-testid="FilePage"
@@ -45,7 +64,12 @@ export function FilePage({ data }: IFilePageProps): ReactElement {
       {data.markdown ? (
         <article className="markdown-body min-w-0">
           <div id="rendered" hidden={isSource}>
-            <Markdown remarkPlugins={remarkPlugins} remarkRehypeOptions={remarkRehypeOptions} skipHtml>
+            <Markdown
+              remarkPlugins={remarkPlugins}
+              remarkRehypeOptions={remarkRehypeOptions}
+              rehypePlugins={rehypePlugins}
+              skipHtml
+            >
               {data.source}
             </Markdown>
           </div>

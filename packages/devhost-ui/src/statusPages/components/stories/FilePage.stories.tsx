@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { FilePage } from "../FilePage";
 import {
   fixture_filePage,
@@ -58,6 +58,40 @@ export const RenderedMarkdown: Story = {
     await expect(canvas.getByRole("code")).toBeVisible();
     await expect(canvas.queryByRole("heading", { name: "Notes" })).toBeNull();
     await expect(localStorage.getItem("devhost.files.markdown.source")).toBe("true");
+  },
+};
+
+export const HeadingFragments: Story = {
+  args: {
+    data: {
+      ...fixture_markdownPage,
+      source: [
+        "# Release notes",
+        "[Skip to the second release](#édition-1)",
+        "## Édition",
+        Array.from({ length: 85 }, (_, index) => `Release entry ${index + 1}.`).join("\n\n"),
+        "## **Édition**",
+        "The second release.",
+      ].join("\n\n"),
+    },
+  },
+  play: async ({ canvasElement }): Promise<void> => {
+    const canvas = within(canvasElement);
+    const [first, second] = canvas.getAllByRole("heading", { name: "Édition" });
+    const originalUrl = window.location.href;
+    try {
+      await expect(first.getBoundingClientRect().top).toBeLessThan(window.innerHeight);
+      await expect(second.getBoundingClientRect().top).toBeGreaterThan(window.innerHeight);
+      await userEvent.click(canvas.getByRole("link", { name: "Skip to the second release" }));
+      await waitFor(() => {
+        const bounds = second.getBoundingClientRect();
+        expect(bounds.top).toBeGreaterThanOrEqual(0);
+        expect(bounds.bottom).toBeLessThanOrEqual(window.innerHeight);
+      });
+    } finally {
+      window.history.replaceState(null, "", originalUrl);
+      window.scrollTo(0, 0);
+    }
   },
 };
 
