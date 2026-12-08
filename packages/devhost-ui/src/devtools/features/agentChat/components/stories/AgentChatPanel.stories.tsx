@@ -433,11 +433,27 @@ export const SequentialToolCallsShareOneGroup: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await openSavedChatConversation(canvasElement);
-    await canvas.findByText("3 tool calls");
+    const tools = await canvas.findByRole("button", { name: "3 tool calls" });
     expect(canvas.queryByText("1 tool call")).toBeNull();
     // Thread messages fade in from transparent, so wait for the end of the animation.
     const reply = await canvas.findByText("Commands finished.");
     await waitFor(() => expect(reply).toBeVisible());
+    const viewport = readChatViewport(canvas.getByRole("complementary", { name: "Agent chat" }));
+    await waitFor(() => {
+      for (const message of viewport.querySelectorAll('[data-role="assistant"]'))
+        expect(message.getAnimations().filter((animation) => animation.playState === "running")).toHaveLength(0);
+    });
+    const toolsBounds = tools.getBoundingClientRect();
+    const replyTop = reply.getBoundingClientRect().top;
+    const scrollHeight = viewport.scrollHeight;
+    await nativeUserEvent.mouse("mouseMoved", {
+      x: toolsBounds.x + toolsBounds.width / 2,
+      y: toolsBounds.y + toolsBounds.height / 2,
+    });
+    await waitFor(() => expect(within(viewport).getAllByRole("button", { name: "Copy" })).toHaveLength(2));
+    expect(tools.getBoundingClientRect().top).toBeCloseTo(toolsBounds.top);
+    expect(reply.getBoundingClientRect().top).toBeCloseTo(replyTop);
+    expect(viewport.scrollHeight).toBe(scrollHeight);
   },
 };
 
