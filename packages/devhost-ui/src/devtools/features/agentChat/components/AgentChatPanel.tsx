@@ -96,6 +96,7 @@ export function AgentChatPanel({
     <aside
       ref={placement.panelReference}
       data-testid="AgentChatPanel"
+      data-devhost-chat-controls=""
       hidden={!isOpen}
       aria-label="Agent chat"
       data-devhost-capture-exclude=""

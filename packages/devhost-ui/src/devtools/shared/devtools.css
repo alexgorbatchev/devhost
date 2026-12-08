@@ -99,6 +99,35 @@
   color: var(--muted-foreground);
 }
 
+/* Native chat controls vary their fill by role. A hover tint stays visible on any of those fills. */
+[data-devhost-chat-controls] {
+  --chat-control-hover: color-mix(in srgb, var(--foreground) 12%, transparent);
+}
+
+[data-devhost-chat-controls] button:enabled:not([data-disabled]) {
+  cursor: pointer;
+
+  &:hover {
+    background-image: linear-gradient(var(--chat-control-hover), var(--chat-control-hover));
+  }
+}
+
+[data-devhost-chat-controls]
+  button:is([data-slot="tool-group-trigger"], [data-slot="tool-fallback-trigger"], [data-slot="reasoning-trigger"]) {
+  border-radius: var(--dh-radius-sm);
+  padding-inline: var(--spacing);
+}
+
+[data-devhost-chat-controls] button[aria-pressed="true"]:enabled {
+  background-color: var(--accent);
+}
+
+[data-devhost-chat-controls] button:is(:disabled, [data-disabled]) {
+  border-style: solid;
+  border-color: transparent;
+  color: var(--muted-foreground);
+}
+
 /* Keep the native Thread's stop/cancel icon button square and equal in visual size to every other composer control. */
 .aui-composer-action-wrapper button:is([aria-label="Stop Generating"], [aria-label="Cancel Sending"]) {
   width: var(--spacing-control);

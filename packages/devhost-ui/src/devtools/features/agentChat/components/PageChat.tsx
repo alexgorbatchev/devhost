@@ -226,7 +226,11 @@ export function PageChat({
           ref={annotationReference}
           isVisible={isOpen || hasPageMarks || screenshotSelection.snapshot !== null}
         >
-          <div ref={portalReference} className="pointer-events-auto relative z-(--devhost-z-modal)" />
+          <div
+            ref={portalReference}
+            data-devhost-chat-controls=""
+            className="pointer-events-auto relative z-(--devhost-z-modal)"
+          />
           {screenshotSelection.snapshot ? (
             <Suspense fallback={null}>
               <ScreenshotShareDialog

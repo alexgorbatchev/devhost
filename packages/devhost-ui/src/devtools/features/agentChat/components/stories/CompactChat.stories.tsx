@@ -32,11 +32,15 @@ export const ToolbarTracksCollapsedChat: Story = {
     const toolbar = within(canvas.getByRole("toolbar", { name: "devhost" }));
     const chatButton = toolbar.getByRole("button", { name: "Chat" });
     expect(chatButton).toHaveAttribute("aria-busy", "false");
-    expect(within(chatButton).queryByTestId("Icon")).toBeNull();
+    expect(within(chatButton).getByTestId("Icon")).not.toHaveAttribute("data-spinning", "true");
+    const toolbarBounds = toolbar.getByRole("group", { name: "Chat" }).getBoundingClientRect();
 
     deliverChatStatus("running");
     await waitFor(() => expect(chatButton).toHaveAttribute("aria-busy", "true"));
     expect(within(chatButton).getByTestId("Icon").getAnimations()).toHaveLength(1);
+    const busyBounds = toolbar.getByRole("group", { name: "Chat" }).getBoundingClientRect();
+    expect(busyBounds.left).toBeCloseTo(toolbarBounds.left);
+    expect(busyBounds.width).toBeCloseTo(toolbarBounds.width);
     await userEvent.click(chatButton);
     expect(chatButton).toHaveAttribute("aria-expanded", "false");
     expect(canvas.queryByRole("complementary", { name: "Agent chat" })).toBeNull();
@@ -47,9 +51,38 @@ export const ToolbarTracksCollapsedChat: Story = {
     await waitFor(() => expect(chatButton).toHaveAttribute("aria-busy", "true"));
     deliverChatStatus("idle");
     await waitFor(() => expect(chatButton).toHaveAttribute("aria-busy", "false"));
-    expect(within(chatButton).queryByTestId("Icon")).toBeNull();
+    expect(within(chatButton).getByTestId("Icon")).not.toHaveAttribute("data-spinning", "true");
     await userEvent.click(chatButton);
     expect(canvas.getByRole("complementary", { name: "Agent chat" })).toBeVisible();
+  },
+};
+
+export const ComposerButtonsRespondInBothViews: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await openSavedChatConversation(canvasElement);
+    for (const view of ["Compact Chat", "Expand Chat"]) {
+      await userEvent.click(await canvas.findByRole("button", { name: view }));
+      const panel = within(canvas.getByRole("complementary", { name: "Agent chat" }));
+      const send = await panel.findByRole("button", { name: "Send Message" });
+      expect(send).toBeDisabled();
+      const share = panel.getByRole("button", { name: "Share Tab" });
+      const header = panel.getByRole("heading", { level: 2 }).getBoundingClientRect();
+      await nativeUserEvent.mouse("mouseMoved", { x: header.left + 8, y: header.top + 8 });
+      const bounds = share.getBoundingClientRect();
+      const normal = getComputedStyle(share).backgroundImage;
+      await nativeUserEvent.mouse("mouseMoved", {
+        x: bounds.left + bounds.width / 2,
+        y: bounds.top + bounds.height / 2,
+      });
+      expect(getComputedStyle(share).backgroundImage).not.toBe(normal);
+      expect(share.getBoundingClientRect().toJSON()).toEqual(bounds.toJSON());
+      const composer = panel.getByRole("textbox", { name: "Message input" });
+      await userEvent.type(composer, "Draft");
+      expect(send).toBeEnabled();
+      await userEvent.clear(composer);
+      expect(send).toBeDisabled();
+    }
   },
 };
 

@@ -1,9 +1,9 @@
-import { Button } from "@alexgorbatchev/shadcn";
 import {
   ComposerAddAttachment,
   ComposerAttachments,
 } from "@alexgorbatchev/shadcn/assistant-ui/native/attachment-preview";
 import { MarkdownText } from "@alexgorbatchev/shadcn/assistant-ui/markdown-text";
+import { TooltipIconButton } from "@alexgorbatchev/shadcn/assistant-ui/tooltip-icon-button";
 import { Reasoning } from "@alexgorbatchev/shadcn/assistant-ui/native/reasoning";
 import { ToolFallback } from "@alexgorbatchev/shadcn/assistant-ui/native/tool-fallback-root";
 import {
@@ -135,16 +135,16 @@ export function CompactChat({
                   <ChatComposerActions />
                   <AuiIf condition={(state) => !state.composer.canCancel}>
                     <ComposerPrimitive.Send asChild>
-                      <Button size="icon" aria-label="Send Message" title="Send Message">
+                      <TooltipIconButton tooltip="Send Message" side="bottom" variant="default">
                         <Icon glyph={ArrowUpIcon} />
-                      </Button>
+                      </TooltipIconButton>
                     </ComposerPrimitive.Send>
                   </AuiIf>
                   <AuiIf condition={(state) => state.composer.canCancel}>
                     <ComposerPrimitive.Cancel asChild>
-                      <Button size="icon" aria-label="Stop Generating" title="Stop Generating">
+                      <TooltipIconButton tooltip="Stop Generating" side="bottom" variant="default">
                         <Icon glyph={SquareIcon} size="sm" />
-                      </Button>
+                      </TooltipIconButton>
                     </ComposerPrimitive.Cancel>
                   </AuiIf>
                 </div>

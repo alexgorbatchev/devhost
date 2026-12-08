@@ -468,12 +468,14 @@
         (WorktreeStatusPanel and ConfigEditorPanel stories). New Conversation (+) sits beside Share Tab and Send Message
         in the composer. Sent context starts collapsed and clears from the page after submission. User bubbles use a
         foreground-tinted secondary fill, foreground text, and an input-color border. The composer keeps compact bottom
-        spacing when typing or clearing a draft; empty suggestions reserve no space. The interactive reference for these
-        surfaces is the PageChat, AgentChatBody, and ChatUserText Storybook stories. Their annotation layers stay above
-        native popovers and modal dialogs, with chat and tools in the active popup's interaction scope so sending does
-        not close the target. Page highlights and drawings paint beneath the toolbar, panels, and chat, which keep
-        working during selection; with the devhost chat directory they paint above them, and devhost controls become
-        selectable. The annotation-draft and queue simulation below depicts the retired workflow.
+        spacing when typing or clearing a draft; empty suggestions reserve no space. Chat buttons use a hover tint and
+        muted disabled labels and icons. The toolbar Chat icon swaps to a spinner of the same size. The interactive
+        reference for these surfaces is the PageChat, AgentChatBody, and ChatUserText Storybook stories. Their
+        annotation layers stay above native popovers and modal dialogs, with chat and tools in the active popup's
+        interaction scope so sending does not close the target. Page highlights and drawings paint beneath the toolbar,
+        panels, and chat, which keep working during selection; with the devhost chat directory they paint above them,
+        and devhost controls become selectable. The annotation-draft and queue simulation below depicts the retired
+        workflow.
       </p>
       <p>
         Hold <b>Alt</b> and click page elements to annotate. <b>Alt + right-click</b> opens component source.

@@ -1,5 +1,5 @@
 import type { JSX } from "react";
-import { LoaderCircleIcon } from "lucide-react";
+import { LoaderCircleIcon, MessageSquareIcon } from "lucide-react";
 import { Icon } from "../../components/ui/Icon";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "zustand";
@@ -354,7 +354,9 @@ function AppContent(): JSX.Element {
               <Button
                 aria-expanded={isChatOpen}
                 aria-busy={isChatBusy}
-                startEnhancer={isChatBusy ? <Icon glyph={LoaderCircleIcon} isSpinning /> : undefined}
+                startEnhancer={
+                  <Icon glyph={isChatBusy ? LoaderCircleIcon : MessageSquareIcon} isSpinning={isChatBusy} />
+                }
                 onClick={() => setIsChatOpen(!isChatOpen)}
               >
                 Chat
