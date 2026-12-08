@@ -6,8 +6,7 @@ import {
   FieldLabel,
   FieldLegend,
   FieldSet,
-  NativeSelect,
-  NativeSelectOption,
+  OptionSelect,
 } from "@alexgorbatchev/shadcn";
 import { useId, type ReactElement } from "react";
 import type { IWorktreeSelection, RecoveryRepository as Repository } from "../types";
@@ -28,7 +27,12 @@ export function RecoveryRepository({ repository, isDisabled, onSelect }: IRecove
         onSubmit={(event) => {
           event.preventDefault();
           const path = new FormData(event.currentTarget).get("path");
-          if (typeof path === "string") void onSelect({ repositoryId: repository.id, path });
+          if (
+            typeof path === "string" &&
+            repository.worktrees.some((entry) => entry.path === path && entry.available)
+          ) {
+            void onSelect({ repositoryId: repository.id, path });
+          }
         }}
       >
         <FieldSet disabled={isDisabled || repository.switching || !!repository.blockedReason}>
@@ -36,14 +40,19 @@ export function RecoveryRepository({ repository, isDisabled, onSelect }: IRecove
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor={id}>Checkout</FieldLabel>
-              <NativeSelect key={repository.selectedPath} id={id} name="path" defaultValue={repository.selectedPath}>
-                {repository.worktrees.map((entry) => (
-                  <NativeSelectOption key={entry.path} value={entry.path} disabled={!entry.available}>
-                    {entry.branch || `Detached ${entry.head}`} · {entry.path}
-                    {entry.reason ? ` · ${entry.reason}` : ""}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
+              <OptionSelect
+                key={repository.selectedPath}
+                id={id}
+                name="path"
+                width="full"
+                defaultValue={repository.selectedPath}
+                disabled={isDisabled || repository.switching || Boolean(repository.blockedReason)}
+                options={repository.worktrees.map((entry) => ({
+                  value: entry.path,
+                  label: `${entry.branch || `Detached ${entry.head}`} · ${entry.path}${entry.reason ? ` · ${entry.reason}` : ""}`,
+                  disabled: !entry.available,
+                }))}
+              />
               {repository.blockedReason && <FieldDescription>{repository.blockedReason}</FieldDescription>}
               {repository.error && <FieldDescription role="status">{repository.error}</FieldDescription>}
             </Field>

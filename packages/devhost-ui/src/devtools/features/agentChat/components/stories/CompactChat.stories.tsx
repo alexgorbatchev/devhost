@@ -94,11 +94,12 @@ export const StopGenerationInBothViews: Story = {
       await userEvent.click(canvas.getByRole("button", { name: view }));
       deliverChatStatus("running");
       const stop = await canvas.findByRole("button", { name: "Stop Generating" });
-      const icon = stop.querySelector("svg");
-      if (!icon) throw new Error("Chat view icon is missing");
-      expect(icon.getBoundingClientRect().width).toBe(12);
-      expect(icon.getBoundingClientRect().height).toBe(12);
-      expect(getComputedStyle(icon).fill).toBe(getComputedStyle(icon).color);
+      const glyph = stop.querySelector("svg rect");
+      if (!glyph) throw new Error("Chat stop glyph is missing");
+      const bounds = glyph.getBoundingClientRect();
+      expect(bounds.width).toBe(9);
+      expect(bounds.height).toBe(9);
+      expect(getComputedStyle(glyph).fill).toBe(getComputedStyle(glyph).color);
       await userEvent.click(stop);
       await waitFor(() => expect(readSentChatCommands()).toHaveLength(index + 1));
       expect(readSentChatCommands().at(-1)).toEqual({ type: "interrupt" });

@@ -52,7 +52,7 @@ If the running checkout was deleted or Git no longer lists it, devhost stops onl
 - Relative `watch` paths follow the checkout; absolute ones do not.
 - Editor source links open files in the selected checkout.
 - New chat conversations start in the selected checkout. Existing conversations stay in the directory they started in, so start a new one after switching.
-- Startup and recovery pages offer **Switch worktree** and **Refresh worktrees** too, even when the toolbar is off.
+- On startup and recovery pages, open **Checkout** to see available worktrees and their paths. Choose one and click **Switch worktree**. **Refresh worktrees** is available even when the toolbar is off.
 
 ## Several worktrees at once
 

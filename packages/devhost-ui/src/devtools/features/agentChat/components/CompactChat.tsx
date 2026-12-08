@@ -142,8 +142,8 @@ export function CompactChat({
                   </AuiIf>
                   <AuiIf condition={(state) => state.composer.canCancel}>
                     <ComposerPrimitive.Cancel asChild>
-                      <TooltipIconButton tooltip="Stop Generating" side="bottom" variant="default">
-                        <Icon glyph={SquareIcon} size="sm" />
+                      <TooltipIconButton tooltip="Stop Generating" side="top" variant="default">
+                        <SquareIcon aria-hidden="true" fill="currentColor" viewBox="-4 -4 32 32" />
                       </TooltipIconButton>
                     </ComposerPrimitive.Cancel>
                   </AuiIf>
