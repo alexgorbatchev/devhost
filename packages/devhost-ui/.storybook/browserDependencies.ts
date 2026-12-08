@@ -5,6 +5,8 @@ export const browserDependencies: string[] = [
   "@alexgorbatchev/shadcn/assistant-ui/claude-logo",
   "@alexgorbatchev/shadcn/assistant-ui/markdown-text",
   "@alexgorbatchev/shadcn/assistant-ui/native/attachment-preview",
+  "@alexgorbatchev/shadcn/assistant-ui/native/reasoning",
+  "@alexgorbatchev/shadcn/assistant-ui/native/tool-group",
   "@alexgorbatchev/shadcn/assistant-ui/open-ai-logo",
   "@alexgorbatchev/shadcn/assistant-ui/tooltip-icon-button",
   "@codemirror/autocomplete",

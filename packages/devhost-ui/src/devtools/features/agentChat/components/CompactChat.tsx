@@ -4,6 +4,13 @@ import {
   ComposerAttachments,
 } from "@alexgorbatchev/shadcn/assistant-ui/native/attachment-preview";
 import { MarkdownText } from "@alexgorbatchev/shadcn/assistant-ui/markdown-text";
+import { Reasoning } from "@alexgorbatchev/shadcn/assistant-ui/native/reasoning";
+import { ToolFallback } from "@alexgorbatchev/shadcn/assistant-ui/native/tool-fallback-root";
+import {
+  ToolGroupContent,
+  ToolGroupRoot,
+  ToolGroupTrigger,
+} from "@alexgorbatchev/shadcn/assistant-ui/native/tool-group";
 import {
   AuiIf,
   ComposerPrimitive,
@@ -30,42 +37,83 @@ export function CompactChat({
   replyAfterMessageId,
   composerInputRef,
 }: ICompactChatProps): JSX.Element {
-  const replyIndex = useAuiState((state) => {
-    const boundary = state.thread.messages.findIndex((message) => message.id === replyAfterMessageId);
-    return state.thread.messages.findLastIndex(
-      (message, index) =>
-        index > boundary &&
-        message.role === "assistant" &&
-        message.content.some((part) => part.type === "text" && part.text.trim().length > 0),
+  const messages = useAuiState((state) => state.thread.messages);
+  const lastUser = messages.findLastIndex((message) => message.role === "user");
+  const localBoundary = messages.findIndex((message) => message.id === replyAfterMessageId);
+  const boundary = Math.max(lastUser, localBoundary);
+  const turnId = messages.at(-1)?.metadata.custom.turnId;
+  const activity = messages.flatMap((message, index) => {
+    if (message.role !== "assistant" || index <= boundary) return [];
+    const inLatestTurn = turnId
+      ? message.metadata.custom.turnId === turnId
+      : boundary >= 0 || index === messages.length - 1;
+    const hasActivity = message.content.some(
+      (part) => part.type === "tool-call" || ((part.type === "text" || part.type === "reasoning") && part.text.trim()),
     );
+    return inLatestTurn && hasActivity ? [{ id: message.id, index }] : [];
   });
   return (
     <ThreadPrimitive.Root data-testid="CompactChat" asChild>
       <div className="flex h-full min-h-0 flex-col gap-2 p-2">
-        <div
+        <ThreadPrimitive.Viewport
           role="region"
           aria-label="Latest agent response"
-          aria-live="polite"
-          aria-busy={isBusy}
-          className="min-h-0 flex-1 overflow-auto"
+          render={<div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-auto" />}
         >
-          {isBusy ? (
+          {isBusy && (
             <p role="status" className="flex items-center gap-2 text-muted-foreground">
               <Icon glyph={LoaderCircleIcon} isSpinning />
               {isAwaitingAction ? "Waiting for your response…" : "Working…"}
             </p>
-          ) : replyIndex >= 0 ? (
-            <MessageByIndexProvider index={replyIndex}>
-              <MessagePrimitive.Root asChild>
-                <article>
-                  <MessagePrimitive.Parts components={{ Text: MarkdownText }} />
-                </article>
+          )}
+          {activity.map(({ id, index }) => (
+            <MessageByIndexProvider key={id} index={index}>
+              <MessagePrimitive.Root render={<article className="min-w-0 shrink-0 wrap-break-word" />}>
+                <MessagePrimitive.GroupedParts
+                  groupBy={(part) => {
+                    if (part.type === "tool-call") return ["group-tool"];
+                    if (part.type === "reasoning") return ["group-reasoning"];
+                    return [];
+                  }}
+                >
+                  {({ part, children }) => {
+                    switch (part.type) {
+                      case "group-tool":
+                        return (
+                          <ToolGroupRoot variant="ghost">
+                            <ToolGroupTrigger count={part.indices.length} active={part.status.type === "running"} />
+                            <ToolGroupContent>{children}</ToolGroupContent>
+                          </ToolGroupRoot>
+                        );
+                      case "tool-call":
+                        return part.toolUI ?? <ToolFallback {...part} />;
+                      case "group-reasoning": {
+                        const running = part.status.type === "running";
+                        return (
+                          <Reasoning.Root streaming={running}>
+                            <Reasoning.Trigger active={running} />
+                            <Reasoning.Content aria-busy={running}>
+                              <Reasoning.Text>{children}</Reasoning.Text>
+                            </Reasoning.Content>
+                          </Reasoning.Root>
+                        );
+                      }
+                      case "reasoning":
+                        return <Reasoning {...part} />;
+                      case "text":
+                        return <MarkdownText />;
+                      default:
+                        return null;
+                    }
+                  }}
+                </MessagePrimitive.GroupedParts>
               </MessagePrimitive.Root>
             </MessageByIndexProvider>
-          ) : (
+          ))}
+          {!isBusy && activity.length === 0 && (
             <p className="text-muted-foreground">Chat with your configured coding agent.</p>
           )}
-        </div>
+        </ThreadPrimitive.Viewport>
         <ComposerPrimitive.Root render={<form className="shrink-0" />}>
           <ComposerPrimitive.AttachmentDropzone asChild>
             <div className="flex flex-col gap-1 rounded-md border border-input bg-secondary p-1.5">

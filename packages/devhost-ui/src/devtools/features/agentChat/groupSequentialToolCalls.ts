@@ -27,6 +27,7 @@ export function groupSequentialToolCalls(messages: readonly IProjectedMessage[])
     const firstPart = content[0];
     if (
       previous?.role === "assistant" &&
+      previous.metadata.custom.turnId === message.metadata.custom.turnId &&
       previous.content.at(-1)?.type === "tool-call" &&
       (!firstPart || firstPart.type === "tool-call")
     ) {

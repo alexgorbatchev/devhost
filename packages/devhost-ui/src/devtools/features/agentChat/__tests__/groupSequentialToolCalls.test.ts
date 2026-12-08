@@ -56,9 +56,9 @@ test("Claude steps with blank thinking become one message of tool calls", () => 
 });
 
 test("Codex items keep a tool sequence together across blank reasoning items", () => {
-  const item = (sequence: number, value: Record<string, unknown>): IChatEvent => ({
+  const item = (sequence: number, value: Record<string, unknown>, turnId = "turn"): IChatEvent => ({
     sequence,
-    payload: { method: "item/completed", params: { turnId: "turn", item: value } },
+    payload: { method: "item/completed", params: { turnId, item: value } },
   });
   const command = (id: string): Record<string, unknown> => ({ type: "commandExecution", id, status: "completed" });
   const events = [
@@ -66,9 +66,10 @@ test("Codex items keep a tool sequence together across blank reasoning items", (
     item(2, command("first")),
     item(3, { type: "reasoning", id: "second-thought", summary: [], content: [] }),
     item(4, command("second")),
+    item(5, command("next-turn"), "next-turn"),
   ];
   const { messages } = projectChatEvents("codex", events, []);
-  expect(messages.map((message) => message.id)).toEqual(["first"]);
+  expect(messages.map((message) => message.id)).toEqual(["first", "next-turn"]);
   expect(messages[0]).toMatchObject({ content: [{ toolCallId: "first" }, { toolCallId: "second" }] });
   expect(messages[0]?.content).toHaveLength(2);
 });

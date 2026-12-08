@@ -12,8 +12,10 @@ import {
   acknowledgeChatSend,
   deliverChatStatus,
   deliverChatReply,
+  deliverChatFrame,
   copyChatImage,
 } from "./helpers";
+import { fixture_toolSequenceEvents } from "./fixtures";
 const meta: Meta<typeof CompactChat> = {
   component: CompactChat,
   title: "@alexgorbatchev/devhost-ui/devtools/features/agentChat/components/CompactChat",
@@ -106,8 +108,8 @@ export const CompactReplyCycle: Story = {
       deliverChatStatus("running");
       await latest.findByText("Working…");
       deliverChatReply(31 + index);
-      // Completed individual messages do not replace the working state before the whole turn ends.
-      expect(latest.queryByText(`Live reply ${31 + index}.`)).toBeNull();
+      expect(await latest.findByText(`Live reply ${31 + index}.`)).toBeVisible();
+      expect(latest.getByText("Working…")).toBeVisible();
       deliverChatStatus("idle");
       await latest.findByText(`Live reply ${31 + index}.`);
     }
@@ -128,6 +130,39 @@ export const LightCompactReplyCycle: Story = {
   play: CompactReplyCycle.play,
 };
 
+export const CompactShowsLiveToolActivity: Story = {
+  beforeEach: () => installChatReloadServer(fixture_toolSequenceEvents),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await openSavedChatConversation(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Compact Chat" }));
+    const latest = within(canvas.getByRole("region", { name: "Latest agent response" }));
+    expect(await latest.findByRole("button", { name: "3 tool calls" })).toBeVisible();
+    expect(latest.getByText("Commands finished.")).toBeVisible();
+
+    deliverChatStatus("running");
+    deliverChatFrame({
+      method: "item/started",
+      params: { turnId: "next-turn", item: { type: "reasoning", id: "analysis", summary: ["Check the workspace."] } },
+    });
+    deliverChatFrame({
+      method: "item/started",
+      params: {
+        turnId: "next-turn",
+        item: { type: "commandExecution", id: "check", status: "inProgress", command: "bun test" },
+      },
+    });
+    expect(await latest.findByText("Working…")).toBeVisible();
+    expect(latest.getByRole("button", { name: /reasoning|thinking/i })).toBeVisible();
+    await userEvent.click(await latest.findByRole("button", { name: /1 tool call/i }));
+    await waitFor(() => expect(latest.getByRole("button", { name: /command/i })).toBeVisible());
+    expect(latest.queryByText("Commands finished.")).toBeNull();
+    deliverChatStatus("requires_action");
+    expect(await latest.findByText("Waiting for your response…")).toBeVisible();
+    expect(latest.getByRole("button", { name: /command/i })).toBeVisible();
+  },
+};
+
 export const WaitingForNativeResponse: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -136,7 +171,7 @@ export const WaitingForNativeResponse: Story = {
     const latest = within(canvas.getByRole("region", { name: "Latest agent response" }));
     deliverChatStatus("requires_action");
     await latest.findByText("Waiting for your response…");
-    expect(latest.queryByText(/^Reply 30:/)).toBeNull();
+    expect(latest.getByText(/^Reply 30:/)).toBeVisible();
     expect(canvas.getByRole("button", { name: "New Conversation" })).toBeEnabled();
     deliverChatStatus("idle");
     await latest.findByText(/^Reply 30:/);
