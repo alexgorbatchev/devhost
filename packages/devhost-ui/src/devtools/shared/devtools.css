@@ -7,6 +7,31 @@
 /* Shared devhost color, radius, and marker tokens (`--dh-*`), the single source for devtools and docs. */
 @import "@alexgorbatchev/devhost-design/tokens.css";
 
+/* The tooltip arrow is a rotated square. Border only its two exposed edges. */
+[data-slot="tooltip-content"] > [data-side] {
+  border: 1px solid transparent;
+}
+
+[data-slot="tooltip-content"] > [data-side="top"] {
+  border-right-color: var(--frame-edge);
+  border-bottom-color: var(--frame-edge);
+}
+
+[data-slot="tooltip-content"] > [data-side="bottom"] {
+  border-top-color: var(--frame-edge);
+  border-left-color: var(--frame-edge);
+}
+
+[data-slot="tooltip-content"] > [data-side="left"] {
+  border-top-color: var(--frame-edge);
+  border-right-color: var(--frame-edge);
+}
+
+[data-slot="tooltip-content"] > [data-side="right"] {
+  border-bottom-color: var(--frame-edge);
+  border-left-color: var(--frame-edge);
+}
+
 [data-devhost-capturing] [data-devhost-capture-exclude]:not([data-devhost-capture-include]) {
   visibility: hidden;
 }

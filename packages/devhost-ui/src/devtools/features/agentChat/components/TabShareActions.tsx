@@ -1,5 +1,5 @@
 import { TooltipIconButton } from "@alexgorbatchev/shadcn/assistant-ui/tooltip-icon-button";
-import { CameraIcon, MonitorOffIcon, MonitorUpIcon } from "lucide-react";
+import { CameraIcon, CameraOffIcon, MonitorOffIcon, MonitorUpIcon } from "lucide-react";
 import { useContext, type JSX } from "react";
 import { Icon } from "../../../../components/ui/Icon";
 import { TabShareContext } from "../TabShareContext";
@@ -12,13 +12,14 @@ export function TabShareActions(): JSX.Element | null {
     <div data-testid="TabShareActions" role="group" aria-label="Tab sharing" className="flex items-center gap-1.5">
       {sharing.stream ? (
         <TooltipIconButton
-          tooltip="Include Tab Snapshot"
+          aria-label="Include Tab Snapshot"
+          tooltip={sharing.shouldIncludeSnapshot ? "Send with a tab snapshot" : "Send without a tab snapshot"}
           side="top"
           variant={sharing.shouldIncludeSnapshot ? "secondary" : "ghost"}
           aria-pressed={sharing.shouldIncludeSnapshot}
           onClick={() => sharing.setShouldIncludeSnapshot(!sharing.shouldIncludeSnapshot)}
         >
-          <Icon glyph={CameraIcon} />
+          <Icon glyph={sharing.shouldIncludeSnapshot ? CameraIcon : CameraOffIcon} />
         </TooltipIconButton>
       ) : null}
       <TooltipIconButton

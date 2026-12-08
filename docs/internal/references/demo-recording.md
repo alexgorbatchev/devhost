@@ -1,6 +1,6 @@
 ---
 created_on: 2026-10-06 14:15
-last_modified: 2026-12-05 08:32
+last_modified: 2026-12-08 13:57
 status: current
 ---
 
@@ -245,7 +245,7 @@ When a change adds or alters a user-visible feature, update its row in the same 
 | Composer focus on open and new page context; replies followed only at the bottom; devtools keys kept from host shortcuts; Escape in composer interrupts                                                                                                                                                                                            | `guides/annotations.md`; `guides/devtools.md`, "The toolbar"; `reference/chat-api.md`                                                              | **No demo** |
 | Select page elements with source metadata, and devhost UI elements with the devhost chat directory; host-page selection plugins                                                                                                                                                                                                                    | `guides/annotations.md`, "Point at the page"; `reference/selection-plugins.md`                                                                     | **No demo** |
 | Drawing and selection above page native popovers and modal dialogs, beneath devhost UI unless the devhost chat directory is selected; send while the target stays open; retain annotated devhost surfaces in snapshots                                                                                                                             | `guides/annotations.md`, "Point at the page"                                                                                                       | **No demo** |
-| Optional Share Tab (icon button); Include Tab Snapshot toggles screenshots per message while retaining the share; drag or keyboard crop preview with Share Selected Area and Share Whole Tab; cancellation retains draft and context; resize recovery rebuilds hidden-region checks within one deadline; context clears after confirmed submission | `guides/annotations.md`, "Attach a screenshot"                                                                                                     | **No demo** |
+| Share Tab; camera and crossed-out camera show whether Send captures a snapshot; switching keeps the share active; drag or keyboard crop preview with Share Selected Area and Share Whole Tab; cancellation retains draft and context; resize recovery rebuilds hidden-region checks within one deadline; context clears after confirmed submission | `guides/annotations.md`, "Attach a screenshot"                                                                                                     | **No demo** |
 | Source-locator highlights through the retained instance control API                                                                                                                                                                                                                                                                                | `guides/react-highlight.md`                                                                                                                        | **No demo** |
 
 ### CLI

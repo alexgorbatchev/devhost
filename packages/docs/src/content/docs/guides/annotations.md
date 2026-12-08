@@ -67,7 +67,7 @@ With each marker the agent receives the element's path, nearby text, accessibili
 Screenshots are optional; markers and drawings work without them.
 
 1. Choose **Share Tab** (the screen-share icon next to **Send Message**), and pick the current tab in the browser's picker. Windows and whole screens are rejected.
-2. While **Include Tab Snapshot** (the camera) is on, each message takes a fresh screenshot of the tab. Turn it off to send messages without one.
+2. Check **Include Tab Snapshot** next to **Stop Sharing**. The camera means Send takes a fresh screenshot. The crossed-out camera means Send skips the screenshot. Click the camera to switch between the two while keeping the tab shared.
 3. Before the screenshot is sent, a preview opens. Drag to select an area, or adjust **Left**, **Top**, **Width**, and **Height** with the keyboard, then choose **Share Selected Area** or **Share Whole Tab**.
 
 **Cancel** or **Escape** in the preview cancels the send and keeps your draft and context. The share stays active until **Stop Sharing**, a reload, or you stop it in the browser; devhost never sends video, only one image per message.
