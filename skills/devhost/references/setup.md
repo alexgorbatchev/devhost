@@ -1,6 +1,6 @@
 ---
 created_on: 2026-06-26 21:23
-last_modified: 2026-12-02 14:24
+last_modified: 2026-12-16 05:38
 status: current
 ---
 
@@ -84,8 +84,6 @@ The proxy keeps its settings when the last route is removed. `devhost caddy stop
 For manual recovery, restart an individual service to reuse its assigned port. If an automatic port is occupied, choose **Restart Stack** in Services or the recovery overlay. This relaunches all managed services using the last accepted manifest, refreshes automatic ports and their injected references, and retains fixed ports, selected checkouts, control listeners, and chat sessions. External processes keep running. Check the response and retained logs for launch, routing, or restoration failures before claiming recovery, then retry the action after addressing the failure. A fixed-port conflict requires freeing the port or changing its manifest setting.
 
 Save service changes to the active checkout's manifest or an included manifest while devhost is running. Files added or deleted under an `includes` glob also change the stack. Wait for `configuration reloaded`; invalid or conflicting edits print `configuration reload rejected` and leave the running stack unchanged.
-
-Define app-owned selections under `[groups]` in included manifests, such as `app = ["app-frontend"]`, and run `devhost start app` from the root. Groups merge alongside services. Each group contains a non-empty array of service names from the merged manifest, with dependencies supplied by `dependsOn`. Group names match service naming rules, are unique across includes, and are distinct from service names. Nested groups and unknown members are rejected. Selected groups use their current membership on reload; removing a selected group removes its selection while other requested names and `alwaysStart` services remain. Stack restarts retain the requested names.
 
 Every manifest setting reloads: `name`, `killZombies`, devtools settings, including chat and page selection, and `[worktrees].enabled` apply without restarting devhost or its services. Set `[devtools.chat].prompt` to replace the default worktree, validation, local-main merge, and cleanup instructions, or to an empty string to omit them. The next send in an existing conversation receives the reloaded prompt. Running chat sessions keep running when chat is turned off, and reappear when it is turned back on. Turning worktrees on keeps the running checkout and forgets a selection an earlier run saved; turning them off while another checkout runs switches back to the root checkout, whose manifest then applies. Changing `devtools.idleTimeout` takes effect unless `--idle-timeout` is set.
 
