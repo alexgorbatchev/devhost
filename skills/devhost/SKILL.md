@@ -4,7 +4,7 @@ description: Use when running devhost, serving static files or Markdown, launchi
 author: alexgorbatchev
 metadata:
   created_on: 2026-06-26 14:23
-  last_modified: 2026-12-08 15:08
+  last_modified: 2026-12-16 04:34
   status: current
 ---
 
@@ -146,17 +146,17 @@ The `references/` files this guide links to are at <https://github.com/alexgorba
 
 ## Setup and Discovery
 
-Before drafting or updating any manifest configurations, you must run repository discovery and follow domain prompting rules.
+Before drafting or updating a manifest, run the repository discovery and domain-selection steps in the setup guide.
 
 Refer to the complete guide: [references/setup.md](references/setup.md)
 
 ## Authoring Rules
 
-When modifying or generating configurations inside `devhost.toml`, you **must** strictly adhere to these syntax, casing, and schema validation rules:
+devhost validates `devhost.toml` against these syntax, casing, and schema rules and rejects a manifest that breaks them:
 
-### Naming & Casing Conventions (Mandatory)
+### Naming & Casing Conventions
 
-- **camelCase Rule**: All manifest properties and tables across the entire TOML file **must** use standard `camelCase` naming conventions (e.g., `idleTimeout`, `killZombies`, `externalToolbars`, `bindHost`, `httpPort`, `httpsPort`, `adminAddress`, `configEditor`, `injectPort`, `dependsOn`, `primary`, etc.). devhost rejects a key written in kebab-case, snake_case, or mixed casing.
+- **camelCase Rule**: All manifest properties and tables across the entire TOML file use `camelCase` (e.g., `idleTimeout`, `killZombies`, `externalToolbars`, `bindHost`, `httpPort`, `httpsPort`, `adminAddress`, `configEditor`, `injectPort`, `dependsOn`, `primary`, etc.). devhost rejects a key written in kebab-case, snake_case, or mixed casing.
 - **Service Names**: Service keys inside `[services.<name>]` must match the regex `^[a-z][a-z0-9-]*$`.
 - **Service groups**: Define `[groups]` in each app's included manifest, with entries such as `app = ["app-frontend"]`, then run `devhost start app` from the root. Groups merge alongside services. Group names match service naming rules, are unique across included manifests, and are distinct from service names. Members form a non-empty array of service names from the complete merged manifest. Nested groups and unknown members are rejected. `devhost service list` prints individual services only. Selected groups use their current membership on reload; deleting a selected group removes its selection, retaining other requested selections and `alwaysStart` services. Stack restarts retain the requested group names. See [Setup](references/setup.md#6-configuration-hot-reload) for reload behavior.
 
