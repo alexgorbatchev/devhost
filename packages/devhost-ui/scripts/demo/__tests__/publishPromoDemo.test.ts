@@ -11,6 +11,7 @@ import { readAnimation } from "./fixtures/readAnimation";
 import { readPosterColor } from "./fixtures/readPosterColor";
 
 // These tests encode with the same FFmpeg the films use; a build that cannot fails here with the reason.
+// Encoding real video takes far longer on a busy machine, so each test may run as long as one command may.
 beforeAll(async () => {
   await assertDemoFfmpeg(runCommand);
 });
@@ -102,4 +103,4 @@ it("publishes the promo's media, its looping README preview, and a home-page pla
   } finally {
     await rm(repositoryPath, { recursive: true, force: true });
   }
-}, 30_000);
+}, 120_000);

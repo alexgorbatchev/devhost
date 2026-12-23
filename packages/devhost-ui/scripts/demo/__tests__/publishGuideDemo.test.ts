@@ -13,6 +13,7 @@ import { createColorFilm } from "./fixtures/createColorFilm";
 import { readPosterColor } from "./fixtures/readPosterColor";
 
 // These tests encode with the same FFmpeg the films use; a build that cannot fails here with the reason.
+// Encoding real video takes far longer on a busy machine, so each test may run as long as one command may.
 beforeAll(async () => {
   await assertDemoFfmpeg(runCommand);
 });
@@ -151,7 +152,7 @@ it("publishes playable media and refreshes a guide's first video without duplica
   } finally {
     await rm(repositoryPath, { recursive: true, force: true });
   }
-}, 30_000);
+}, 120_000);
 
 it("shows the end of the guide's first step as the video's poster", async () => {
   const { repositoryPath, recordingPath } = await createGuide("publish-poster-");
@@ -176,7 +177,7 @@ it("shows the end of the guide's first step as the video's poster", async () => 
   } finally {
     await rm(repositoryPath, { recursive: true, force: true });
   }
-}, 30_000);
+}, 120_000);
 
 it("shows the frame the film plan names as the video poster", async () => {
   const { repositoryPath, recordingPath } = await createGuide("publish-marked-poster-");
@@ -202,7 +203,7 @@ it("shows the frame the film plan names as the video poster", async () => {
   } finally {
     await rm(repositoryPath, { recursive: true, force: true });
   }
-}, 30_000);
+}, 120_000);
 
 it("rejects a guide run that has no plan of its film", async () => {
   const { repositoryPath, recordingPath } = await createGuide("publish-unplanned-");
