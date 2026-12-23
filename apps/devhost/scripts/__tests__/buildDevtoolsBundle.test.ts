@@ -4,6 +4,9 @@ import { resolve } from "node:path";
 
 import { buildDevtoolsBundle } from "../buildDevtoolsBundle";
 
+/** Each test runs real builds, which take far longer on a busy machine than the runner's default of 5 seconds. */
+const BUILD_TIMEOUT_MS = 60_000;
+
 let directoryPath: string;
 
 beforeEach(async () => {
@@ -52,14 +55,19 @@ describe("buildDevtoolsBundle", () => {
         expect(compressed.byteLength).toBeLessThan(content.byteLength);
       }
     },
+    BUILD_TIMEOUT_MS,
   );
 
-  test("removes obsolete release assets and retains chunks for active source-mode tabs", async () => {
-    const oldChunkPath: string = resolve(directoryPath, "assets/old-chunk.js");
-    await Bun.write(oldChunkPath, "console.log('old chunk');");
-    await buildDevtoolsBundle({ isProduction: false, outputDirectoryPath: directoryPath });
-    expect(await Bun.file(oldChunkPath).exists()).toBe(true);
-    await buildDevtoolsBundle({ outputDirectoryPath: directoryPath });
-    expect(await Bun.file(oldChunkPath).exists()).toBe(false);
-  });
+  test(
+    "removes obsolete release assets and retains chunks for active source-mode tabs",
+    async () => {
+      const oldChunkPath: string = resolve(directoryPath, "assets/old-chunk.js");
+      await Bun.write(oldChunkPath, "console.log('old chunk');");
+      await buildDevtoolsBundle({ isProduction: false, outputDirectoryPath: directoryPath });
+      expect(await Bun.file(oldChunkPath).exists()).toBe(true);
+      await buildDevtoolsBundle({ outputDirectoryPath: directoryPath });
+      expect(await Bun.file(oldChunkPath).exists()).toBe(false);
+    },
+    BUILD_TIMEOUT_MS,
+  );
 });
