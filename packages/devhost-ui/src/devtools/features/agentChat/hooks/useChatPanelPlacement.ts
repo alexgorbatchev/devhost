@@ -1,3 +1,4 @@
+import { useMediaQuery } from "@alexgorbatchev/shadcn";
 import {
   useCallback,
   useEffect,
@@ -56,7 +57,7 @@ export function useChatPanelPlacement({ isOpen }: IChatPanelPlacementOptions): I
   const headerReference = useRef<HTMLElement | null>(null);
   const [position, setPosition] = useState<IChatPanelPosition | null>(null);
   const [viewport, setViewport] = useState<IChatPanelSize>(readViewport);
-  const [isDocked, setIsDocked] = useState<boolean>(() => window.matchMedia(DOCKED_QUERY).matches);
+  const isDocked = useMediaQuery(DOCKED_QUERY);
   useEffect(() => {
     const lifetime = new AbortController();
     pristineFetch(CHAT_PANEL_PATH, { signal: lifetime.signal })
@@ -67,18 +68,10 @@ export function useChatPanelPlacement({ isOpen }: IChatPanelPlacementOptions): I
     return () => lifetime.abort();
   }, []);
   useEffect(() => {
-    const docked = window.matchMedia(DOCKED_QUERY);
-    const update = (): void => {
-      setViewport(readViewport());
-      setIsDocked(docked.matches);
-    };
+    const update = (): void => setViewport(readViewport());
     update();
     window.addEventListener("resize", update);
-    docked.addEventListener("change", update);
-    return () => {
-      window.removeEventListener("resize", update);
-      docked.removeEventListener("change", update);
-    };
+    return () => window.removeEventListener("resize", update);
   }, [isOpen]);
   const clamp = useCallback(
     (next: IChatPanelPosition): IChatPanelPosition => {

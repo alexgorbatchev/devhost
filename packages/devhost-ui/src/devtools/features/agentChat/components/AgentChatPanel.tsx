@@ -1,5 +1,5 @@
 import { AssistantRuntimeProvider } from "@assistant-ui/react";
-import { Button } from "@alexgorbatchev/shadcn";
+import { Button, ErrorAlert } from "@alexgorbatchev/shadcn";
 import { ClaudeLogo } from "@alexgorbatchev/shadcn/assistant-ui/claude-logo";
 import { OpenAILogo } from "@alexgorbatchev/shadcn/assistant-ui/open-ai-logo";
 import { lazy, Suspense, useEffect, type JSX, type ReactNode, type Ref } from "react";
@@ -179,25 +179,20 @@ export function AgentChatPanel({
             Discovering configured harnesses…
           </p>
         ) : null}
-        {chat.catalogError ? (
-          <p role="alert" className="p-2 text-destructive">
-            {chat.catalogError}
-          </p>
-        ) : null}
+        <div className="flex flex-col gap-2 p-2 empty:hidden">
+          {chat.catalogError ? (
+            <ErrorAlert title="Could not load the agents" onRetry={() => void chat.refreshCatalog()}>
+              {chat.catalogError}
+            </ErrorAlert>
+          ) : null}
+          {chat.sendError ? <ErrorAlert title={chat.sendError} /> : null}
+          {/* The header says only that the session failed; the server's reason says why. */}
+          {chat.session?.status === "error" && chat.session.error ? <ErrorAlert title={chat.session.error} /> : null}
+          {sharing?.error ? <ErrorAlert title={sharing.error} /> : null}
+        </div>
         {harness?.error ? (
           <p role="status" className="p-2 text-muted-foreground">
             {harness.error}
-          </p>
-        ) : null}
-        {chat.sendError ? (
-          <p role="alert" className="p-2 text-destructive">
-            {chat.sendError}
-          </p>
-        ) : null}
-        {/* The header says only that the session failed; the server's reason says why. */}
-        {chat.session?.status === "error" && chat.session.error ? (
-          <p role="alert" className="p-2 text-destructive">
-            {chat.session.error}
           </p>
         ) : null}
         {chat.decision ? <ChatDecisionPrompt decision={chat.decision} onDecide={chat.decide} /> : null}
@@ -208,11 +203,6 @@ export function AgentChatPanel({
         ) : null}
         <ChatDeliveryStatus state={chat.deliveryState} />
         {children}
-        {sharing?.error ? (
-          <p role="alert" className="p-2 text-destructive">
-            {sharing.error}
-          </p>
-        ) : null}
       </section>
       <AssistantRuntimeProvider runtime={chat.runtime}>
         <AgentChatBody

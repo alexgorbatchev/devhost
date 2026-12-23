@@ -14,6 +14,11 @@ import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  DescriptionDetails,
+  DescriptionList,
+  DescriptionListItem,
+  DescriptionTerm,
+  ErrorAlert,
   Table,
   TableBody,
   TableCell,
@@ -39,10 +44,12 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
             <h2 id={id}>{stack.name}</h2>
           </CardTitle>
           <CardDescription>
-            <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 text-xs">
-              <dt>Directory</dt>
-              <dd className="break-all">{stack.directory || stack.manifestPath || "—"}</dd>
-            </dl>
+            <DescriptionList orientation="aligned" density="compact">
+              <DescriptionListItem>
+                <DescriptionTerm>Directory</DescriptionTerm>
+                <DescriptionDetails>{stack.directory || stack.manifestPath || "—"}</DescriptionDetails>
+              </DescriptionListItem>
+            </DescriptionList>
           </CardDescription>
           <CardAction>
             <Badge variant="outline">PID {stack.pid}</Badge>
@@ -50,11 +57,7 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
         </CardHeader>
         <CardContent>
           <div className="flex min-w-0 flex-col gap-2">
-            {stack.error && (
-              <Alert variant="destructive">
-                <AlertDescription>{stack.error}</AlertDescription>
-              </Alert>
-            )}
+            {stack.error && <ErrorAlert title={stack.error} />}
             {!!stack.services.length && (
               <Table layout="fixed" density="compact" aria-label={`${stack.name} services`}>
                 <colgroup>
@@ -125,16 +128,20 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
               </CollapsibleTrigger>
               <CollapsibleContent>
                 <div className="flex min-w-0 flex-col gap-2 pt-2">
-                  <dl className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs text-muted-foreground">
-                    <dt>Root manifest</dt>
-                    <dd className="break-all">{stack.manifestPath || "Manifest-free file or port session"}</dd>
+                  <DescriptionList orientation="aligned" density="compact">
+                    <DescriptionListItem>
+                      <DescriptionTerm>Root manifest</DescriptionTerm>
+                      <DescriptionDetails>
+                        {stack.manifestPath || "Manifest-free file or port session"}
+                      </DescriptionDetails>
+                    </DescriptionListItem>
                     {stack.startedAt && (
-                      <>
-                        <dt>Registered</dt>
-                        <dd className="break-all">{stack.startedAt}</dd>
-                      </>
+                      <DescriptionListItem>
+                        <DescriptionTerm>Registered</DescriptionTerm>
+                        <DescriptionDetails>{stack.startedAt}</DescriptionDetails>
+                      </DescriptionListItem>
                     )}
-                  </dl>
+                  </DescriptionList>
                   {stack.configs.map((config) => (
                     <Collapsible key={config.path}>
                       <CollapsibleTrigger

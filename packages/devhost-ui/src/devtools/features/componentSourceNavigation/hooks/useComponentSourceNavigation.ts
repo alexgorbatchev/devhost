@@ -1,3 +1,4 @@
+import { useCopy } from "@alexgorbatchev/shadcn";
 import { useCallback, useEffect, useState } from "react";
 
 import { DEVTOOLS_ROOT_ATTRIBUTE_NAME } from "../../../shared/constants";
@@ -29,6 +30,7 @@ export function useComponentSourceNavigation({
   enabled = true,
 }: IUseComponentSourceNavigationParams): IUseComponentSourceNavigationResult {
   const [componentMenu, setComponentMenu] = useState<IComponentSourceMenuState | null>(null);
+  const { copy } = useCopy();
 
   const closeComponentMenu = useCallback((): void => {
     setComponentMenu(null);
@@ -48,18 +50,13 @@ export function useComponentSourceNavigation({
 
       const sourcePath: string = formatComponentSourcePath(menuItem.source, projectRootPath);
 
-      if (typeof navigator === "object" && navigator.clipboard !== undefined) {
-        try {
-          await navigator.clipboard.writeText(sourcePath);
-        } catch {
-          // Ignore clipboard failures and still attempt editor navigation.
-        }
-      }
+      // The editor opens whether or not the browser accepts the copy.
+      await copy(sourcePath);
 
       window.location.assign(menuItem.action.sourceUrl);
       closeComponentMenu();
     },
-    [closeComponentMenu, componentMenu, projectRootPath],
+    [closeComponentMenu, componentMenu, copy, projectRootPath],
   );
 
   useEffect(() => {

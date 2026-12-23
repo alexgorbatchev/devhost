@@ -1,5 +1,5 @@
 import { useCallback, useState, type ComponentProps, type JSX } from "react";
-import { expect, userEvent, waitFor } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import type { IStoppedService, IWorktreeRepository, ServiceHealth } from "../../../../shared/types";
 import { readDevtoolsStoryShadowCanvas } from "../../../../shared/components/stories/helpers";
@@ -43,7 +43,7 @@ export async function exerciseHealthPollErrorContrast(
   await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "true"));
   const panel = await canvas.findByRole("region", { name: "Services" });
   await waitFor(() => expect(panel).toBeVisible());
-  await expect(canvas.getByRole("alert").textContent).toBe(args.errorMessage);
+  await expect(within(canvas.getByRole("alert")).getByTestId("AlertDescription").textContent).toBe(args.errorMessage);
   await userEvent.unhover(trigger);
   expectReadableServiceTrigger(trigger);
   await userEvent.hover(trigger);

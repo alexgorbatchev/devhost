@@ -14,6 +14,7 @@ import {
   deliverChatReply,
   deliverChatStatus,
   isChatViewportAtBottom,
+  installCatalogThatRecovers,
   installChatReloadServer,
   installChatTargetServer,
   installHotReloadPage,
@@ -903,6 +904,21 @@ export const CloseKeepsConversationToResume: Story = {
   },
 };
 
+export const LoadsTheAgentsAgainAfterAFailure: Story = {
+  beforeEach: installCatalogThatRecovers,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Open chat" }));
+    const alert = await canvas.findByRole("alert");
+    expect(alert).toHaveTextContent("Could not load the agents");
+    expect(alert).toHaveTextContent("devhost is restarting");
+    await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
+    await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull());
+    await userEvent.click(canvas.getByRole("button", { name: "Chat Settings" }));
+    await chooseChatSetting(canvas, "Harness", "Claude Code");
+  },
+};
+
 export const HeaderShowsHarnessLogoSpinnerAndCompactState: Story = {
   render: () => <ChatReloadScene />,
   beforeEach: () => installChatReloadServer(fixture_toolSequenceEvents),
@@ -931,9 +947,8 @@ export const HeaderShowsHarnessLogoSpinnerAndCompactState: Story = {
     expect(within(moveHandle).getByTestId("Icon").getAnimations()).toHaveLength(1);
     // An error has no badge of its own, so the heading shows it, and the panel shows the server's reason.
     deliverChatStatus("error", "Codex exited with status 1 before the turn finished.");
-    expect(await within(panel).findByText("Codex exited with status 1 before the turn finished.")).toHaveAttribute(
-      "role",
-      "alert",
+    expect(await within(panel).findByRole("alert")).toHaveTextContent(
+      "Codex exited with status 1 before the turn finished.",
     );
     await waitFor(() =>
       expect(

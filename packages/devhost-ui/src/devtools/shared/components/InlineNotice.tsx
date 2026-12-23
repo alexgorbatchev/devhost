@@ -1,12 +1,23 @@
-import { useEffect, useRef, useState, type JSX, type ReactNode } from "react";
-import { AlertCircleIcon, CheckIcon, CopyIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { useCopy, type CopyStatus } from "@alexgorbatchev/shadcn";
+import { useRef, type JSX, type ReactNode } from "react";
+import { AlertCircleIcon, CheckIcon, CopyIcon, TriangleAlertIcon, XIcon, type LucideIcon } from "lucide-react";
 
 import { Icon } from "../../../components/ui/Icon";
 
 import { Alert, AlertAction, AlertDescription, AlertTitle } from "../../../components/ui/Alert";
 
 type InlineNoticeTone = "default" | "danger";
-type CopyState = { kind: "idle" } | { kind: "copied" } | { kind: "error"; message: string };
+
+interface ICopyControl {
+  glyph: LucideIcon;
+  label: string;
+}
+
+const COPY_CONTROLS: Readonly<Record<CopyStatus, ICopyControl>> = {
+  idle: { glyph: CopyIcon, label: "Copy to clipboard" },
+  copied: { glyph: CheckIcon, label: "Copied" },
+  failed: { glyph: AlertCircleIcon, label: "Copy failed. Copy again" },
+};
 
 interface IInlineNoticeProps {
   action?: ReactNode;
@@ -27,67 +38,17 @@ export function InlineNotice({
 }: IInlineNoticeProps): JSX.Element {
   const descriptionReference = useRef<HTMLDivElement | null>(null);
   const titleReference = useRef<HTMLDivElement | null>(null);
-  const [copyState, setCopyState] = useState<CopyState>({ kind: "idle" });
-  const resetTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const { copy, status: copyStatus } = useCopy();
+  const copyControl = COPY_CONTROLS[copyStatus];
 
-  useEffect(() => {
-    return () => {
-      if (resetTimer.current !== null) {
-        clearTimeout(resetTimer.current);
-      }
-    };
-  }, []);
-
-  const scheduleReset = (): void => {
-    if (resetTimer.current !== null) {
-      clearTimeout(resetTimer.current);
-    }
-    resetTimer.current = setTimeout(() => setCopyState({ kind: "idle" }), 3000);
-  };
-
-  const handleCopy = async (): Promise<void> => {
-    const titleText = titleReference.current?.textContent?.trim() ?? "";
-    const bodyText = descriptionReference.current?.textContent?.trim() ?? "";
-    const payload = titleText.length > 0 && bodyText.length > 0 ? `${titleText}\n\n${bodyText}` : titleText || bodyText;
-    if (payload.length === 0) {
-      return;
-    }
-    if (typeof navigator === "undefined" || navigator.clipboard === undefined) {
-      setCopyState({
-        kind: "error",
-        message: "Clipboard unavailable (requires a secure context: https or localhost).",
-      });
-      scheduleReset();
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(payload);
-      setCopyState({ kind: "copied" });
-      scheduleReset();
-    } catch (error) {
-      setCopyState({
-        kind: "error",
-        message: error instanceof Error ? error.message : "Copy failed.",
-      });
-      scheduleReset();
-    }
+  const handleCopy = (): void => {
+    const texts = [titleReference.current, descriptionReference.current].map((element) => element?.textContent?.trim());
+    const payload = texts.filter(Boolean).join("\n\n");
+    if (payload.length > 0) void copy(payload);
   };
 
   const showCopy = tone === "danger";
   const hasAction = action !== undefined || onDismiss !== undefined || showCopy;
-
-  let copyIcon: JSX.Element;
-  let copyLabel: string;
-  if (copyState.kind === "copied") {
-    copyIcon = <Icon glyph={CheckIcon} />;
-    copyLabel = "Copied";
-  } else if (copyState.kind === "error") {
-    copyIcon = <Icon glyph={AlertCircleIcon} />;
-    copyLabel = `Copy failed: ${copyState.message}`;
-  } else {
-    copyIcon = <Icon glyph={CopyIcon} />;
-    copyLabel = "Copy to clipboard";
-  }
 
   return (
     <Alert data-testid={testId} variant={tone === "danger" ? "destructive" : "default"}>
@@ -95,34 +56,27 @@ export function InlineNotice({
       {/* Stacks the message under its title so a long message wraps beneath the title instead of beside it. */}
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         {title !== undefined ? <AlertTitle ref={titleReference}>{title}</AlertTitle> : null}
-        <AlertDescription ref={descriptionReference}>
-          {children}
-          {copyState.kind === "error" ? (
-            <span
-              className="mt-0.5 block text-xs font-normal opacity-90"
-              data-testid="InlineNotice--copy-error"
-              role="status"
-            >
-              {copyState.message}
-            </span>
-          ) : null}
-        </AlertDescription>
+        <AlertDescription ref={descriptionReference}>{children}</AlertDescription>
+        {/* Outside the description, so that copying again copies the notice alone. */}
+        {copyStatus === "failed" ? (
+          <p className="m-0 text-xs font-normal opacity-90" data-testid="InlineNotice--copy-error" role="status">
+            Copy failed. Select the text to copy it.
+          </p>
+        ) : null}
       </div>
       {hasAction ? (
         <AlertAction>
           {action}
           {showCopy ? (
             <button
-              aria-label={copyLabel}
               className="grid size-5 place-items-center rounded-sm text-current hover:bg-black/15"
               data-testid="InlineNotice--copy"
-              title={copyLabel}
+              title={copyControl.label}
               type="button"
-              onClick={() => {
-                void handleCopy();
-              }}
+              onClick={handleCopy}
             >
-              {copyIcon}
+              <Icon glyph={copyControl.glyph} />
+              <span className="sr-only">{copyControl.label}</span>
             </button>
           ) : null}
           {onDismiss !== undefined ? (

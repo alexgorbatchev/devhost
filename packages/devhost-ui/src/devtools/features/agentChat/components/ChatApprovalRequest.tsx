@@ -1,4 +1,4 @@
-import { Button } from "@alexgorbatchev/shadcn";
+import { Button, ErrorAlert } from "@alexgorbatchev/shadcn";
 import { SquareIcon } from "lucide-react";
 import { Icon } from "../../../../components/ui/Icon";
 import { ApprovalCard } from "@alexgorbatchev/shadcn/assistant-ui/approval-card";
@@ -70,11 +70,7 @@ export function ChatApprovalRequest({
         onDeny={() => answer(approval.deny)}
         statusLabel={isSent ? "Decision sent; waiting for the harness." : undefined}
       />
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ErrorAlert title={error} /> : null}
       <Button type="button" variant="outline" onClick={interrupt}>
         <Icon glyph={SquareIcon} />
         Stop Turn

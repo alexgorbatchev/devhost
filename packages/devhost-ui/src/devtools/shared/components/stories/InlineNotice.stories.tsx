@@ -119,12 +119,35 @@ export const CopyError: Story = {
 
       await waitFor(() =>
         expect(shadowCanvas.getByTestId("InlineNotice--copy-error")).toHaveTextContent(
-          "Clipboard unavailable (requires a secure context: https or localhost).",
+          "Copy failed. Select the text to copy it.",
         ),
       );
-      await expect(shadowCanvas.getByTestId("InlineNotice--copy")).toHaveAccessibleName(
-        /Copy failed: Clipboard unavailable/,
+      await expect(shadowCanvas.getByTestId("InlineNotice--copy")).toHaveAccessibleName("Copy failed. Copy again");
+    } finally {
+      restore();
+    }
+  },
+};
+
+// The message about the refused copy is not part of the notice, so it must not reach the clipboard.
+export const CopyAgainAfterAnError: Story = {
+  args: CopyError.args,
+  play: async ({ canvasElement }): Promise<void> => {
+    const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    const writeText = fn().mockRejectedValueOnce(new Error("Write permission denied.")).mockResolvedValue(undefined);
+    const restore = stubClipboard({ writeText });
+
+    try {
+      await userEvent.click(shadowCanvas.getByTestId("InlineNotice--copy"));
+      await shadowCanvas.findByTestId("InlineNotice--copy-error");
+
+      await userEvent.click(shadowCanvas.getByTestId("InlineNotice--copy"));
+
+      await waitFor(() => expect(shadowCanvas.getByTestId("InlineNotice--copy")).toHaveAccessibleName("Copied"));
+      await expect(writeText).toHaveBeenLastCalledWith(
+        "Restart failed\n\nCould not reach devhost at http://127.0.0.1:4000.",
       );
+      await expect(shadowCanvas.queryByTestId("InlineNotice--copy-error")).toBeNull();
     } finally {
       restore();
     }

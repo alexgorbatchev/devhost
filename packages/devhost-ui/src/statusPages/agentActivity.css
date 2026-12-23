@@ -2,6 +2,8 @@
 @import "./statusPages.css";
 @import "@alexgorbatchev/shadcn/assistant-ui.css";
 @import "@alexgorbatchev/shadcn/assistant-ui/markdown.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/native/thread.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/native/tool-fallback-root.css";
 
 @source "./hooks";
 @source "./listActivityAgents.ts";

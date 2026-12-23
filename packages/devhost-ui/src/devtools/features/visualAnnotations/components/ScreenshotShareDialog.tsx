@@ -6,6 +6,7 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  ErrorAlert,
 } from "@alexgorbatchev/shadcn";
 import { useState, type JSX } from "react";
 import { cropTabSnapshot } from "../cropTabSnapshot";
@@ -52,11 +53,7 @@ export function ScreenshotShareDialog({ snapshot, onShare, onCancel }: IScreensh
           <p role="status" className="shrink-0 text-xs text-muted-foreground">
             {area ? `Selected area: ${area.width} × ${area.height}` : "No area selected."}
           </p>
-          {error ? (
-            <p role="alert" className="text-sm text-destructive">
-              {error}
-            </p>
-          ) : null}
+          {error ? <ErrorAlert title={error} /> : null}
           <DialogFooter>
             <Button variant="ghost" onClick={onCancel}>
               Cancel

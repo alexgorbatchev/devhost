@@ -4,6 +4,19 @@
 @import "@alexgorbatchev/shadcn/assistant-ui.css";
 @import "@alexgorbatchev/shadcn/assistant-ui/markdown.css";
 
+/* Utilities of the library entry points devtools import: one source list for each. Add an entry's list with its import. */
+@import "@alexgorbatchev/shadcn/sources/core.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/approval-card.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/claude-logo.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/markdown-text.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/native/attachment-preview.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/native/reasoning.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/native/thread.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/native/tool-fallback-root.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/native/tool-group.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/open-ai-logo.css";
+@import "@alexgorbatchev/shadcn/sources/assistant-ui/tooltip-icon-button.css";
+
 /* Shared devhost color, radius, and marker tokens (`--dh-*`), the single source for devtools and docs. */
 @import "@alexgorbatchev/devhost-design/tokens.css";
 
@@ -77,7 +90,6 @@
 @custom-variant dark (&:where(:host([data-theme="dark"]) *, [data-devhost-story-theme][data-theme="dark"] *));
 
 @source "../../**/*.{ts,tsx}";
-@source "../../../node_modules/@alexgorbatchev/shadcn/dist";
 
 /*
  * Visual design reference: packages/design/references/devtools.html
@@ -246,6 +258,11 @@
   --ag-text: 12px;
   --ag-heading: 13px;
   --ag-leading: 1.35;
+  --ag-cell-leading: calc(16 / 12);
+  --ag-cell-x: 6px;
+  --ag-target-min: 0px;
+  --ag-target-min-width: auto;
+  --ag-target-basis: 0%;
   --ag-control-h: 20px;
   --ag-control-x: 6px;
   --ag-control-gap: 4px;
@@ -254,8 +271,18 @@
   --ag-panel-padding: 8px;
   --ag-panel-padding-sm: 6px;
   --ag-field-gap: 8px;
+  --ag-section-gap: 16px;
+  --ag-item-min-h: 24px;
   --ag-shadow: var(--dh-shadow);
+  --ag-font-mono: var(--ag-font);
   --radius: var(--dh-radius-md);
+  --ag-radius-xs: var(--dh-radius-sm);
+  --ag-radius-sm: var(--dh-radius-sm);
+  --ag-radius-md: var(--dh-radius-md);
+  --ag-radius-xl: var(--dh-radius-md);
+  --media-edge: var(--input);
+  --target-emphasis: #4a0a3a;
+  --target-emphasis-contrast: #ffffff;
   --faint-foreground: var(--dh-fg-faint);
   --destructive-soft: var(--dh-danger-soft);
   --terminal-background: var(--dh-term-bg);

@@ -569,6 +569,23 @@ export function installUnavailableHarnessCatalog(): VoidFunction {
   return restoreCatalog;
 }
 
+/** Refuses the first request for the agents, as a devhost that is restarting does, and answers the ones after it. */
+export function installCatalogThatRecovers(): VoidFunction {
+  const restoreCatalog = installPageChatCatalog();
+  const catalogFetch = globalThis.fetch;
+  let isRefusing = true;
+  const fetch: FetchFunction = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), window.location.href);
+    if (isRefusing && url.pathname === "/__devhost__/chat/harnesses") {
+      isRefusing = false;
+      return new Response("devhost is restarting", { status: 503 });
+    }
+    return catalogFetch(input, init);
+  };
+  Reflect.set(globalThis, "fetch", fetch);
+  return restoreCatalog;
+}
+
 export function installPageChatCatalog(): VoidFunction {
   const originalFetch = globalThis.fetch;
   const fetch: FetchFunction = async (input, init) => {

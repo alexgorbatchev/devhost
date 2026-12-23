@@ -1,10 +1,10 @@
+import { RelativeTime } from "@alexgorbatchev/shadcn";
 import { ArrowUpRightIcon, BotIcon, LoaderCircleIcon } from "lucide-react";
 import type { JSX } from "react";
 import { Icon } from "../../../../components/ui/Icon";
 import { cn } from "../../../../lib/utils";
 import { ToolbarPopover } from "../../../shared/components/ToolbarPopover";
 import type { RunningAgent } from "../../../shared/readRunningAgents";
-import { formatAgentActivity } from "../formatAgentActivity";
 
 const STATE_LABELS: Readonly<Record<RunningAgent["state"], string>> = {
   working: "Working",
@@ -23,11 +23,9 @@ const STATE_DOT_CLASS_NAMES: Readonly<Record<RunningAgent["state"], string>> = {
 /** The checkout root needs no path: the panel already lists only agents in this checkout. */
 const CHECKOUT_ROOT = ".";
 
-function describeAgentStatus(agent: RunningAgent, now: number): string {
-  const parts = [STATE_LABELS[agent.state]];
-  if (agent.subdirectory !== CHECKOUT_ROOT) parts.push(agent.subdirectory);
-  parts.push(formatAgentActivity(agent.lastActivity, now));
-  return parts.join(" · ");
+function describeAgentState(agent: RunningAgent): string {
+  const label = STATE_LABELS[agent.state];
+  return agent.subdirectory === CHECKOUT_ROOT ? label : `${label} · ${agent.subdirectory}`;
 }
 
 interface IRunningAgentsPanelProps {
@@ -93,7 +91,8 @@ export function RunningAgentsPanel({ agents, activityURL }: IRunningAgentsPanelP
                   agent.state === "waiting" ? "text-warning" : "text-muted-foreground",
                 )}
               >
-                {describeAgentStatus(agent, Date.now())}
+                {describeAgentState(agent)} · {/* A clock ahead of this one still reads as the past. */}
+                <RelativeTime value={Math.min(agent.lastActivity, Date.now())} />
               </p>
             </div>
           </li>

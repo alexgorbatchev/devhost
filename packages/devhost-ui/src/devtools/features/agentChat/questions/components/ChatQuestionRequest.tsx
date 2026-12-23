@@ -1,5 +1,5 @@
 import { getChatQuestionAnswers } from "../getChatQuestionAnswers";
-import { Button } from "@alexgorbatchev/shadcn";
+import { Button, ErrorAlert } from "@alexgorbatchev/shadcn";
 import { CheckIcon, SquareIcon } from "lucide-react";
 import { Icon } from "../../../../../components/ui/Icon";
 import { useState, type ReactElement } from "react";
@@ -59,11 +59,7 @@ export function ChatQuestionRequest({
           onChange={(answer) => setAnswers((current) => ({ ...current, [question.id]: answer }))}
         />
       ))}
-      {error ? (
-        <p role="alert" className="text-xs text-destructive">
-          {error}
-        </p>
-      ) : null}
+      {error ? <ErrorAlert title={error} /> : null}
       {isSent ? (
         <p role="status" className="text-xs text-muted-foreground">
           Answers sent; waiting for the harness.

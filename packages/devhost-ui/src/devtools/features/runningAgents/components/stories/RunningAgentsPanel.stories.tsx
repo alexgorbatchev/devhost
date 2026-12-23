@@ -53,10 +53,19 @@ export const ListsEachAgentsState: Story = {
     const rows = await canvas.findAllByTestId("RunningAgentsPanel--agent");
     expect(rows).toHaveLength(3);
     expect(rows[0]).toHaveTextContent("codex");
-    expect(rows[0]).toHaveTextContent("Waiting for approval · packages/ui · 2m ago");
+    expect(rows[0]).toHaveTextContent("Waiting for approval · packages/ui · 2 min ago");
     expect(rows[1]).toHaveTextContent("claude-code · fix-heading · this chat");
     expect(rows[1]).toHaveTextContent(/^claude-code · fix-heading · this chatWorking · just now$/);
-    expect(rows[2]).toHaveTextContent("Running, state unknown · 2m ago");
+    expect(rows[2]).toHaveTextContent("Running, state unknown · 2 min ago");
+  },
+};
+
+export const TreatsAClockAheadOfThisOneAsJustNow: Story = {
+  args: { agents: [{ ...working, lastActivity: Date.now() + 3_600_000 }] },
+  play: async ({ canvasElement }) => {
+    const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    await userEvent.click(canvas.getByRole("button", { name: "Running agents: 1" }));
+    expect(await canvas.findByTestId("RunningAgentsPanel--agent")).toHaveTextContent(/Working · just now$/);
   },
 };
 

@@ -1,10 +1,9 @@
 import {
-  Alert,
-  AlertDescription,
   Button,
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
+  ErrorAlert,
   Separator,
 } from "@alexgorbatchev/shadcn";
 import type { ReactElement } from "react";
@@ -41,11 +40,7 @@ export function RecoveryPage({ initial, status, client }: IRecoveryPageProps): R
           {recovery.isBusy && <p role="status">Working…</p>}
         </div>
         {recovery.error && (
-          <Alert variant="destructive" id="error">
-            <AlertDescription>
-              <p className="whitespace-pre-wrap">{recovery.error}</p>
-            </AlertDescription>
-          </Alert>
+          <ErrorAlert id="error" title={<span className="whitespace-pre-wrap">{recovery.error}</span>} />
         )}
         {state.repositories.length > 0 && (
           <section id="worktrees" aria-labelledby="worktrees-title" className="flex min-w-0 flex-col gap-4">
