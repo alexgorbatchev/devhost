@@ -247,7 +247,11 @@ impl Runtime {
         // Serialize allocation through Caddy's bind and retain prior choices.
         static PORTS: std::sync::OnceLock<std::sync::Mutex<std::collections::BTreeSet<u16>>> =
             std::sync::OnceLock::new();
-        let mut allocated = PORTS.get_or_init(Default::default).lock().unwrap();
+        // The set stays valid when a start panics, so one failed test must not fail every later one.
+        let mut allocated = PORTS
+            .get_or_init(Default::default)
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         let root = tempfile::tempdir().unwrap();
         let listeners: Vec<_> = (0..3)
             .map(|_| {
