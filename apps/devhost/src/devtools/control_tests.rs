@@ -6,7 +6,31 @@ use crate::services::{
 use async_tungstenite::{tokio::connect_async, tungstenite::Message};
 use futures_util::StreamExt;
 use serde_json::{Value, json};
-use std::{fs, path::Path, thread, time::Duration};
+use std::{
+    fs,
+    path::Path,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+        mpsc::{self, RecvTimeoutError},
+    },
+    thread,
+    time::Duration,
+};
+
+/// Answers the server's validation requests until the test stops it. Dropping the runtime control shuts the server
+/// down, so the validator keeps it while a slow test is between requests and hands it back at the end.
+struct Validator {
+    is_stopped: Arc<AtomicBool>,
+    worker: thread::JoinHandle<RuntimeControl>,
+}
+
+impl Validator {
+    fn stop(self) -> RuntimeControl {
+        self.is_stopped.store(true, Ordering::Release);
+        self.worker.join().unwrap()
+    }
+}
 
 struct Fixture {
     // Stop the listener and sampler before removing their configuration directory.
@@ -70,23 +94,32 @@ impl Fixture {
         )
     }
 
-    fn validate_candidates(&mut self) -> thread::JoinHandle<()> {
+    fn validate_candidates(&mut self) -> Validator {
         let control = self.control.take().unwrap();
         let root = self.root.path().join("devhost.toml");
-        thread::spawn(move || {
-            while let Ok(RuntimeRequest::CheckConfig {
-                path,
-                content,
-                result,
-            }) = control.requests.recv_timeout(Duration::from_millis(500))
-            {
-                let validation =
-                    crate::manifest::read_with_override_env(&root, &path, &content, None)
-                        .map(|_| ())
-                        .map_err(|e| e.message);
-                let _ = result.send(validation);
+        let is_stopped = Arc::new(AtomicBool::new(false));
+        let stopped = is_stopped.clone();
+        let worker = thread::spawn(move || {
+            while !stopped.load(Ordering::Acquire) {
+                match control.requests.recv_timeout(Duration::from_millis(20)) {
+                    Ok(RuntimeRequest::CheckConfig {
+                        path,
+                        content,
+                        result,
+                    }) => {
+                        let validation =
+                            crate::manifest::read_with_override_env(&root, &path, &content, None)
+                                .map(|_| ())
+                                .map_err(|e| e.message);
+                        let _ = result.send(validation);
+                    }
+                    Err(RecvTimeoutError::Timeout) => {}
+                    Ok(_) | Err(RecvTimeoutError::Disconnected) => break,
+                }
             }
-        })
+            control
+        });
+        Validator { is_stopped, worker }
     }
 }
 
@@ -159,7 +192,7 @@ fn configuration_editor_creates_private_machine_config_directory_on_first_save()
     let mut fixture = Fixture::new();
     let path = fixture.root.path().join("new/config/devhost/config.toml");
     fixture.handle.live.set_config_path(Some(path.clone()));
-    let worker = fixture.validate_candidates();
+    let validator = fixture.validate_candidates();
     let (status, saved) = fixture.json(
         "config/save",
         json!({"path":path,"content":"domainSuffix='localhost'\n","baseVersion":""}),
@@ -183,13 +216,13 @@ fn configuration_editor_creates_private_machine_config_directory_on_first_save()
             0o700
         );
     }
-    worker.join().unwrap();
+    validator.stop();
 }
 
 #[test]
 fn configuration_editor_checks_versions_validation_permissions_and_disabled_state() {
     let mut fixture = Fixture::new();
-    let worker = fixture.validate_candidates();
+    let validator = fixture.validate_candidates();
     let path = fixture.root.path().join("devhost.toml");
     let original = fs::read_to_string(&path).unwrap();
     let (status, body) = fixture.request("GET", "config/files", "", &[]);
@@ -289,7 +322,9 @@ fn configuration_editor_checks_versions_validation_permissions_and_disabled_stat
     fixture.manifest.devtools.config_editor_enabled = false;
     fixture.handle.live.update_manifest(&fixture.manifest);
     assert_eq!(fixture.request("GET", "config/files", "", &[]).0, 404);
-    worker.join().unwrap();
+    // The runtime stops taking requests while its server still answers.
+    let mut control = validator.stop();
+    control.requests = mpsc::channel().1;
     fixture.manifest.devtools.config_editor_enabled = true;
     fixture.handle.live.update_manifest(&fixture.manifest);
     let (status, unavailable) =

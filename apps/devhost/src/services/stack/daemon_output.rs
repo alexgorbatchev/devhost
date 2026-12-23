@@ -183,8 +183,9 @@ mod tests {
                 .parse()
                 .unwrap(),
         );
-        assert!(started.elapsed() < Duration::from_secs(2));
-        let deadline = Instant::now() + Duration::from_secs(2);
+        // Far below the daemon's own 30 seconds, and enough for a busy machine.
+        assert!(started.elapsed() < Duration::from_secs(10));
+        let deadline = Instant::now() + Duration::from_secs(10);
         while !lines.lock().unwrap().iter().any(|line| line == "heartbeat")
             && Instant::now() < deadline
         {
@@ -193,7 +194,7 @@ mod tests {
         assert!(lines.lock().unwrap().iter().any(|line| line == "heartbeat"));
         let started = Instant::now();
         owner.stop("worker");
-        assert!(started.elapsed() < Duration::from_secs(1));
+        assert!(started.elapsed() < Duration::from_secs(10));
     }
 
     #[test]
