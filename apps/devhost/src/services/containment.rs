@@ -1015,13 +1015,14 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let pid_file = dir.path().join("grandchild.pid");
         let token = create_service_containment_token();
-        // Spawn a parent that forks a short-lived grandchild and exits immediately,
-        // reparenting the grandchild to this subreaper process.
+        // Spawn a parent that forks a grandchild and exits immediately, reparenting the grandchild
+        // to this subreaper process. The grandchild outlives the setup below, so that a parallel
+        // test in this process cannot reap it before its identity is recorded.
         let mut parent = Command::new("sh")
             .args([
                 "-c",
                 &format!(
-                    "sleep 0.5 & echo $! > {}.tmp && mv {}.tmp {}",
+                    "sleep 60 & echo $! > {}.tmp && mv {}.tmp {}",
                     pid_file.to_string_lossy(),
                     pid_file.to_string_lossy(),
                     pid_file.to_string_lossy()
@@ -1047,7 +1048,8 @@ mod tests {
         orphan_watchlist()
             .lock()
             .unwrap()
-            .insert(grandchild_pid, identity);
+            .insert(grandchild_pid, identity.clone());
+        signal_identity(grandchild_pid, &identity, libc::SIGKILL);
         // Wait for grandchild to become zombie and verify reap_orphaned_descendants() reaps it.
         let reap_deadline = std::time::Instant::now() + Duration::from_secs(5);
         while procid::read_linux_stat(grandchild_pid).is_ok() {
