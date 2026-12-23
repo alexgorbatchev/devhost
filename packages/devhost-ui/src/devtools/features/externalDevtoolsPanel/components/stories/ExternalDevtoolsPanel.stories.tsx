@@ -116,7 +116,7 @@ export const TanStackLifecycle: Story = {
     const body = within(document.body);
     const launcher = await canvas.findByRole("button", { name: "TanStack" });
     const root = body.getByTestId("tanstack_devtools");
-    await expect(within(root).getByLabelText("Open TanStack Devtools")).not.toBeVisible();
+    await waitFor(() => expect(within(root).getByLabelText("Open TanStack Devtools")).not.toBeVisible());
     await userEvent.click(launcher);
     await waitFor(() => expect(body.getByTestId("tanstack-devtools-panel")).toHaveAttribute("data-open", "true"));
     await userEvent.keyboard("{Escape}");
@@ -124,14 +124,14 @@ export const TanStackLifecycle: Story = {
     await userEvent.click(canvas.getByRole("button", { name: "Toggle aggregation" }));
     await waitFor(() => expect(canvas.queryByRole("button", { name: "TanStack" })).toBeNull());
     const nativeOpen = within(root).getByRole("button", { name: "Open TanStack Devtools" });
-    await expect(nativeOpen).toBeVisible();
+    await waitFor(() => expect(nativeOpen).toBeVisible());
     await userEvent.click(nativeOpen);
     await waitFor(() => expect(body.getByTestId("tanstack-devtools-panel")).toHaveAttribute("data-open", "true"));
     await userEvent.click(canvas.getByRole("button", { name: "Toggle aggregation" }));
     await waitFor(() =>
       expect(canvas.getByRole("button", { name: "TanStack" })).toHaveAttribute("aria-pressed", "true"),
     );
-    await expect(within(root).getByLabelText("Close TanStack Devtools")).not.toBeVisible();
+    await waitFor(() => expect(within(root).getByLabelText("Close TanStack Devtools")).not.toBeVisible());
     await userEvent.click(canvas.getByRole("button", { name: "Remount shell" }));
     await waitFor(() => expect(root.isConnected).toBe(false));
     await waitFor(() =>
@@ -144,7 +144,7 @@ export const TanStackLifecycle: Story = {
     );
     await userEvent.click(canvas.getByRole("button", { name: "Toggle toolbar mount" }));
     await waitFor(() => expect(document.querySelector("[data-devhost-external-devtools-style]")).toBeNull());
-    await expect(body.getByRole("button", { name: "Open TanStack Devtools" })).toBeVisible();
+    await waitFor(() => expect(body.getByRole("button", { name: "Open TanStack Devtools" })).toBeVisible());
     await userEvent.click(canvas.getByRole("button", { name: "Toggle toolbar mount" }));
     await canvas.findByRole("button", { name: "TanStack" });
     await userEvent.click(canvas.getByRole("button", { name: "Toggle shell" }));
@@ -152,7 +152,7 @@ export const TanStackLifecycle: Story = {
     await expect(body.queryByTestId("tanstack_devtools")).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Toggle shell" }));
     await expect(await canvas.findByRole("button", { name: "TanStack" })).toHaveAttribute("aria-pressed", "false");
-    await expect(body.getByLabelText("Open TanStack Devtools")).not.toBeVisible();
+    await waitFor(() => expect(body.getByLabelText("Open TanStack Devtools")).not.toBeVisible());
   },
 };
 
