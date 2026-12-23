@@ -625,7 +625,8 @@ fn global_restart_works_outside_a_project_and_preserves_serve_sessions() {
     assert_eq!(after[0].pid, after[1].pid);
     assert_eq!(after[1].pid, after[2].pid);
     for stack in &before {
-        assert!(!stack.is_alive());
+        // The restart returns after 3 seconds even if the old supervisor is still exiting.
+        wait_until(|| !stack.is_alive());
         let replacement = after
             .iter()
             .find(|replacement| replacement.name == stack.name)
@@ -836,7 +837,8 @@ fn global_restart_retires_deleted_launch_directories_and_restarts_healthy_stacks
             .count()
             == 2
     });
-    assert!(before.iter().all(|stack| !stack.is_alive()));
+    // The restart returns after 3 seconds even if the old supervisor is still exiting.
+    wait_until(|| before.iter().all(|stack| !stack.is_alive()));
     let after = read_live_stacks(&caddy).unwrap();
     assert_eq!(after.len(), 1);
     assert_eq!(after[0].name, "healthy");

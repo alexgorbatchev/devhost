@@ -1093,7 +1093,8 @@ mod tests {
         let _direct_guard = register_direct_child(direct_pid);
         let reap_untracked_deadline = std::time::Instant::now() + Duration::from_secs(5);
         while procid::read_linux_stat(untracked_pid).is_ok() {
-            reap_orphaned_descendants_with_grace(Duration::from_millis(40));
+            // A shorter grace could reap a child that a parallel test in this process has yet to wait for.
+            reap_orphaned_descendants();
             if std::time::Instant::now() >= reap_untracked_deadline {
                 break;
             }
