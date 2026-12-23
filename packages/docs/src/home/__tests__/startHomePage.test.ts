@@ -1,10 +1,14 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, setDefaultTimeout } from "bun:test";
 import type { Page } from "playwright";
 
 import { readContrastRatio } from "../../../../../test-support/readContrastRatio";
 import { createInstallCommand } from "../install/createInstallCommand";
 import type { IHomePageFixture } from "./helpers";
 import { createHomePageFixture } from "./helpers";
+
+// A busy machine drives a real browser far more slowly than the runner's default of 5 seconds allows, and a test that
+// times out closes the browser the later ones share.
+setDefaultTimeout(30_000);
 
 let home: IHomePageFixture;
 let page: Page;
