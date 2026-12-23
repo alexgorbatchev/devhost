@@ -1,6 +1,7 @@
+import { openReconnectingStream } from "@alexgorbatchev/shadcn/reconnecting-stream";
+
 import { pristineWebSocket } from "./pristineFetch";
 
-const normalClosureCode: number = 1_000;
 const initialReconnectDelayMilliseconds: number = 1_000;
 const maximumReconnectDelayMilliseconds: number = 10_000;
 
@@ -9,7 +10,8 @@ type StreamMessageHandler = (event: MessageEvent) => void;
 
 export interface IReconnectingWebSocketHandlers {
   /**
-   * The connection was lost. Another one is opened after a delay, unless this handler closes the stream.
+   * The connection was lost, or the first one could not be made. Others are tried until one opens, unless this handler
+   * closes the stream.
    */
   onDisconnect?: StreamEventHandler;
   /** The server ended the stream normally. It stays closed. */
@@ -35,70 +37,26 @@ export function openReconnectingWebSocket(
   url: string,
   handlers: IReconnectingWebSocketHandlers,
 ): IReconnectingWebSocket {
-  let websocket: WebSocket | null = null;
-  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  let reconnectDelayMilliseconds: number = initialReconnectDelayMilliseconds;
-  let isClosed: boolean = false;
-
-  const connect = (): void => {
-    const connection: WebSocket = pristineWebSocket(url);
-
-    websocket = connection;
-    connection.addEventListener("open", (): void => {
-      if (isClosed) {
-        return;
-      }
-
-      reconnectDelayMilliseconds = initialReconnectDelayMilliseconds;
-      handlers.onOpen?.();
-    });
-    // A socket still delivers messages between `close()` and its close event.
-    connection.addEventListener("message", (event: MessageEvent): void => {
-      if (!isClosed) {
-        handlers.onMessage(event);
-      }
-    });
-    connection.addEventListener("close", (event: CloseEvent): void => {
-      websocket = null;
-
-      if (isClosed) {
-        return;
-      }
-
-      if (event.code === normalClosureCode) {
-        isClosed = true;
+  const stream = openReconnectingStream<WebSocket>({
+    connect: () => pristineWebSocket(url),
+    events: { message: handlers.onMessage },
+    onOpen: (): void => handlers.onOpen?.(),
+    onStateChange: (state): void => {
+      if (state === "reconnecting") {
+        handlers.onDisconnect?.();
+      } else if (state === "ended") {
         handlers.onEnd?.();
-        return;
       }
-
-      handlers.onDisconnect?.();
-
-      if (isClosed) {
-        return;
-      }
-
-      reconnectTimer = setTimeout((): void => {
-        reconnectTimer = null;
-        connect();
-      }, reconnectDelayMilliseconds);
-      reconnectDelayMilliseconds = Math.min(reconnectDelayMilliseconds * 2, maximumReconnectDelayMilliseconds);
-    });
-  };
-
-  connect();
+    },
+    retryDelay: (failureCount: number): number =>
+      Math.min(initialReconnectDelayMilliseconds * 2 ** (failureCount - 1), maximumReconnectDelayMilliseconds),
+  });
 
   return {
-    close: (): void => {
-      isClosed = true;
-
-      if (reconnectTimer !== null) {
-        clearTimeout(reconnectTimer);
-        reconnectTimer = null;
-      }
-
-      websocket?.close(normalClosureCode, "devtools unmounted");
-    },
+    close: (): void => stream.close("devtools unmounted"),
     send: (data: string): boolean => {
+      const websocket: WebSocket | null = stream.getSource();
+
       if (websocket === null || websocket.readyState !== WebSocket.OPEN) {
         return false;
       }
