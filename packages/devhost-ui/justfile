@@ -27,4 +27,4 @@ install-browser:
 
 # Start interactive Storybook dev server
 storybook:
-    bun storybook dev --ci --port 6006
+    bun ./node_modules/.bin/storybook dev --ci --port 6006
