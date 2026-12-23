@@ -38,9 +38,13 @@ pub(super) fn get(origin: &str, path: &str) -> ureq::http::Response<ureq::Body> 
         .unwrap()
 }
 
+/// Changes answer only once the stack has stopped or restarted, which takes longer on a busy machine than a read may.
 pub(super) fn post(origin: &str, path: &str, value: Value) -> ureq::http::Response<ureq::Body> {
     client()
         .post(format!("{origin}/__devhost__/{path}"))
+        .config()
+        .timeout_global(Some(Duration::from_secs(30)))
+        .build()
         .header("Origin", origin)
         .header("Content-Type", "application/json")
         .send(value.to_string())
