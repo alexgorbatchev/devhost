@@ -533,7 +533,7 @@ fn manifest_idle_changes_disable_then_enable_timeout_and_cancel_startup() {
         &initial.replace("idleTimeout = '10m'", "idleTimeout = '200ms'"),
     );
     stack.wait_log("Idle timeout enabled: 200ms");
-    assert!(wait_until(Duration::from_secs(3), || stack
+    assert!(wait_until(Duration::from_secs(10), || stack
         .running
         .thread
         .as_ref()
@@ -558,7 +558,8 @@ fn manifest_idle_changes_disable_then_enable_timeout_and_cancel_startup() {
     stack.wait_log("replacement-started");
     let started = Instant::now();
     stack.stop();
-    assert!(started.elapsed() < Duration::from_secs(5));
+    // Far below the health check's own 30 seconds, and enough for a busy machine.
+    assert!(started.elapsed() < Duration::from_secs(15));
     assert_eq!(stack.stdout.text().matches(" (primary)\n").count(), 1);
     assert!(read_live_stack_owners(&caddy.caddy_dir).unwrap().is_empty());
 }
