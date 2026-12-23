@@ -9,6 +9,8 @@ import {
 import type { ReactElement } from "react";
 import { useRecovery } from "../hooks/useRecovery";
 import type { IRecoveryClient, RecoveryState } from "../types";
+import { LogScrollArea } from "./LogScrollArea";
+import { RecoveryLogs } from "./RecoveryLogs";
 import { RecoveryRepository } from "./RecoveryRepository";
 import { StatusFrame } from "./StatusFrame";
 
@@ -72,9 +74,9 @@ export function RecoveryPage({ initial, status, client }: IRecoveryPageProps): R
             Recent logs
           </CollapsibleTrigger>
           <CollapsibleContent>
-            <pre id="logs" className="mt-3 max-h-96 overflow-auto whitespace-pre-wrap wrap-anywhere">
-              {state.logs.join("\n")}
-            </pre>
+            <LogScrollArea>
+              <RecoveryLogs lines={state.logs} />
+            </LogScrollArea>
           </CollapsibleContent>
         </Collapsible>
       </div>

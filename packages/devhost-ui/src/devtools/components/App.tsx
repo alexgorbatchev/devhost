@@ -261,6 +261,7 @@ function AppContent(): JSX.Element {
           onTrackedRequestSettled={settleHotReloadRequest}
           toolbarPosition={devtoolsPosition}
           toolbarEdgeInset={toolbarEdgeInset}
+          isMinimapVisible={shouldRenderMinimap}
         />
       ) : null}
       {displayedComponentMenu !== null ? (

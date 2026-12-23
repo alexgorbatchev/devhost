@@ -193,10 +193,11 @@
 :host,
 [data-devhost-story-theme] {
   /* Layers, bottom to top: `overlay` (cursor highlights), `popover` (menus), `dock` (the toolbar), `edge`
-     (minimap and chat), `modal`, `annotation` (selection and drawings), `annotation-controls` (tools and hint).
-     They sit near the 32-bit z-index ceiling to stay above host-page overlays. Each value has at most six
-     significant digits because the bundle's CSS minifier rounds numbers to six, which would otherwise collapse
-     neighbouring layers into one z-index and leave stacking to DOM order. */
+     (minimap and chat), `modal`, `annotation` (selection and drawings), `annotation-controls` (tools and hint),
+     `annotation-modal` (chat's own dialogs, unless they are being annotated). They sit near the 32-bit z-index
+     ceiling to stay above host-page overlays. Each value has at most six significant digits because the bundle's
+     CSS minifier rounds numbers to six, which would otherwise collapse neighbouring layers into one z-index and
+     leave stacking to DOM order. */
   --devhost-z-overlay: 2147410000;
   --devhost-z-popover: 2147420000;
   --devhost-z-dock: 2147430000;
@@ -204,6 +205,7 @@
   --devhost-z-modal: 2147450000;
   --devhost-z-annotation: 2147460000;
   --devhost-z-annotation-controls: 2147470000;
+  --devhost-z-annotation-modal: 2147480000;
   --devhost-minimap-collapsed-width: 12px;
   --devhost-duration-fade: 120ms;
   --devhost-color-scheme: dark;

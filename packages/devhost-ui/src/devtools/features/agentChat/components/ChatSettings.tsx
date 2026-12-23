@@ -69,7 +69,7 @@ export function ChatSettings({ chat, isBusy }: IChatSettingsProps): JSX.Element 
           <div className="flex flex-col gap-field-gap">
             <DialogHeader>
               <DialogTitle>Chat Settings</DialogTitle>
-              <DialogDescription>Choose Your Harness, Model, And Conversation.</DialogDescription>
+              <DialogDescription>Choose your harness, model, and conversation.</DialogDescription>
             </DialogHeader>
             <FieldGroup>
               <Field>

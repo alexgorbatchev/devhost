@@ -45,7 +45,7 @@ export const Default: Story = {
     );
     // The first field stands as far from the description as the next field from the first.
     const harness = within(dialog).getByRole("combobox", { name: "Harness" }).getBoundingClientRect();
-    const description = within(dialog).getByText("Choose Your Harness, Model, And Conversation.");
+    const description = within(dialog).getByText("Choose your harness, model, and conversation.");
     const harnessGap =
       within(dialog).getByText("Harness").getBoundingClientRect().top - description.getBoundingClientRect().bottom;
     const modelGap = within(dialog).getByText("Model").getBoundingClientRect().top - harness.bottom;
@@ -79,6 +79,11 @@ export const InjectedSettingsReceivePointerInput: Story = {
         ),
       ).toBe(true),
     );
+    // The backdrop dims the page's annotation tools with everything else outside the dialog.
+    const tools = shadowCanvas.getByLabelText("Page Annotation Tools").getBoundingClientRect();
+    expect(
+      (root as ShadowRoot).elementFromPoint(tools.left + tools.width / 2, tools.top + tools.height / 2),
+    ).toHaveAttribute("data-slot", "dialog-overlay");
     await waitFor(() => expect(model).toBeEnabled());
     await nativeUserEvent.click(model);
     // The list renders in the devtools shadow root, where the page's pointer input reaches it.

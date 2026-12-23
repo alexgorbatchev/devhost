@@ -169,12 +169,17 @@ export const AnnotateDevhostUI: Story = {
     const select = await shadowCanvas.findByRole("button", { name: "Select Elements" });
     const settings = shadowCanvas.getByRole("button", { name: "Chat Settings" });
     await userEvent.click(select);
+    const hint = await shadowCanvas.findByRole("status", { name: "Annotation selection" });
+    await expect(hint).toHaveTextContent("Click elements to add context. Esc to finish.");
     await userEvent.click(settings);
     await expect(await shadowCanvas.findByRole("region", { name: "Page context" })).toHaveTextContent("#1");
     expect(shadowCanvas.queryByRole("dialog", { name: "Chat Settings" })).toBeNull();
     await userEvent.click(select);
     await expect(select).toHaveAttribute("aria-pressed", "false");
+    await userEvent.click(shadowCanvas.getByRole("button", { name: "Arrow" }));
+    await expect(hint).toHaveTextContent("Drag to draw an arrow. Esc to cancel.");
     await userEvent.click(shadowCanvas.getByRole("button", { name: "Box" }));
+    await expect(hint).toHaveTextContent("Drag to draw a box. Esc to cancel.");
     const surface = shadowCanvas.getByRole("img", { name: "Annotation drawing canvas" });
     const chat = shadowCanvas.getByRole("complementary", { name: "Agent chat" }).getBoundingClientRect();
     const x = chat.left + 30;
@@ -189,6 +194,10 @@ export const AnnotateDevhostUI: Story = {
     await userEvent.click(settings);
     const dialog = await shadowCanvas.findByRole("dialog", { name: "Chat Settings" });
     await waitFor(() => expect(dialog).toBeVisible());
+    // The dialog is devhost UI as well, so the marks and the tools that make them stay above it.
+    const tools = shadowCanvas.getByLabelText("Page Annotation Tools");
+    const { left, top } = tools.getBoundingClientRect();
+    expect(tools.contains(shadowRoot.elementFromPoint(left + 4, top + 4))).toBe(true);
   },
 };
 

@@ -30,7 +30,7 @@ export const Running: Story = {
     await userEvent.click(configuration);
     await expect(configuration).toHaveAttribute("aria-expanded", "true");
     await expect(canvas.getByText("Root manifest")).toBeVisible();
-    await expect(canvas.getByText("/workspace/shop/devhost.toml", { exact: true, selector: "dd" })).toBeVisible();
+    await expect(canvas.getByText("/workspace/shop/devhost.toml", { exact: true, selector: "dd span" })).toBeVisible();
     await expect(canvas.getByText("2026-10-25T00:00:00Z")).toBeVisible();
     const pathEdges = ["/workspace/shop/devhost.toml", "/home/user/.config/devhost/config.toml"].map(
       (path) => canvas.getByText(path, { selector: "button span" }).getBoundingClientRect().left,
@@ -91,7 +91,7 @@ export const Unavailable: Story = {
     );
     await expect(canvas.queryByRole("link")).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: "Configuration · 0 files" }));
-    await expect(canvas.getByText("/workspace/shop/devhost.toml", { exact: true, selector: "dd" })).toBeVisible();
+    await expect(canvas.getByText("/workspace/shop/devhost.toml", { exact: true, selector: "dd span" })).toBeVisible();
   },
 };
 

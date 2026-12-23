@@ -10,6 +10,7 @@ import {
   type JSX,
   type RefObject,
 } from "react";
+import { cn } from "../../../../lib/utils";
 import { AnnotationSelectionOverlay } from "../../annotationComposer/components/AnnotationSelectionOverlay";
 import { AnnotationSelectionHint } from "../../annotationComposer/components/AnnotationSelectionHint";
 import {
@@ -59,6 +60,7 @@ interface IPageChatProps {
   onTrackedRequestSettled?: () => void;
   toolbarPosition?: DevtoolsPosition;
   toolbarEdgeInset?: number | null;
+  isMinimapVisible?: boolean;
 }
 
 export function PageChat({
@@ -76,6 +78,7 @@ export function PageChat({
   onTrackedRequestSettled,
   toolbarPosition,
   toolbarEdgeInset,
+  isMinimapVisible,
 }: IPageChatProps): JSX.Element {
   const sharing = useTabShare();
   const screenshotSelection = useScreenshotSelection(sharing.stream);
@@ -193,6 +196,8 @@ export function PageChat({
   const isContextDisabled = isCapturing || chat.isPreparing;
   const composerInputReference = useChatComposerFocus({ isOpen, contextCount: selectedTargets.length + shapes.length });
   const hasPageMarks: boolean = isSelectionMode || tool !== null || selectedTargets.length > 0 || shapes.length > 0;
+  // A chat dialog covers the page's annotation tools with everything else, unless the dialog is itself being marked.
+  const areMarksAboveDialogs: boolean = isAnnotatingDevhost && hasPageMarks && screenshotSelection.snapshot === null;
   const marks = (
     <>
       <AnnotationSelectionOverlay {...selection} />
@@ -226,7 +231,13 @@ export function PageChat({
           ref={annotationReference}
           isVisible={isOpen || hasPageMarks || screenshotSelection.snapshot !== null}
         >
-          <div ref={portalReference} className="pointer-events-auto relative z-(--devhost-z-modal)" />
+          <div
+            ref={portalReference}
+            className={cn(
+              "pointer-events-auto relative",
+              areMarksAboveDialogs ? "z-(--devhost-z-modal)" : "z-(--devhost-z-annotation-modal)",
+            )}
+          />
           {screenshotSelection.snapshot ? (
             <Suspense fallback={null}>
               <ScreenshotShareDialog
@@ -238,7 +249,11 @@ export function PageChat({
           ) : null}
           <AnnotationSelectionHint
             isVisible={isSelectionMode || tool !== null}
-            text={tool ? `Drag To Draw A ${tool}. Esc To Cancel.` : "Click Elements To Add Context. Esc To Finish."}
+            text={
+              tool
+                ? `Drag to draw ${tool === "arrow" ? "an" : "a"} ${tool}. Esc to cancel.`
+                : "Click elements to add context. Esc to finish."
+            }
           />
           {isAnnotatingDevhost ? marks : null}
           {isSelectionEnabled && (isOpen || isSelectionMode || tool !== null) ? (
@@ -262,6 +277,7 @@ export function PageChat({
             composerInputRef={composerInputReference}
             toolbarPosition={toolbarPosition}
             toolbarEdgeInset={toolbarEdgeInset}
+            isMinimapVisible={isMinimapVisible}
             headerControls={
               onTargetChange ? (
                 <ChatTargetToggle target={target} isDisabled={chat.isPreparing} onTargetChange={onTargetChange} />

@@ -151,7 +151,15 @@ export const App: Story = {
 
     await expect(shadowCanvas.queryByRole("complementary", { name: "Agent chat" })).toBeNull();
     await userEvent.click(within(toolbar).getByRole("button", { name: "Chat" }));
-    await expect(await shadowCanvas.findByRole("complementary", { name: "Agent chat" })).toBeVisible();
+    const chat = await shadowCanvas.findByRole("complementary", { name: "Agent chat" });
+    await expect(chat).toBeVisible();
+    // Beside the minimap strip, chat ends where the toolbar does and leaves the whole strip in view.
+    const minimap = shadowRoot.querySelector("[data-testid='LogMinimap--canvas']");
+    expect(chat.getBoundingClientRect().right).toBe(toolbar.getBoundingClientRect().right);
+    expect(chat.getBoundingClientRect().right).toBeLessThanOrEqual(minimap?.getBoundingClientRect().left ?? 0);
+    expect(within(chat).getByRole("button", { name: "Move Chat Panel" })).toHaveAccessibleDescription(
+      "Arrow keys move chat, Home returns it",
+    );
     await userEvent.click(shadowCanvas.getByRole("button", { name: "Collapse Chat" }));
     await expect(shadowCanvas.queryByRole("complementary", { name: "Agent chat" })).toBeNull();
   },

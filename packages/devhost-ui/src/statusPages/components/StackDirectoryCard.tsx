@@ -29,6 +29,7 @@ import {
 import { ArrowUpRightIcon, ChevronDownIcon, FileCodeIcon } from "lucide-react";
 import { useId, type ComponentProps, type ReactElement } from "react";
 import type { DirectoryStack } from "../types";
+import { PathText } from "./PathText";
 
 interface IStackDirectoryCardProps {
   stack: DirectoryStack;
@@ -54,7 +55,9 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
             <DescriptionList orientation="aligned" density="compact">
               <DescriptionListItem>
                 <DescriptionTerm>Directory</DescriptionTerm>
-                <DescriptionDetails>{stack.directory || stack.manifestPath || "—"}</DescriptionDetails>
+                <DescriptionDetails>
+                  <PathText path={stack.directory || stack.manifestPath || "—"} />
+                </DescriptionDetails>
               </DescriptionListItem>
             </DescriptionList>
           </CardDescription>
@@ -108,11 +111,7 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
                           {!service.urls.length && (
                             <p className="text-sm text-muted-foreground whitespace-normal">No HTTP URL</p>
                           )}
-                          {service.directory && (
-                            <p className="text-xs text-muted-foreground whitespace-normal break-all">
-                              {service.directory}
-                            </p>
-                          )}
+                          {service.directory && <PathText path={service.directory} isSecondary />}
                         </div>
                       </TableCell>
                     </TableRow>
@@ -139,7 +138,11 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
                     <DescriptionListItem>
                       <DescriptionTerm>Root manifest</DescriptionTerm>
                       <DescriptionDetails>
-                        {stack.manifestPath || "Manifest-free file or port session"}
+                        {stack.manifestPath ? (
+                          <PathText path={stack.manifestPath} />
+                        ) : (
+                          "Manifest-free file or port session"
+                        )}
                       </DescriptionDetails>
                     </DescriptionListItem>
                     {stack.startedAt && (
@@ -157,7 +160,7 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
                       >
                         <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-left">
                           <span className="min-w-[10ch] shrink-0 text-muted-foreground">{config.kind} ·</span>
-                          <span className="min-w-0 break-all">{config.path}</span>
+                          <PathText path={config.path} />
                         </span>
                         <ChevronDownIcon data-icon="inline-end" />
                       </CollapsibleTrigger>

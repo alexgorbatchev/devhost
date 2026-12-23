@@ -45,7 +45,7 @@ export function StackDirectoryPage({ stacks, query }: IStackDirectoryPageProps):
             <Badge variant="secondary">
               {stacks.length} {stacks.length === 1 ? "stack" : "stacks"}
             </Badge>
-            <Badge variant="outline">
+            <Badge variant="secondary">
               {urlCount} {urlCount === 1 ? "URL" : "URLs"}
             </Badge>
           </div>

@@ -1,10 +1,8 @@
-import Anser from "anser";
 import { RotateCwIcon } from "lucide-react";
 
 import { Icon } from "../../../../components/ui/Icon";
 import { useEffect, useId, useRef, useState, type JSX } from "react";
 
-import { cn } from "../../../../lib/utils";
 import { Button, InlineNotice } from "../../../shared";
 import { STATUS_PAGE_ATTRIBUTE_NAME } from "../../../shared/constants";
 import { pristineFetch } from "../../../shared/pristineFetch";
@@ -12,6 +10,7 @@ import { restartServices } from "../../../shared/restartServices";
 import { RestartStackButton } from "../../../shared/components/RestartStackButton";
 import type { ServiceHealth, ServiceLogEntry } from "../../../shared/types";
 import { reloadPage } from "../../../shared/reloadPage";
+import { ServiceCrashLog } from "./ServiceCrashLog";
 
 interface IServiceCrashOverlayProps {
   services: ServiceHealth[];
@@ -81,28 +80,7 @@ export function ServiceCrashOverlay({ services, entries }: IServiceCrashOverlayP
                 {isRestarting ? `Restarting ${service.name}…` : `Restart ${service.name}`}
               </Button>
             </div>
-            <div
-              aria-label={`${service.name} logs`}
-              role="region"
-              tabIndex={0}
-              className="min-h-0 flex-1 overflow-auto rounded-sm border bg-card p-2"
-            >
-              {serviceEntries.length === 0 ? (
-                <p className="m-0 text-muted-foreground">No retained logs for this service.</p>
-              ) : (
-                <ol className="m-0 list-none p-0">
-                  {serviceEntries.map((entry) => (
-                    <li
-                      key={entry.id}
-                      className={cn("whitespace-pre-wrap break-words", entry.stream === "stderr" && "text-destructive")}
-                    >
-                      <span className="sr-only">{entry.stream}: </span>
-                      {Anser.ansiToText(entry.line)}
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </div>
+            <ServiceCrashLog serviceName={service.name} entries={serviceEntries} />
           </section>
         );
       })}

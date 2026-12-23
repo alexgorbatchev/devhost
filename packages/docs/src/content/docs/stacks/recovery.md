@@ -14,7 +14,7 @@ These pages work for every hostname alias and path route, with or without the de
 
 ## When a service fails
 
-If a service fails to start, fails its health check, exits, or stops answering, its hostname shows the error and its recent logs:
+If a service fails to start, fails its health check, exits, or stops answering, its hostname shows the error and its recent logs, starting at the newest line:
 
 - **Managed services** get a **Restart <service>** button. It is enabled once the stack has finished starting, and disabled while a restart runs. A failed attempt shows its error and can be retried.
 - **External services** (`managed = false`) show their status only; recover them outside devhost.

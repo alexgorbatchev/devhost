@@ -24,6 +24,14 @@ export const Running: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByText("1 stack")).toBeVisible();
     await expect(canvas.getByText("2 URLs")).toBeVisible();
+    // Both are counts, so they share one badge style.
+    const readBadgeStyle = (count: string): string => {
+      const badge = canvas.getByText(count).closest('[data-slot="badge"]');
+      if (badge === null) throw new Error(`"${count}" is not in a badge.`);
+      const { backgroundColor, borderColor, borderRadius } = getComputedStyle(badge);
+      return [backgroundColor, borderColor, borderRadius].join(" ");
+    };
+    await expect(readBadgeStyle("2 URLs")).toBe(readBadgeStyle("1 stack"));
     const filter = canvas.getByRole("searchbox", { name: "Filter stacks" });
     await userEvent.type(filter, "shop.localhost");
     await expect(filter).toHaveValue("shop.localhost");
@@ -105,11 +113,13 @@ export const MultipleStacks: Story = {
         );
       }
       expect(
-        within(shop).getByText("/workspace/shop/devhost.toml", { exact: true, selector: "dd" }).getBoundingClientRect()
-          .left,
+        within(shop)
+          .getByText("/workspace/shop/devhost.toml", { exact: true, selector: "dd span" })
+          .getBoundingClientRect().left,
       ).toBe(
-        within(api).getByText("/workspace/shop/devhost.toml", { exact: true, selector: "dd" }).getBoundingClientRect()
-          .left,
+        within(api)
+          .getByText("/workspace/shop/devhost.toml", { exact: true, selector: "dd span" })
+          .getBoundingClientRect().left,
       );
     });
   },
