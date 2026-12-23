@@ -110,22 +110,17 @@ export const CopyError: Story = {
     title: "Restart failed",
     tone: "danger",
   },
+  globals: { devhostTheme: "dark" },
   play: async ({ canvasElement }): Promise<void> => {
-    const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
-    const restore = stubClipboard(undefined);
+    await expectReadableCopyError(canvasElement);
+  },
+};
 
-    try {
-      await userEvent.click(shadowCanvas.getByTestId("InlineNotice--copy"));
-
-      await waitFor(() =>
-        expect(shadowCanvas.getByTestId("InlineNotice--copy-error")).toHaveTextContent(
-          "Copy failed. Select the text to copy it.",
-        ),
-      );
-      await expect(shadowCanvas.getByTestId("InlineNotice--copy")).toHaveAccessibleName("Copy failed. Copy again");
-    } finally {
-      restore();
-    }
+export const CopyErrorLight: Story = {
+  ...CopyError,
+  globals: { devhostTheme: "light" },
+  play: async ({ canvasElement }): Promise<void> => {
+    await expectReadableCopyError(canvasElement);
   },
 };
 
@@ -178,6 +173,25 @@ async function expectErrorNoticeToStandOut(canvasElement: HTMLElement): Promise<
   ).toBeGreaterThanOrEqual(3);
   await expect(readContrastRatio(shadowCanvas.getByTestId("AlertTitle"))).toBeGreaterThanOrEqual(4.5);
   await expect(readContrastRatio(shadowCanvas.getByTestId("AlertDescription"))).toBeGreaterThanOrEqual(4.5);
+}
+
+async function expectReadableCopyError(canvasElement: HTMLElement): Promise<void> {
+  const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+  const restore = stubClipboard(undefined);
+
+  try {
+    await userEvent.click(shadowCanvas.getByTestId("InlineNotice--copy"));
+
+    await waitFor(() =>
+      expect(shadowCanvas.getByTestId("InlineNotice--copy-error")).toHaveTextContent(
+        "Copy failed. Select the text to copy it.",
+      ),
+    );
+    await expect(shadowCanvas.getByTestId("InlineNotice--copy")).toHaveAccessibleName("Copy failed. Copy again");
+    await expect(readContrastRatio(shadowCanvas.getByTestId("InlineNotice--copy-error"))).toBeGreaterThanOrEqual(4.5);
+  } finally {
+    restore();
+  }
 }
 
 interface IClipboardStub {

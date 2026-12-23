@@ -151,6 +151,7 @@
 
   /* Frame: opaque fill + inner edge of opposite lightness + outer halo ring. On a dark page the light
      edge separates the surface; on a light page the dark halo (dark theme) or dark edge (light theme) does. */
+  --shadow-toolbar-divider: -1px 0 0 var(--border);
   --shadow-frame: 0 0 0 1px var(--halo), var(--drop-shadow);
   /* Host-content markers: colored stroke sandwiched between a white and a black hairline, so at least one
      layer contrasts with any host pixel. */
@@ -381,7 +382,9 @@
     display: block;
   }
 
+  /* Chromium positions the bar absolutely and centers it on the top edge, which hides its upper half. */
   [data-slot="usage-meter"]::-webkit-meter-bar {
+    position: static;
     height: 100%;
     border: 0;
     border-radius: 0;

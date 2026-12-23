@@ -70,7 +70,7 @@ export function ToolbarPopover({
         className={cn(
           "flex max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap",
           triggerAppearance === "segment"
-            ? "min-h-6 border-l border-border px-2 focus-visible:-outline-offset-2 enabled:hover:bg-secondary aria-expanded:bg-accent aria-expanded:shadow-[inset_0_-2px_0_var(--primary)] group-data-[position=top-right]/toolbar:aria-expanded:shadow-[inset_0_2px_0_var(--primary)]"
+            ? "min-h-6 px-2 shadow-toolbar-divider focus-visible:-outline-offset-2 enabled:hover:bg-secondary aria-expanded:bg-accent aria-expanded:shadow-[-1px_0_0_var(--border),inset_0_-2px_0_var(--primary)] group-data-[position=top-right]/toolbar:aria-expanded:shadow-[-1px_0_0_var(--border),inset_0_2px_0_var(--primary)]"
             : "rounded-sm p-0 focus-visible:outline-offset-2 enabled:hover:brightness-110 aria-expanded:ring-2 aria-expanded:ring-primary aria-expanded:ring-offset-1 aria-expanded:ring-offset-card",
           triggerTone === "alert" && "font-semibold",
         )}

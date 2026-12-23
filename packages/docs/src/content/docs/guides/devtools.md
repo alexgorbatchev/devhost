@@ -40,6 +40,7 @@ The toolbar stays out of your page's way:
 - Clicks around it reach your page, and its styles never mix with your page's styles.
 - It stays above your page's popovers and modal dialogs, and chat keeps working while a modal is open.
 - Keys you type into it, such as in the chat composer, never trigger your page's shortcuts. Click the page to give it the keyboard back.
+- devhost's own pages, such as the recovery page and rendered Markdown, leave room for it, so their last lines always scroll clear.
 
 ## Hot reload notice
 

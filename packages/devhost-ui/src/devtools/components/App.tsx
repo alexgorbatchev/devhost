@@ -41,6 +41,7 @@ import { DevtoolsToolbar } from "../shared/components/DevtoolsToolbar";
 import { ToolbarSegment } from "../shared/components/ToolbarSegment";
 import { DevtoolsTopLayer } from "../shared/components/DevtoolsTopLayer";
 import { useRetainedValue } from "../shared/hooks/useRetainedValue";
+import { useStatusPageToolbarInset } from "../shared/hooks/useStatusPageToolbarInset";
 import { ColorSchemeProvider, resolveRoutedServiceForUrl, useResolvedColorScheme } from "../shared";
 import { DEFAULT_RESTART_SERVICES_SHORTCUT } from "../shared/constants";
 import { selectRestartTarget } from "../shared/selectRestartTarget";
@@ -151,6 +152,7 @@ function AppContent(): JSX.Element {
       ? ""
       : `${controlOrigin}/__devhost__/agents/activity?${new URLSearchParams({ pageURL: window.location.href, chatTarget })}`;
   const [toolbarEdgeInset, setToolbarEdgeInset] = useState<number | null>(null);
+  useStatusPageToolbarInset(devtoolsPosition, toolbarEdgeInset);
   const shouldRenderToolbar: boolean = statusEnabled || externalToolbarsEnabled || chatEnabled || configEditorEnabled;
   const hotReloadClient = useHotReloadClient();
   const isHotReloadNoticeDismissed = useStore(settingsStore, (state) => state.chat.isHotReloadNoticeDismissed);

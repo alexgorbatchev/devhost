@@ -59,7 +59,7 @@ export function InlineNotice({
         <AlertDescription ref={descriptionReference}>{children}</AlertDescription>
         {/* Outside the description, so that copying again copies the notice alone. */}
         {copyStatus === "failed" ? (
-          <p className="m-0 text-xs font-normal opacity-90" data-testid="InlineNotice--copy-error" role="status">
+          <p className="m-0 text-xs font-normal" data-testid="InlineNotice--copy-error" role="status">
             Copy failed. Select the text to copy it.
           </p>
         ) : null}

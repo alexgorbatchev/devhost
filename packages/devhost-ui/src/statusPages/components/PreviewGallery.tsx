@@ -38,7 +38,7 @@ export function PreviewGallery(): ReactElement {
   return (
     <main
       data-testid="PreviewGallery"
-      className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-8 p-4 py-8 sm:p-8 sm:py-12 wrap-anywhere"
+      className="page-frame mx-auto flex w-full max-w-5xl flex-col gap-8 p-4 py-8 sm:p-8 sm:py-12 wrap-anywhere"
     >
       <header className="flex flex-col gap-3">
         <p className="text-sm text-muted-foreground">devhost / development</p>

@@ -55,9 +55,10 @@ export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
       data-devhost-capture-exclude=""
       data-testid="DevtoolsToolbar"
     >
+      {/* Each segment draws its divider in the gap before it, so the bar clips the divider of a segment that starts a row. */}
       <div
         aria-label="devhost"
-        className="flex min-h-6.5 max-w-full shrink-0 flex-wrap items-stretch overflow-hidden rounded-md border border-edge bg-card text-card-foreground shadow-frame"
+        className="flex min-h-6.5 max-w-full shrink-0 flex-wrap items-stretch gap-x-px overflow-hidden rounded-md border border-edge bg-card text-card-foreground shadow-frame"
         data-testid="DevtoolsToolbar--bar"
         role="toolbar"
       >
@@ -83,7 +84,7 @@ export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
         </button>
         {isCollapsed ? (
           <span
-            className="flex items-center border-l border-border px-1"
+            className="flex items-center px-1 shadow-toolbar-divider"
             data-testid="DevtoolsToolbar--collapsed-indicator"
           >
             {props.collapsedIndicator}

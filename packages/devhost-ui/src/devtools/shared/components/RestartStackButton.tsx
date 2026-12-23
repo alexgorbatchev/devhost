@@ -1,6 +1,7 @@
 import { useState, type JSX } from "react";
 
 import { Button } from "../../../components/ui/Button";
+import { STATUS_PAGE_ATTRIBUTE_NAME } from "../constants";
 import { pristineFetch } from "../pristineFetch";
 import { restartStack } from "../restartStack";
 import { InlineNotice } from "./InlineNotice";
@@ -37,7 +38,7 @@ export function RestartStackButton({
     setErrorMessage(error);
     setIsPending(false);
     onPendingChange(false);
-    if (error === null && document.body.hasAttribute("data-devhost-recovery")) reloadPage();
+    if (error === null && document.body.hasAttribute(STATUS_PAGE_ATTRIBUTE_NAME)) reloadPage();
   };
   const handleRestartChanged = async (): Promise<void> => {
     if (onRestartChanged === undefined) return;

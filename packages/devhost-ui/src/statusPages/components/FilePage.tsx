@@ -49,7 +49,7 @@ export function FilePage({ data }: IFilePageProps): ReactElement {
   return (
     <main
       data-testid="FilePage"
-      className="mx-auto flex min-h-svh w-full max-w-5xl flex-col gap-6 p-4 py-8 sm:p-8 sm:py-12 wrap-anywhere"
+      className="page-frame mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 py-8 sm:p-8 sm:py-12 wrap-anywhere"
     >
       <header className="flex flex-wrap items-center justify-between gap-4">
         <FileBreadcrumbs breadcrumbs={data.breadcrumbs} />

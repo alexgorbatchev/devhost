@@ -6,6 +6,18 @@
 
 @source "./components";
 
+/*
+ * The outermost element of a page. It fills the viewport. The injected toolbar floats over these pages and reports
+ * the height it takes at its edge of the viewport; the page reserves that height outside its frame, so its first and
+ * last lines can always scroll clear of the toolbar.
+ */
+@utility page-frame {
+  --page-inset-top: var(--devhost-toolbar-inset-top, 0px);
+  --page-inset-bottom: var(--devhost-toolbar-inset-bottom, 0px);
+  min-height: calc(100svh - var(--page-inset-top) - var(--page-inset-bottom));
+  margin-block: var(--page-inset-top) var(--page-inset-bottom);
+}
+
 /* Standalone documents own their root; the injected toolbar keeps its separate Shadow DOM theme. */
 :root {
   --background: var(--dh-surface);

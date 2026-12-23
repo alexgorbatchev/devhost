@@ -28,7 +28,7 @@ export function ToolbarSegment({
       ref={ref}
       aria-label={ariaLabel}
       className={cn(
-        "flex min-h-6 max-w-full items-center gap-1 border-l border-border px-1",
+        "flex min-h-6 max-w-full items-center gap-1 px-1 shadow-toolbar-divider",
         layout === "shrink" ? "min-w-12 flex-1 overflow-hidden" : "shrink-0 flex-wrap",
       )}
       data-devhost-instance-testid={testId}

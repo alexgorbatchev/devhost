@@ -13,7 +13,7 @@ export function StatusFrame({ status, title, message, context, children }: IStat
   return (
     <main
       data-testid="StatusFrame"
-      className="mx-auto flex min-h-svh w-full max-w-3xl flex-col justify-center gap-4 p-4 sm:p-8 wrap-anywhere"
+      className="page-frame mx-auto flex w-full max-w-3xl flex-col justify-center gap-4 p-4 sm:p-8 wrap-anywhere"
     >
       <p>devhost / {context}</p>
       <Card>

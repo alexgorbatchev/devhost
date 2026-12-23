@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "storybook/test";
 import { StackDirectoryCard } from "../StackDirectoryCard";
 import { fixture_directoryStack } from "./fixtures";
+import { readContrastRatio } from "../../../../../../test-support/readContrastRatio";
 import "../../statusPages.css";
 
 const meta: Meta<typeof StackDirectoryCard> = {
@@ -31,6 +32,10 @@ export const Running: Story = {
     await expect(canvas.getByText("Root manifest")).toBeVisible();
     await expect(canvas.getByText("/workspace/shop/devhost.toml", { exact: true, selector: "dd" })).toBeVisible();
     await expect(canvas.getByText("2026-10-25T00:00:00Z")).toBeVisible();
+    const pathEdges = ["/workspace/shop/devhost.toml", "/home/user/.config/devhost/config.toml"].map(
+      (path) => canvas.getByText(path, { selector: "button span" }).getBoundingClientRect().left,
+    );
+    await expect(pathEdges[0]).toBeCloseTo(pathEdges[1], 0);
     const file = canvas.getByRole("button", { name: "manifest · /workspace/shop/devhost.toml" });
     await userEvent.click(file);
     await expect(canvas.getByRole("code").textContent).toBe(fixture_directoryStack.configs[0].content);
@@ -40,6 +45,33 @@ export const Running: Story = {
     await expect(canvas.getByText("File does not exist; defaults apply.")).toBeVisible();
     await userEvent.click(configuration);
     await expect(configuration).toHaveAttribute("aria-expanded", "false");
+  },
+};
+
+/** A service that is down must not read like an idle one. */
+export const FailedServices: Story = {
+  args: {
+    stack: {
+      ...fixture_directoryStack,
+      services: ["Failed", "Exited", "Not started"].map((status) => ({
+        name: `${status} service`,
+        directory: "",
+        status,
+        urls: [],
+      })),
+    },
+  },
+  play: async ({ canvasElement }): Promise<void> => {
+    const canvas = within(canvasElement);
+    const readBadge = (status: string): Element => {
+      const badge = canvas.getByRole("cell", { name: status }).firstElementChild;
+      if (badge === null) throw new Error(`The "${status}" cell has no badge.`);
+      return badge;
+    };
+    const readFill = (status: string): string => getComputedStyle(readBadge(status)).backgroundColor;
+    await expect(readFill("Failed")).not.toBe(readFill("Not started"));
+    await expect(readFill("Exited")).toBe(readFill("Failed"));
+    await expect(readContrastRatio(readBadge("Failed"))).toBeGreaterThanOrEqual(4.5);
   },
 };
 

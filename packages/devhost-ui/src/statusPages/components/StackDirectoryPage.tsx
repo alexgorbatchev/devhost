@@ -30,7 +30,7 @@ export function StackDirectoryPage({ stacks, query }: IStackDirectoryPageProps):
   return (
     <main
       data-testid="StackDirectoryPage"
-      className="mx-auto flex min-h-svh w-full max-w-6xl flex-col gap-4 p-4 sm:p-6 wrap-anywhere"
+      className="page-frame mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 sm:p-6 wrap-anywhere"
     >
       <header className="flex flex-col gap-3">
         <div className="flex items-center gap-3 text-sm text-muted-foreground">

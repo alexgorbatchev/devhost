@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type JSX } from "react";
 
 import { cn } from "../../../../lib/utils";
 import { Button, InlineNotice } from "../../../shared";
+import { STATUS_PAGE_ATTRIBUTE_NAME } from "../../../shared/constants";
 import { pristineFetch } from "../../../shared/pristineFetch";
 import { restartServices } from "../../../shared/restartServices";
 import { RestartStackButton } from "../../../shared/components/RestartStackButton";
@@ -36,7 +37,7 @@ export function ServiceCrashOverlay({ services, entries }: IServiceCrashOverlayP
     const error = await restartServices([serviceName], pristineFetch);
     setErrorMessage(error);
     setPendingServices((current) => current.filter((name) => name !== serviceName));
-    if (error === null && document.body.hasAttribute("data-devhost-recovery")) {
+    if (error === null && document.body.hasAttribute(STATUS_PAGE_ATTRIBUTE_NAME)) {
       reloadPage();
     }
   };

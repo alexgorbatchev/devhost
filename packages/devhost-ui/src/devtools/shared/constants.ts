@@ -1,3 +1,5 @@
+import type { DevtoolsPosition } from "./devtoolsConfig";
+
 export const CONTROL_PATH_PREFIX: string = "/__devhost__";
 export const HEALTH_WEBSOCKET_PATH: string = `${CONTROL_PATH_PREFIX}/ws/health`;
 export const LOGS_WEBSOCKET_PATH: string = `${CONTROL_PATH_PREFIX}/ws/logs`;
@@ -10,6 +12,13 @@ export const DEVHOST_SERVICE_NAME: string = "devhost";
 export const DEVTOOLS_INJECTED_CONFIG_GLOBAL_NAME: string = "__DEVHOST_INJECTED_CONFIG__";
 export const DEVTOOLS_HOST_ID: string = "devhost-devtools-host";
 export const DEVTOOLS_ROOT_ID: string = "devhost-devtools-root";
+// Marks the body of devhost's own pages, such as the recovery and Markdown pages.
+export const STATUS_PAGE_ATTRIBUTE_NAME: string = "data-devhost-recovery";
+// How far the toolbar reaches from its viewport edge. `statusPages.css` reads these on devhost's own pages.
+export const TOOLBAR_INSET_PROPERTY_NAMES: Readonly<Record<DevtoolsPosition, string>> = {
+  "bottom-right": "--devhost-toolbar-inset-bottom",
+  "top-right": "--devhost-toolbar-inset-top",
+};
 export const DEVTOOLS_ROOT_ATTRIBUTE_NAME: string = "data-devhost-devtools";
 // Matches elements the browser renders in its top layer: open popovers and modal dialogs.
 export const TOP_LAYER_ELEMENT_SELECTOR: string = ":popover-open, :modal";

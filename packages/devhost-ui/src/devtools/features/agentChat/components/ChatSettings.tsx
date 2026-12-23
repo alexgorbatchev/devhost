@@ -66,111 +66,113 @@ export function ChatSettings({ chat, isBusy }: IChatSettingsProps): JSX.Element 
       />
       <DialogContent>
         <DensityProvider density="comfortable">
-          <DialogHeader>
-            <DialogTitle>Chat Settings</DialogTitle>
-            <DialogDescription>Choose Your Harness, Model, And Conversation.</DialogDescription>
-          </DialogHeader>
-          <FieldGroup>
-            <Field>
-              <FieldLabel htmlFor={harnessId}>Harness</FieldLabel>
-              <Select
-                items={harnessItems}
-                value={chat.selectedHarness}
-                disabled={isBusy || chat.isCatalogLoading}
-                onValueChange={(value) => {
-                  const chosen = chat.harnesses.find((candidate) => candidate.id === value);
-                  if (chosen) chat.setSelectedHarness(chosen.id);
-                }}
-              >
-                <SelectTrigger id={harnessId}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {harnessItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value} disabled={item.isDisabled}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={modelId}>Model</FieldLabel>
-              <Select
-                items={modelItems}
-                value={chat.selectedModel || null}
-                disabled={isBusy || chat.isCatalogLoading || !harness?.available}
-                onValueChange={(value) => chat.setSelectedModel(value ?? "")}
-              >
-                <SelectTrigger id={modelId}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {modelItems.map((item, index) => {
-                    const descriptionId = `${modelId}-description-${index}`;
-                    return (
-                      <SelectItem
-                        key={item.value ?? ""}
-                        value={item.value}
-                        aria-describedby={item.description ? descriptionId : undefined}
-                      >
-                        {item.description ? (
-                          <span className="flex min-w-0 flex-col">
-                            <span>{item.label}</span>
-                            {/* Described by reference, so the option's name stays its label. */}
-                            <span
-                              id={descriptionId}
-                              aria-hidden="true"
-                              className="whitespace-normal text-muted-foreground"
-                            >
-                              {item.description}
-                            </span>
-                          </span>
-                        ) : (
-                          item.label
-                        )}
+          <div className="flex flex-col gap-field-gap">
+            <DialogHeader>
+              <DialogTitle>Chat Settings</DialogTitle>
+              <DialogDescription>Choose Your Harness, Model, And Conversation.</DialogDescription>
+            </DialogHeader>
+            <FieldGroup>
+              <Field>
+                <FieldLabel htmlFor={harnessId}>Harness</FieldLabel>
+                <Select
+                  items={harnessItems}
+                  value={chat.selectedHarness}
+                  disabled={isBusy || chat.isCatalogLoading}
+                  onValueChange={(value) => {
+                    const chosen = chat.harnesses.find((candidate) => candidate.id === value);
+                    if (chosen) chat.setSelectedHarness(chosen.id);
+                  }}
+                >
+                  <SelectTrigger id={harnessId}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {harnessItems.map((item) => (
+                      <SelectItem key={item.value} value={item.value} disabled={item.isDisabled}>
+                        {item.label}
                       </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Field>
-              <FieldLabel htmlFor={conversationId}>Conversation</FieldLabel>
-              <Select
-                items={conversationItems}
-                value={chat.session?.id ?? null}
-                disabled={isBusy}
-                onValueChange={(value) => {
-                  const session = chat.sessions.find((candidate) => candidate.id === value);
-                  if (session) void chat.resumeSession(session);
-                  else void chat.newSession();
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={modelId}>Model</FieldLabel>
+                <Select
+                  items={modelItems}
+                  value={chat.selectedModel || null}
+                  disabled={isBusy || chat.isCatalogLoading || !harness?.available}
+                  onValueChange={(value) => chat.setSelectedModel(value ?? "")}
+                >
+                  <SelectTrigger id={modelId}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {modelItems.map((item, index) => {
+                      const descriptionId = `${modelId}-description-${index}`;
+                      return (
+                        <SelectItem
+                          key={item.value ?? ""}
+                          value={item.value}
+                          aria-describedby={item.description ? descriptionId : undefined}
+                        >
+                          {item.description ? (
+                            <span className="flex min-w-0 flex-col">
+                              <span>{item.label}</span>
+                              {/* Described by reference, so the option's name stays its label. */}
+                              <span
+                                id={descriptionId}
+                                aria-hidden="true"
+                                className="whitespace-normal text-muted-foreground"
+                              >
+                                {item.description}
+                              </span>
+                            </span>
+                          ) : (
+                            item.label
+                          )}
+                        </SelectItem>
+                      );
+                    })}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={conversationId}>Conversation</FieldLabel>
+                <Select
+                  items={conversationItems}
+                  value={chat.session?.id ?? null}
+                  disabled={isBusy}
+                  onValueChange={(value) => {
+                    const session = chat.sessions.find((candidate) => candidate.id === value);
+                    if (session) void chat.resumeSession(session);
+                    else void chat.newSession();
+                  }}
+                >
+                  <SelectTrigger id={conversationId}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {conversationItems.map((item) => (
+                      <SelectItem key={item.value ?? ""} value={item.value}>
+                        {item.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Field>
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={chat.isPreparing || chat.isCatalogLoading}
+                onClick={() => {
+                  void chat.refreshCatalog();
                 }}
               >
-                <SelectTrigger id={conversationId}>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {conversationItems.map((item) => (
-                    <SelectItem key={item.value ?? ""} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Field>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={chat.isPreparing || chat.isCatalogLoading}
-              onClick={() => {
-                void chat.refreshCatalog();
-              }}
-            >
-              <Icon glyph={RefreshCwIcon} />
-              Refresh Harnesses
-            </Button>
-          </FieldGroup>
+                <Icon glyph={RefreshCwIcon} />
+                Refresh Harnesses
+              </Button>
+            </FieldGroup>
+          </div>
         </DensityProvider>
       </DialogContent>
     </Dialog>

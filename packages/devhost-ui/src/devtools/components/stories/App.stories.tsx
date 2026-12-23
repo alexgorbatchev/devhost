@@ -8,7 +8,9 @@ import { Button as DevtoolsButton } from "../../../components/ui/Button";
 import { readContrastRatio } from "../../../../../../test-support/readContrastRatio";
 import { App as DevtoolsApp } from "../App";
 import { DEVTOOLS_HOST_ID, installDevtoolsStyles } from "../../shared";
-import { DEVTOOLS_ROOT_ATTRIBUTE_NAME } from "../../shared/constants";
+import { DEVTOOLS_ROOT_ATTRIBUTE_NAME, STATUS_PAGE_ATTRIBUTE_NAME } from "../../shared/constants";
+import { StatusFrame } from "../../../statusPages/components/StatusFrame";
+import "../../../statusPages/statusPages.css";
 import {
   devtoolsStoryShadowRootHostTestId,
   readDevtoolsStoryShadowCanvas,
@@ -156,6 +158,56 @@ export const App: Story = {
 };
 
 /** With the config editor on, a rejected manifest reload shows in the readout, and Edit opens the editor. */
+/** On devhost's own pages, the end of the page scrolls clear of the toolbar, however many rows the toolbar takes. */
+export const StatusPageScrollsClearOfTheToolbar: Story = {
+  globals: { viewport: { value: "statusPageMobile", isRotated: false } },
+  parameters: {
+    viewport: {
+      options: {
+        statusPageMobile: {
+          name: "Mobile status page (390 × 640)",
+          styles: { width: "390px", height: "640px" },
+          type: "mobile",
+        },
+      },
+    },
+  },
+  beforeEach: () => {
+    document.body.setAttribute(STATUS_PAGE_ATTRIBUTE_NAME, "recovery");
+    return () => document.body.removeAttribute(STATUS_PAGE_ATTRIBUTE_NAME);
+  },
+  render: () => (
+    <>
+      <StatusFrame status={503} title="web could not start" message="The service exited." context="shop">
+        <div style={{ height: 600 }}>Recent logs</div>
+      </StatusFrame>
+      {renderDevtoolsInStoryShadowRoot(<DevtoolsApp />)}
+    </>
+  ),
+  play: async ({ canvasElement }): Promise<void> => {
+    const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    const lastContent = within(canvasElement).getByText("Recent logs");
+    const toolbar = await shadowCanvas.findByRole("toolbar", { name: "devhost" });
+    const readGapAtFullScroll = (): number => {
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      return toolbar.getBoundingClientRect().top - lastContent.getBoundingClientRect().bottom;
+    };
+
+    await waitFor(() => {
+      expect(toolbar.getBoundingClientRect().height).toBeGreaterThan(50);
+      expect(readGapAtFullScroll()).toBeGreaterThanOrEqual(0);
+    });
+    const gap = readGapAtFullScroll();
+
+    // A collapsed toolbar takes one row, and the page gives the rest of the room back.
+    await userEvent.click(shadowCanvas.getByRole("button", { name: "Collapse devhost toolbar" }));
+    await waitFor(() => {
+      expect(toolbar.getBoundingClientRect().height).toBe(26);
+      expect(readGapAtFullScroll()).toBeCloseTo(gap, -1);
+    });
+  },
+};
+
 export const ConfigEditor: Story = {
   parameters: { configEditor: true },
   render: () =>

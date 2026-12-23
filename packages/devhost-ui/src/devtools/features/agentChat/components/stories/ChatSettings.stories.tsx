@@ -43,6 +43,14 @@ export const Default: Story = {
     expect(model.getBoundingClientRect().width).toBe(
       within(dialog).getByRole("combobox", { name: "Harness" }).getBoundingClientRect().width,
     );
+    // The first field stands as far from the description as the next field from the first.
+    const harness = within(dialog).getByRole("combobox", { name: "Harness" }).getBoundingClientRect();
+    const description = within(dialog).getByText("Choose Your Harness, Model, And Conversation.");
+    const harnessGap =
+      within(dialog).getByText("Harness").getBoundingClientRect().top - description.getBoundingClientRect().bottom;
+    const modelGap = within(dialog).getByText("Model").getBoundingClientRect().top - harness.bottom;
+    expect(modelGap).toBeGreaterThan(0);
+    expect(harnessGap).toBeCloseTo(modelGap, 0);
     await chooseChatSetting(canvas, "Model", "Configured default");
     expect(model).toHaveTextContent("Configured default");
     await userEvent.keyboard("{Escape}");

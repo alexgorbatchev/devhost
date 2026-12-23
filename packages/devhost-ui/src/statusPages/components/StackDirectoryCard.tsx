@@ -27,12 +27,19 @@ import {
   TableRow,
 } from "@alexgorbatchev/shadcn";
 import { ArrowUpRightIcon, ChevronDownIcon, FileCodeIcon } from "lucide-react";
-import { useId, type ReactElement } from "react";
+import { useId, type ComponentProps, type ReactElement } from "react";
 import type { DirectoryStack } from "../types";
 
 interface IStackDirectoryCardProps {
   stack: DirectoryStack;
 }
+
+// The remaining states, such as "Starting" and "Not started", need no attention and stay neutral.
+const STATUS_BADGES: Readonly<Record<string, ComponentProps<typeof Badge>["variant"]>> = {
+  Running: "success",
+  Exited: "destructive",
+  Failed: "destructive",
+};
 
 export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactElement {
   const id = useId();
@@ -86,7 +93,7 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
                         </div>
                       </TableCell>
                       <TableCell visibleFrom="sm">
-                        <Badge variant={service.status === "Running" ? "success" : "secondary"}>{service.status}</Badge>
+                        <Badge variant={STATUS_BADGES[service.status] ?? "secondary"}>{service.status}</Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex min-w-0 flex-col items-start gap-1 py-1">
@@ -149,7 +156,7 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
                         render={<Button variant="outline" size="content" align="start" fullWidth />}
                       >
                         <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-left">
-                          <span className="shrink-0 text-muted-foreground">{config.kind} ·</span>
+                          <span className="min-w-[10ch] shrink-0 text-muted-foreground">{config.kind} ·</span>
                           <span className="min-w-0 break-all">{config.path}</span>
                         </span>
                         <ChevronDownIcon data-icon="inline-end" />
