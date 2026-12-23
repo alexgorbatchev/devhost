@@ -15,13 +15,13 @@
     "*": "bun --bun oxfmt --write --no-error-on-unmatched-pattern"
   },
   "devDependencies": {
-    "@alexgorbatchev/typescript-ai-policy": "^11.0.3",
+    "@alexgorbatchev/typescript-ai-policy": "github:alexgorbatchev/typescript-ai-policy#a3bacb2f3967dccaf6e09427df77023f381cdb10",
     "bun-plugin-tailwind": "^0.1.2",
     "husky": "^9.1.7",
     "nano-staged": "^1.0.2",
     "oxfmt": "^0.53.0",
     "oxlint": "^1.68.0",
-    "ts-unused": "5.0.2"
+    "ts-unused": "github:alexgorbatchev/ts-unused#014dbdaab477317559db126babf891a22e75daaf"
   },
   "patchedDependencies": {
     "jotai-devtools@0.14.0": "patches/jotai-devtools@0.14.0.patch",
