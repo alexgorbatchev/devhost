@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, waitFor } from "storybook/test";
+import { expect, fireEvent, waitFor } from "storybook/test";
 
 import {
   readDevtoolsStoryShadowCanvas,
@@ -32,7 +32,33 @@ export const Visible: Story = {
     const hint = await shadowCanvas.findByRole("status", { name: "Annotation selection" });
 
     await waitFor(() => expect(hint).toBeVisible());
-    await expect(hint).toHaveTextContent("Annotateclick to mark elementsEsc");
+    await expect(hint).toHaveTextContent("Annotateclick to mark elements");
+  },
+};
+
+/** Near the right edge, the hint stops short of it at its full width. */
+export const StaysClearOfTheRightEdge: Story = {
+  args: {
+    isVisible: true,
+    text: "Drag to draw an arrow. Esc to cancel.",
+  },
+  globals: { viewport: { value: "hintMobile", isRotated: false } },
+  parameters: {
+    viewport: {
+      options: {
+        hintMobile: { name: "Mobile hint (390 × 844)", styles: { width: "390px", height: "844px" }, type: "mobile" },
+      },
+    },
+  },
+  play: async ({ canvasElement }): Promise<void> => {
+    const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    const hint = await shadowCanvas.findByRole("status", { name: "Annotation selection" });
+    await waitFor(() => expect(hint).toBeVisible());
+
+    await fireEvent.pointerMove(document.body, { clientX: 300, clientY: 200 });
+    await waitFor(() => expect(hint.getBoundingClientRect().top).toBe(220));
+    await expect(window.innerWidth - hint.getBoundingClientRect().right).toBeCloseTo(8, 0);
+    await expect(hint.getBoundingClientRect().left).toBeGreaterThanOrEqual(8);
   },
 };
 

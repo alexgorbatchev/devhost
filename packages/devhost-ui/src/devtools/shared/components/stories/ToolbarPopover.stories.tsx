@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { TriangleAlertIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Icon } from "../../../../components/ui/Icon";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
@@ -19,7 +20,11 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-function renderToolbarWithPopovers(position: DevtoolsPosition, globals: Partial<Record<string, unknown>>) {
+function renderToolbarWithPopovers(
+  position: DevtoolsPosition,
+  globals: Partial<Record<string, unknown>>,
+  laterSegment?: ReactNode,
+) {
   return renderDevtoolsInStoryShadowRoot(
     <StorybookThemeProvider globals={globals}>
       <DevtoolsTopLayer>
@@ -48,6 +53,7 @@ function renderToolbarWithPopovers(position: DevtoolsPosition, globals: Partial<
           >
             <p className="px-2 py-1">Queues panel body</p>
           </ToolbarPopover>
+          {laterSegment}
         </DevtoolsToolbar>
       </DevtoolsTopLayer>
     </StorybookThemeProvider>,
@@ -81,6 +87,35 @@ export const OpensAboveTrigger: Story = {
     await expect(alignedEdges).toContain(true);
     await expect(panelBounds.left).toBeGreaterThanOrEqual(0);
     await expect(panelBounds.right).toBeLessThanOrEqual(window.innerWidth);
+  },
+};
+
+/** A panel that fits on neither side of its trigger ends where the toolbar ends, clear of the viewport edge. */
+export const EndsWithTheToolbarOnANarrowScreen: Story = {
+  globals: { viewport: { value: "toolbarPopoverMobile", isRotated: false } },
+  parameters: {
+    viewport: {
+      options: {
+        toolbarPopoverMobile: {
+          name: "Mobile toolbar panel (390 × 844)",
+          styles: { width: "390px", height: "844px" },
+          type: "mobile",
+        },
+      },
+    },
+  },
+  render: (_args, context) =>
+    renderToolbarWithPopovers("bottom-right", context.globals, <span className="w-40">Later segment</span>),
+  play: async ({ canvasElement }): Promise<void> => {
+    const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    await userEvent.click(await shadowCanvas.findByRole("button", { name: "Annotation queues" }));
+    const panel = await shadowCanvas.findByRole("region", { name: "Annotation queues" });
+    await waitFor(() => expect(panel).toBeVisible());
+
+    const toolbarBounds: DOMRect = shadowCanvas.getByRole("toolbar", { name: "devhost" }).getBoundingClientRect();
+    const panelBounds: DOMRect = panel.getBoundingClientRect();
+    await expect(panelBounds.right).toBeCloseTo(toolbarBounds.right, 0);
+    await expect(panelBounds.left).toBeGreaterThanOrEqual(8);
   },
 };
 

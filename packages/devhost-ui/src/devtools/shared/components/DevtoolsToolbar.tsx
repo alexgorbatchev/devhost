@@ -16,7 +16,8 @@ interface IDevtoolsToolbarProps {
 
 /**
  * The single devtools toolbar anchored to the configured corner. Feature segments render as children; toolbar
- * popovers read `data-position` to open above (bottom-right) or below (top-right) their trigger.
+ * popovers read `data-position` to open above (bottom-right) or below (top-right) their trigger, and keep the
+ * `--toolbar-edge-gap` that separates the toolbar from the right viewport edge.
  */
 export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
   const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
@@ -48,8 +49,9 @@ export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
         props.position === "top-right" ? "flex-col" : "flex-col-reverse",
         props.position === "top-right" ? "top-2" : "bottom-2",
         props.isMinimapVisible
-          ? "right-[calc(var(--devhost-minimap-collapsed-width)+var(--spacing)*2)] max-w-[calc(100vw-var(--devhost-minimap-collapsed-width)-var(--spacing)*4)]"
-          : "right-2 max-w-[calc(100vw-var(--spacing)*4)]",
+          ? "[--toolbar-edge-gap:calc(var(--devhost-minimap-collapsed-width)+var(--spacing)*2)]"
+          : "[--toolbar-edge-gap:calc(var(--spacing)*2)]",
+        "right-(--toolbar-edge-gap) max-w-[calc(100vw-var(--toolbar-edge-gap)-var(--spacing)*2)]",
       )}
       data-position={props.position}
       data-devhost-capture-exclude=""

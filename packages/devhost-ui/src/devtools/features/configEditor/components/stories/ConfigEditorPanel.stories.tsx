@@ -393,6 +393,42 @@ export const ClosesWithoutLosingChanges: Story = {
   },
 };
 
+/** The toolbar's Config button opens the editor on a phone too, where its actions wrap under the file list. */
+export const KeepsItsActionsInsideANarrowWindow: Story = {
+  globals: { viewport: { value: "configEditorMobile", isRotated: false } },
+  parameters: {
+    viewport: {
+      options: {
+        configEditorMobile: {
+          name: "Mobile config editor (390 × 844)",
+          styles: { width: "390px", height: "844px" },
+          type: "mobile",
+        },
+      },
+    },
+  },
+  play: async ({ canvasElement }): Promise<void> => {
+    const canvas = within(canvasElement);
+    const { dialog } = await openPanel(canvas);
+    const fileSelect: HTMLElement = within(dialog).getByRole("combobox", { name: "File" });
+
+    await chooseConfigFile(canvas, fileSelect, "~/.config/devhost/config.toml");
+    const windowBounds: DOMRect = dialog.getBoundingClientRect();
+    const editorTop: number = within(dialog).getByTestId("ConfigEditorPanel--editor").getBoundingClientRect().top;
+    const controls: HTMLElement[] = [
+      fileSelect,
+      ...["Revert", "Save", "Close"].map((name) => within(dialog).getByRole("button", { name })),
+    ];
+
+    for (const control of controls) {
+      const bounds: DOMRect = control.getBoundingClientRect();
+      await expect(bounds.left).toBeGreaterThanOrEqual(windowBounds.left);
+      await expect(bounds.right).toBeLessThanOrEqual(windowBounds.right);
+      await expect(bounds.bottom).toBeLessThanOrEqual(editorTop);
+    }
+  },
+};
+
 export const Closed: Story = {
   args: { isOpen: false },
   play: async ({ canvasElement }): Promise<void> => {

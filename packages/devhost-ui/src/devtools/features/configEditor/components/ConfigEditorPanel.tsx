@@ -133,8 +133,9 @@ export function ConfigEditorPanel(props: IConfigEditorPanelProps): JSX.Element {
         role="dialog"
         onKeyDown={handleKeyDown}
       >
+        {/* On a narrow screen the actions wrap onto a second row, so Save and Close stay inside the window. */}
         <header
-          className="flex h-6.5 min-w-0 items-center gap-1.5 border-b border-border pr-1 pl-2"
+          className="flex min-h-6.5 min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-border py-0.5 pr-1 pl-2"
           data-testid="ConfigEditorPanel--header"
         >
           <Icon glyph={FileCogIcon} />
@@ -162,37 +163,38 @@ export function ConfigEditorPanel(props: IConfigEditorPanelProps): JSX.Element {
               </SelectContent>
             </Select>
           </PortalProvider>
-          <span className="min-w-0 flex-1" />
-          <Button
-            disabled={!isChanged || isSaving}
-            startEnhancer={<Icon glyph={Undo2Icon} />}
-            testId="ConfigEditorPanel--revert"
-            title="Discard the unsaved changes to this file"
-            onClick={editor.revert}
-          >
-            Revert
-          </Button>
-          <Button
-            disabled={!isChanged || isSaving}
-            shortcut={readSaveShortcutLabel(navigator.platform)}
-            startEnhancer={<Icon glyph={SaveIcon} />}
-            testId="ConfigEditorPanel--save"
-            title="Save after devhost checks the file"
-            variant="primary"
-            onClick={(): void => {
-              void editor.save();
-            }}
-          >
-            {isSaving ? "Saving" : "Save"}
-          </Button>
-          <Button
-            startEnhancer={<Icon glyph={XIcon} />}
-            testId="ConfigEditorPanel--close"
-            title="Close; unsaved changes are kept"
-            onClick={(): void => props.onClose()}
-          >
-            Close
-          </Button>
+          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+            <Button
+              disabled={!isChanged || isSaving}
+              startEnhancer={<Icon glyph={Undo2Icon} />}
+              testId="ConfigEditorPanel--revert"
+              title="Discard the unsaved changes to this file"
+              onClick={editor.revert}
+            >
+              Revert
+            </Button>
+            <Button
+              disabled={!isChanged || isSaving}
+              shortcut={readSaveShortcutLabel(navigator.platform)}
+              startEnhancer={<Icon glyph={SaveIcon} />}
+              testId="ConfigEditorPanel--save"
+              title="Save after devhost checks the file"
+              variant="primary"
+              onClick={(): void => {
+                void editor.save();
+              }}
+            >
+              {isSaving ? "Saving" : "Save"}
+            </Button>
+            <Button
+              startEnhancer={<Icon glyph={XIcon} />}
+              testId="ConfigEditorPanel--close"
+              title="Close; unsaved changes are kept"
+              onClick={(): void => props.onClose()}
+            >
+              Close
+            </Button>
+          </div>
         </header>
         <ConfigEditorNotice
           loadError={editor.loadError}

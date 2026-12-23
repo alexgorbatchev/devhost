@@ -85,7 +85,7 @@ export function ToolbarPopover({
       <section
         aria-label={panelLabel}
         className={cn(
-          "devhost-fade inset-auto m-0 my-1.5 flex max-h-[min(60vh,520px)] max-w-[calc(100vw-32px)] flex-col overflow-hidden p-0",
+          "devhost-fade inset-auto m-0 my-1.5 mr-(--toolbar-edge-gap) flex max-h-[min(60vh,520px)] max-w-[calc(100vw-var(--toolbar-edge-gap)-var(--spacing)*2)] flex-col overflow-hidden p-0",
           "rounded-md border border-edge bg-card text-card-foreground shadow-frame",
           "[position-anchor:auto] [position-area:top_span-right] [position-try-fallbacks:flip-inline]",
           "group-data-[position=top-right]/toolbar:[position-area:bottom_span-right]",
