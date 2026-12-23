@@ -198,9 +198,20 @@ fn run_case(case: Collision) {
         let socket =
             socket2::Socket::new(socket2::Domain::IPV4, socket2::Type::STREAM, None).unwrap();
         socket.set_reuse_address(true).unwrap();
-        socket
-            .bind(&std::net::SocketAddr::from(([127, 0, 0, 1], port)).into())
-            .unwrap_or_else(|error| {
+        // A stopped stack frees its automatic ports for any process, so a parallel test can hold one for a while.
+        // A port the stack itself still held would stay taken.
+        let address = std::net::SocketAddr::from(([127, 0, 0, 1], port)).into();
+        let deadline = Instant::now() + Duration::from_secs(60);
+        let mut bound = socket.bind(&address);
+        while bound
+            .as_ref()
+            .is_err_and(|error| error.kind() == std::io::ErrorKind::AddrInUse)
+            && Instant::now() < deadline
+        {
+            thread::sleep(Duration::from_millis(50));
+            bound = socket.bind(&address);
+        }
+        bound.unwrap_or_else(|error| {
                 let address = format!("0100007F:{port:04X}");
                 let connections = fs::read_to_string("/proc/net/tcp")
                     .unwrap_or_default()
