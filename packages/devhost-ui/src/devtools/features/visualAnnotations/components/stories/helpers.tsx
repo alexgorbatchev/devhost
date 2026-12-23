@@ -1,4 +1,5 @@
 import { Button, PortalProvider } from "@alexgorbatchev/shadcn";
+import { DevtoolsDensity } from "../../../../shared/components/DevtoolsDensity";
 import { useRef, useState, type JSX } from "react";
 import { expect, userEvent, within } from "storybook/test";
 import { nativeStoryInput as nativeUserEvent } from "../../../../../../test-support/nativeStoryInput";
@@ -18,38 +19,40 @@ export function ScreenshotShareScene({ isInvalidSnapshot = false }: IScreenshotS
   const [shared, setShared] = useState<ITabSnapshot | null>(null);
   const [error, setError] = useState<string | null>(null);
   return (
-    <PortalProvider container={container}>
-      <div ref={container}>
-        <Button
-          onClick={() => {
-            setShared(null);
-            setError(null);
-            void selection
-              .select(isInvalidSnapshot ? { ...snapshot, width: 641 } : snapshot)
-              .then(setShared)
-              .catch((error: Error) => setError(error.message));
-          }}
-        >
-          Preview Screenshot
-        </Button>
-        {selection.snapshot ? (
-          <ScreenshotShareDialog
-            snapshot={selection.snapshot}
-            onShare={selection.confirm}
-            onCancel={selection.cancel}
-          />
-        ) : null}
-        {shared ? (
-          <>
-            <output aria-label="Shared screenshot details">
-              {JSON.stringify({ width: shared.width, height: shared.height, crop: shared.crop })}
-            </output>
-            <img alt="Shared screenshot" src={shared.dataUrl} />
-          </>
-        ) : null}
-        {error ? <p role="alert">{error}</p> : null}
-      </div>
-    </PortalProvider>
+    <DevtoolsDensity>
+      <PortalProvider container={container}>
+        <div ref={container}>
+          <Button
+            onClick={() => {
+              setShared(null);
+              setError(null);
+              void selection
+                .select(isInvalidSnapshot ? { ...snapshot, width: 641 } : snapshot)
+                .then(setShared)
+                .catch((error: Error) => setError(error.message));
+            }}
+          >
+            Preview Screenshot
+          </Button>
+          {selection.snapshot ? (
+            <ScreenshotShareDialog
+              snapshot={selection.snapshot}
+              onShare={selection.confirm}
+              onCancel={selection.cancel}
+            />
+          ) : null}
+          {shared ? (
+            <>
+              <output aria-label="Shared screenshot details">
+                {JSON.stringify({ width: shared.width, height: shared.height, crop: shared.crop })}
+              </output>
+              <img alt="Shared screenshot" src={shared.dataUrl} />
+            </>
+          ) : null}
+          {error ? <p role="alert">{error}</p> : null}
+        </div>
+      </PortalProvider>
+    </DevtoolsDensity>
   );
 }
 

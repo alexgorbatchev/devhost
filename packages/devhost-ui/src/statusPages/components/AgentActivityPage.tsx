@@ -6,6 +6,7 @@ import {
 } from "@assistant-ui/react";
 import {
   Badge,
+  DensityProvider,
   Empty,
   EmptyDescription,
   EmptyHeader,
@@ -142,125 +143,129 @@ export function AgentActivityPage({ title, streamURL, agentsURL }: IAgentActivit
   const status = selected?.state === undefined ? STOPPED : STATE_LABELS[selected.state];
 
   return (
-    <SidebarProvider data-testid="AgentActivityPage">
-      <Sidebar>
-        <SidebarHeader>
-          <div className="flex items-center gap-2 px-2 pt-1">
-            <ActivityIcon size={16} aria-hidden="true" />
-            <h1 id="title" className="m-0 flex-1 text-sm font-semibold">
-              {title}
-            </h1>
-            <Badge aria-live="polite" role="status" variant="outline">
-              <span
-                aria-hidden="true"
-                className={isConnected ? "size-1.5 rounded-full bg-(--dh-ok)" : "size-1.5 rounded-full bg-(--dh-warn)"}
-              />
-              {isConnected ? "Live" : "Reconnecting"}
-            </Badge>
-          </div>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupLabel>Sessions</SidebarGroupLabel>
-            <SidebarGroupContent>
-              {agents.length === 0 ? (
-                <p className="m-0 px-2 text-xs text-muted-foreground">
-                  {isLoaded ? "No agents are running in this checkout." : "Looking for agents…"}
-                </p>
-              ) : (
-                <SidebarMenu>
-                  {agents.map((agent) => (
-                    <SidebarMenuItem key={agent.key}>
-                      <SidebarMenuButton
-                        isActive={agent.key === selected?.key}
-                        size="lg"
-                        title={agent.detail}
-                        onClick={(): void => setChosenAgent(agent.key)}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`size-2 shrink-0 rounded-full ring-1 ring-foreground/50 ${agent.toneClassName}`}
-                        />
-                        <span className="flex min-w-0 flex-col">
-                          {/* The suffix tells same-harness sessions apart, so the name gives way to it. */}
-                          <span className="flex min-w-0 items-center gap-1">
-                            <span className="truncate">{agent.shortLabel}</span>
-                            {agent.suffix === undefined ? null : (
-                              <span className="shrink-0 text-muted-foreground tabular-nums">{agent.suffix}</span>
-                            )}
-                          </span>
-                          <span
-                            className={
-                              agent.state === "waiting"
-                                ? "truncate text-xs font-semibold text-(--dh-warn)"
-                                : agent.state === "working"
-                                  ? "truncate text-xs text-(--dh-ok)"
-                                  : "truncate text-xs text-muted-foreground"
-                            }
-                          >
-                            {agent.state === undefined ? STOPPED : STATE_LABELS[agent.state]}
-                          </span>
-                        </span>
-                      </SidebarMenuButton>
-                    </SidebarMenuItem>
-                  ))}
-                </SidebarMenu>
-              )}
-            </SidebarGroupContent>
-          </SidebarGroup>
-        </SidebarContent>
-        <SidebarFooter>
-          <p className="m-0 px-2 text-xs text-muted-foreground">Only activity since this page opened is shown.</p>
-        </SidebarFooter>
-      </Sidebar>
-      <SidebarInset>
-        <div className="flex h-svh min-h-0 flex-col">
-          <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
-            <SidebarTrigger />
-            {selected === undefined ? (
-              <span className="text-sm text-muted-foreground">No session selected</span>
-            ) : (
-              <>
-                <h2 className="m-0 min-w-0 truncate text-sm font-semibold" title={selected.detail}>
-                  {selected.label}
-                </h2>
+    <DensityProvider touchOnMobile render={<div className="contents" />} data-testid="AgentActivityPage">
+      <SidebarProvider>
+        <Sidebar>
+          <SidebarHeader>
+            <div className="flex items-center gap-2 px-2 pt-1">
+              <ActivityIcon size={16} aria-hidden="true" />
+              <h1 id="title" className="m-0 flex-1 text-sm font-semibold">
+                {title}
+              </h1>
+              <Badge aria-live="polite" role="status" variant="outline">
                 <span
+                  aria-hidden="true"
                   className={
-                    selected.state === "waiting"
-                      ? "flex shrink-0 items-center gap-1.5 text-xs font-semibold text-(--dh-warn)"
-                      : "flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
+                    isConnected ? "size-1.5 rounded-full bg-(--dh-ok)" : "size-1.5 rounded-full bg-(--dh-warn)"
                   }
-                  data-testid="AgentActivityPage--state"
-                >
+                />
+                {isConnected ? "Live" : "Reconnecting"}
+              </Badge>
+            </div>
+          </SidebarHeader>
+          <SidebarContent>
+            <SidebarGroup>
+              <SidebarGroupLabel>Sessions</SidebarGroupLabel>
+              <SidebarGroupContent>
+                {agents.length === 0 ? (
+                  <p className="m-0 px-2 text-xs text-muted-foreground">
+                    {isLoaded ? "No agents are running in this checkout." : "Looking for agents…"}
+                  </p>
+                ) : (
+                  <SidebarMenu>
+                    {agents.map((agent) => (
+                      <SidebarMenuItem key={agent.key}>
+                        <SidebarMenuButton
+                          isActive={agent.key === selected?.key}
+                          size="lg"
+                          title={agent.detail}
+                          onClick={(): void => setChosenAgent(agent.key)}
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={`size-2 shrink-0 rounded-full ring-1 ring-foreground/50 ${agent.toneClassName}`}
+                          />
+                          <span className="flex min-w-0 flex-col">
+                            {/* The suffix tells same-harness sessions apart, so the name gives way to it. */}
+                            <span className="flex min-w-0 items-center gap-1">
+                              <span className="truncate">{agent.shortLabel}</span>
+                              {agent.suffix === undefined ? null : (
+                                <span className="shrink-0 text-muted-foreground tabular-nums">{agent.suffix}</span>
+                              )}
+                            </span>
+                            <span
+                              className={
+                                agent.state === "waiting"
+                                  ? "truncate text-xs font-semibold text-(--dh-warn)"
+                                  : agent.state === "working"
+                                    ? "truncate text-xs text-(--dh-ok)"
+                                    : "truncate text-xs text-muted-foreground"
+                              }
+                            >
+                              {agent.state === undefined ? STOPPED : STATE_LABELS[agent.state]}
+                            </span>
+                          </span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                )}
+              </SidebarGroupContent>
+            </SidebarGroup>
+          </SidebarContent>
+          <SidebarFooter>
+            <p className="m-0 px-2 text-xs text-muted-foreground">Only activity since this page opened is shown.</p>
+          </SidebarFooter>
+        </Sidebar>
+        <SidebarInset>
+          <div className="flex h-svh min-h-0 flex-col">
+            <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3">
+              <SidebarTrigger />
+              {selected === undefined ? (
+                <span className="text-sm text-muted-foreground">No session selected</span>
+              ) : (
+                <>
+                  <h2 className="m-0 min-w-0 truncate text-sm font-semibold" title={selected.detail}>
+                    {selected.label}
+                  </h2>
                   <span
-                    aria-hidden="true"
                     className={
-                      selected.state === "working"
-                        ? "size-1.5 animate-pulse rounded-full bg-(--dh-ok)"
-                        : "size-1.5 rounded-full bg-muted-foreground"
+                      selected.state === "waiting"
+                        ? "flex shrink-0 items-center gap-1.5 text-xs font-semibold text-(--dh-warn)"
+                        : "flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground"
                     }
-                  />
-                  {status}
-                </span>
-              </>
-            )}
-          </header>
-          <div className="min-h-0 flex-1">
-            {selected === undefined ? (
-              <Empty>
-                <EmptyHeader>
-                  <EmptyTitle>{isLoaded ? "Waiting for agents" : "Looking for agents"}</EmptyTitle>
-                  <EmptyDescription>
-                    Sessions of the agents working in this checkout appear on the side as soon as they do something.
-                  </EmptyDescription>
-                </EmptyHeader>
-              </Empty>
-            ) : (
-              <ActivityTranscript key={selected.key} agent={selected} messages={messages} />
-            )}
+                    data-testid="AgentActivityPage--state"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={
+                        selected.state === "working"
+                          ? "size-1.5 animate-pulse rounded-full bg-(--dh-ok)"
+                          : "size-1.5 rounded-full bg-muted-foreground"
+                      }
+                    />
+                    {status}
+                  </span>
+                </>
+              )}
+            </header>
+            <div className="min-h-0 flex-1">
+              {selected === undefined ? (
+                <Empty>
+                  <EmptyHeader>
+                    <EmptyTitle>{isLoaded ? "Waiting for agents" : "Looking for agents"}</EmptyTitle>
+                    <EmptyDescription>
+                      Sessions of the agents working in this checkout appear on the side as soon as they do something.
+                    </EmptyDescription>
+                  </EmptyHeader>
+                </Empty>
+              ) : (
+                <ActivityTranscript key={selected.key} agent={selected} messages={messages} />
+              )}
+            </div>
           </div>
-        </div>
-      </SidebarInset>
-    </SidebarProvider>
+        </SidebarInset>
+      </SidebarProvider>
+    </DensityProvider>
   );
 }

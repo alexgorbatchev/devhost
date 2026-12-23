@@ -44,7 +44,7 @@ export function RunningAgentsPanel({ agents, activityURL }: IRunningAgentsPanelP
         activityURL === "" ? undefined : (
           <div className="px-2.5 py-2">
             <a
-              className="inline-flex items-center gap-1 text-foreground underline decoration-faint underline-offset-2 hover:text-primary hover:decoration-primary"
+              className="relative touch-target inline-flex items-center gap-1 text-foreground underline decoration-faint underline-offset-2 hover:text-primary hover:decoration-primary"
               href={activityURL}
               rel="noreferrer"
               target="_blank"

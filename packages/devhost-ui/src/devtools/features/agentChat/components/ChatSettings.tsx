@@ -65,7 +65,7 @@ export function ChatSettings({ chat, isBusy }: IChatSettingsProps): JSX.Element 
         }
       />
       <DialogContent>
-        <DensityProvider density="comfortable">
+        <DensityProvider density="comfortable" touchOnMobile>
           <div className="flex flex-col gap-field-gap">
             <DialogHeader>
               <DialogTitle>Chat Settings</DialogTitle>
@@ -86,7 +86,7 @@ export function ChatSettings({ chat, isBusy }: IChatSettingsProps): JSX.Element 
                   <SelectTrigger id={harnessId}>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent alignItemWithTrigger={false}>
                     {harnessItems.map((item) => (
                       <SelectItem key={item.value} value={item.value} disabled={item.isDisabled}>
                         {item.label}
@@ -106,7 +106,7 @@ export function ChatSettings({ chat, isBusy }: IChatSettingsProps): JSX.Element 
                   <SelectTrigger id={modelId}>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent alignItemWithTrigger={false}>
                     {modelItems.map((item, index) => {
                       const descriptionId = `${modelId}-description-${index}`;
                       return (
@@ -151,7 +151,7 @@ export function ChatSettings({ chat, isBusy }: IChatSettingsProps): JSX.Element 
                   <SelectTrigger id={conversationId}>
                     <SelectValue />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent alignItemWithTrigger={false}>
                     {conversationItems.map((item) => (
                       <SelectItem key={item.value ?? ""} value={item.value}>
                         {item.label}

@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, type JSX, type ReactNode, type RefObject } fro
 
 import { ANNOTATION_LAYER_SELECTOR, DEVTOOLS_ROOT_ID, TOP_LAYER_ELEMENT_SELECTOR } from "../constants";
 import { promoteDevtoolsTopLayer } from "../promoteDevtoolsTopLayer";
+import { DevtoolsDensity } from "./DevtoolsDensity";
 
 const KEYBOARD_EVENT_TYPES: readonly string[] = ["keydown", "keypress", "keyup"];
 
@@ -96,16 +97,18 @@ export function DevtoolsTopLayer({ children, ref }: IDevtoolsTopLayerProps): JSX
   }, [topLayerReference]);
 
   return (
-    <div
-      id={DEVTOOLS_ROOT_ID}
-      ref={topLayerReference}
-      // Resets every property of the user-agent `[popover]` rule; the surfaces inside position themselves.
-      className="pointer-events-none fixed inset-0 m-0 size-auto overflow-visible border-0 bg-transparent p-0 text-foreground"
-      data-devhost-devtools=""
-      data-testid="DevtoolsTopLayer"
-      popover="manual"
-    >
-      {children}
-    </div>
+    <DevtoolsDensity>
+      <div
+        id={DEVTOOLS_ROOT_ID}
+        ref={topLayerReference}
+        // Resets every property of the user-agent `[popover]` rule; the surfaces inside position themselves.
+        className="pointer-events-none fixed inset-0 m-0 size-auto overflow-visible border-0 bg-transparent p-0 text-foreground"
+        data-devhost-devtools=""
+        data-testid="DevtoolsTopLayer--surface"
+        popover="manual"
+      >
+        {children}
+      </div>
+    </DevtoolsDensity>
   );
 }

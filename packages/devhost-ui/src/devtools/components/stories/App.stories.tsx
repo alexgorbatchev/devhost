@@ -130,7 +130,7 @@ export const App: Story = {
     const shadowRoot = await readStoryShadowRoot(canvasElement);
     const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
 
-    expect(shadowRoot.querySelector("[data-testid='DevtoolsTopLayer']")).not.toBeNull();
+    expect(shadowRoot.querySelector("[data-testid='DevtoolsTopLayer--surface']")).not.toBeNull();
 
     const toolbar = await shadowCanvas.findByRole("toolbar", { name: "devhost" });
 
@@ -207,10 +207,10 @@ export const StatusPageScrollsClearOfTheToolbar: Story = {
     });
     const gap = readGapAtFullScroll();
 
-    // A collapsed toolbar takes one row, and the page gives the rest of the room back.
+    // A collapsed toolbar takes one row of touch controls, and the page gives the rest of the room back.
     await userEvent.click(shadowCanvas.getByRole("button", { name: "Collapse devhost toolbar" }));
     await waitFor(() => {
-      expect(toolbar.getBoundingClientRect().height).toBe(26);
+      expect(toolbar.getBoundingClientRect().height).toBe(44);
       expect(readGapAtFullScroll()).toBeCloseTo(gap, -1);
     });
   },
@@ -414,7 +414,7 @@ export const InjectedMount: Story = {
       expect(hostElement).not.toBeNull();
       expect(hostElement?.getAttribute(DEVTOOLS_ROOT_ATTRIBUTE_NAME)).toBe("");
       expect(hostElement?.shadowRoot).not.toBeNull();
-      expect(hostElement?.shadowRoot?.querySelector("[data-testid='DevtoolsTopLayer']")).not.toBeNull();
+      expect(hostElement?.shadowRoot?.querySelector("[data-testid='DevtoolsTopLayer--surface']")).not.toBeNull();
     });
   },
 };

@@ -111,7 +111,7 @@ export function CompactChat({
             </MessageByIndexProvider>
           ))}
           {!isBusy && activity.length === 0 && (
-            <p className="text-muted-foreground">Chat with your configured coding agent.</p>
+            <p className="text-sm text-muted-foreground">Chat with your configured coding agent.</p>
           )}
         </ThreadPrimitive.Viewport>
         <ComposerPrimitive.Root render={<form className="shrink-0" />}>

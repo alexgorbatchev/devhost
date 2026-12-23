@@ -69,7 +69,7 @@ export function WorktreeStatusPanel(props: IWorktreeStatusPanelProps): JSX.Eleme
             <SelectTrigger aria-label="Repository" size="sm">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
+            <SelectContent alignItemWithTrigger={false} align="start">
               {props.repositories.map((repository) => (
                 <SelectItem key={repository.id} value={repository.id}>
                   {repository.name}

@@ -1,7 +1,7 @@
 import { ConfirmationDialog, DensityProvider } from "@alexgorbatchev/shadcn";
 import { TooltipIconButton } from "@alexgorbatchev/shadcn/assistant-ui/tooltip-icon-button";
 import { AuiIf, ComposerPrimitive } from "@assistant-ui/react";
-import { ArrowUpIcon, SquarePenIcon, Trash2Icon } from "lucide-react";
+import { ArrowUpIcon, PowerIcon, SquarePenIcon } from "lucide-react";
 import { useContext, useState, type JSX } from "react";
 import { Icon } from "../../../../components/ui/Icon";
 import { AgentChatContext } from "../AgentChatContext";
@@ -27,7 +27,7 @@ export function ChatComposerActions(): JSX.Element {
           disabled={chat.isPreparing}
           onClick={() => setIsConfirmingClose(true)}
         >
-          <Icon glyph={Trash2Icon} />
+          <Icon glyph={PowerIcon} />
         </TooltipIconButton>
       ) : null}
       <TooltipIconButton
@@ -50,12 +50,13 @@ export function ChatComposerActions(): JSX.Element {
         </ComposerPrimitive.Send>
       </AuiIf>
       {/* The dialog portals out; hiding the provider's wrapper keeps it out of the row's spacing. */}
-      <DensityProvider density="comfortable" hidden>
+      <DensityProvider density="comfortable" touchOnMobile hidden>
         <ConfirmationDialog
           open={isConfirmingClose && chat.session !== null}
           title="Close Conversation?"
           description="This ends the agent process. You can resume the conversation from Chat Settings."
           confirmLabel="Close"
+          confirmIcon={<Icon glyph={PowerIcon} />}
           onOpenChange={setIsConfirmingClose}
           onConfirm={() => chat.closeSession()}
         />

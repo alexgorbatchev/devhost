@@ -151,10 +151,10 @@ export function ConfigEditorPanel(props: IConfigEditorPanelProps): JSX.Element {
                 if (path !== null) editor.select(path);
               }}
             >
-              <SelectTrigger aria-label="File" data-testid="ConfigEditorPanel--file" size="sm">
+              <SelectTrigger aria-label="File" data-testid="ConfigEditorPanel--file">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent alignItemWithTrigger={false} align="start">
                 {fileItems.map((item) => (
                   <SelectItem key={item.value} value={item.value}>
                     {item.label}

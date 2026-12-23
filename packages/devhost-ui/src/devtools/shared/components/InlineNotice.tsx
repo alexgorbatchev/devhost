@@ -69,7 +69,7 @@ export function InlineNotice({
           {action}
           {showCopy ? (
             <button
-              className="grid size-5 place-items-center rounded-sm text-current hover:bg-black/15"
+              className="relative touch-target grid size-control place-items-center rounded-sm text-current hover:bg-black/15"
               data-testid="InlineNotice--copy"
               title={copyControl.label}
               type="button"
@@ -82,7 +82,7 @@ export function InlineNotice({
           {onDismiss !== undefined ? (
             // Inherits the notice color so the control stays legible on the solid danger strip.
             <button
-              className="grid size-5 place-items-center rounded-sm text-current hover:bg-black/15"
+              className="relative touch-target grid size-control place-items-center rounded-sm text-current hover:bg-black/15"
               data-testid="InlineNotice--dismiss"
               title="Dismiss"
               type="button"

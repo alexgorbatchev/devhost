@@ -397,8 +397,9 @@ export function ChatRequestsFixture({
   const questions = readChatQuestions(request);
   const question = questions?.questions[0];
   return (
-    <DensityProvider density="compact">
-      <section className="pointer-events-auto flex max-w-md flex-col gap-2 text-foreground">
+    <DensityProvider density="compact" touchOnMobile>
+      {/* The chat panel's surface, on which the app shows requests. */}
+      <section className="pointer-events-auto flex max-w-md flex-col gap-2 bg-card p-2 text-card-foreground">
         {target === "approval" && approval ? (
           <ChatApprovalRequest
             request={request}

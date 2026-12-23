@@ -145,7 +145,7 @@ export async function verifyRestartShortcut(canvasElement: HTMLElement): Promise
 export async function verifyReactHighlightLayering(canvasElement: HTMLElement): Promise<void> {
   const canvas = within(canvasElement);
   const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
-  const appRoot = await shadowCanvas.findByTestId("DevtoolsTopLayer");
+  const appRoot = await shadowCanvas.findByTestId("DevtoolsTopLayer--surface");
   const shadowRoot = readShadowRoot(
     canvas.getByTestId(devtoolsStoryShadowRootHostTestId),
     "Missing story shadow root.",

@@ -249,7 +249,7 @@ export function WorktreePicker({
           type="search"
           aria-label="Find worktree"
           placeholder="Find branch or checkout path…"
-          className="h-5 min-w-0 flex-1 rounded-sm border border-input bg-background px-1.5 text-foreground placeholder:text-muted-foreground disabled:opacity-50"
+          className="h-control min-w-0 flex-1 rounded-sm border border-input bg-background px-1.5 text-foreground placeholder:text-muted-foreground disabled:opacity-50"
           disabled={isBusy || isLoading || !isLoaded}
           value={query}
           onChange={(event): void => setQuery(event.currentTarget.value)}

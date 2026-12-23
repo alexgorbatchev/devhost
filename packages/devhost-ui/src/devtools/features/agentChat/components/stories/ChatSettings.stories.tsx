@@ -89,6 +89,14 @@ export const InjectedSettingsReceivePointerInput: Story = {
     // The list renders in the devtools shadow root, where the page's pointer input reaches it.
     const option = await shadowCanvas.findByRole("option", { name: "Discovered Codex model" });
     expect(option.getRootNode()).toBe(root);
+    // The list opens below its field at the field's width, so it covers neither the field nor its label.
+    await waitFor(() => {
+      const field = model.getBoundingClientRect();
+      const list = shadowCanvas.getByRole("listbox").closest('[data-slot="select-content"]')?.getBoundingClientRect();
+      expect(list?.left).toBeCloseTo(field.left, 0);
+      expect(list?.width).toBeCloseTo(field.width, 0);
+      expect(list?.top).toBeGreaterThanOrEqual(field.bottom);
+    });
     await nativeUserEvent.click(option);
     await waitFor(() => expect(model).toHaveTextContent("Discovered Codex model"));
     expect(counter).toHaveTextContent("Page counter: 0");

@@ -23,7 +23,7 @@ export function PageAnnotationToolbar({
 }: IPageAnnotationToolbarProps): JSX.Element {
   const active = isSelecting ? "select" : tool;
   return (
-    <DensityProvider density="comfortable">
+    <DensityProvider density="comfortable" touchOnMobile>
       <div
         role="toolbar"
         aria-label="Page Annotation Tools"

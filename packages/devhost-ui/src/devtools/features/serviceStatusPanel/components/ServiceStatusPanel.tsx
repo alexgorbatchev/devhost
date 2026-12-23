@@ -381,7 +381,7 @@ function ServiceRows({ services, onSetErrorMessage, isBlocked, label }: ILabeled
               ) : (
                 <a
                   className={cn(
-                    "inline-flex max-w-full min-w-0 items-center gap-1 underline decoration-faint underline-offset-2 hover:text-primary hover:decoration-primary",
+                    "relative touch-target inline-flex max-w-full min-w-0 items-center gap-1 underline decoration-faint underline-offset-2 hover:text-primary hover:decoration-primary",
                     service.status ? "text-foreground" : "font-semibold text-destructive",
                   )}
                   href={service.url}

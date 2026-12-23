@@ -60,7 +60,7 @@ export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
       {/* Each segment draws its divider in the gap before it, so the bar clips the divider of a segment that starts a row. */}
       <div
         aria-label="devhost"
-        className="flex min-h-6.5 max-w-full shrink-0 flex-wrap items-stretch gap-x-px overflow-hidden rounded-md border border-edge bg-card text-card-foreground shadow-frame"
+        className="flex max-w-full shrink-0 flex-wrap items-stretch gap-x-px overflow-hidden rounded-md border border-edge bg-card text-sm text-card-foreground shadow-frame"
         data-testid="DevtoolsToolbar--bar"
         role="toolbar"
       >
@@ -68,7 +68,7 @@ export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
           ref={edgeReference}
           aria-expanded={!isCollapsed}
           aria-label={toggleLabel}
-          className="flex min-h-6 max-w-full shrink-0 items-center gap-1 px-1 focus-visible:-outline-offset-2 enabled:hover:bg-secondary"
+          className="flex min-h-control-lg max-w-full shrink-0 items-center gap-1 px-1 focus-visible:-outline-offset-2 enabled:hover:bg-secondary"
           data-testid="DevtoolsToolbar--collapse"
           title={`${toggleLabel} (${props.stackName})`}
           type="button"

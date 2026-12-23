@@ -45,7 +45,7 @@ export function ServiceCrashOverlay({ services, entries }: IServiceCrashOverlayP
     <dialog
       ref={dialogReference}
       aria-labelledby={titleId}
-      className="pointer-events-auto fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none flex-col gap-3 overflow-auto border-0 bg-background p-4 font-mono text-lg text-foreground"
+      className="pointer-events-auto fixed inset-0 m-0 flex h-dvh max-h-none w-screen max-w-none flex-col gap-3 overflow-auto border-0 bg-background p-4 font-mono text-[max(13px,var(--ag-control-text))] text-foreground"
       data-testid="ServiceCrashOverlay"
       onCancel={(event) => event.preventDefault()}
     >

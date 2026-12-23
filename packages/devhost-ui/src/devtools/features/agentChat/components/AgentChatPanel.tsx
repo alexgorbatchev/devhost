@@ -106,7 +106,9 @@ export function AgentChatPanel({
       className={cn(
         "pointer-events-auto fixed z-(--devhost-z-edge) my-1.5 flex flex-col overflow-hidden rounded-md border border-edge bg-card text-card-foreground shadow-frame",
         toolbarPosition === "top-right" ? "top-8.5" : "bottom-8.5",
-        !isExpanded && "h-[clamp(260px,calc((100dvh-136px)/3),360px)] max-h-[calc(100dvh-136px)]",
+        // Compact chat keeps room for its header, a notice and the composer: 260px, and 350px with touch controls.
+        !isExpanded &&
+          "h-[clamp(calc(var(--ag-control-h)*5+160px),calc((100dvh-136px)/3),360px)] max-h-[calc(100dvh-136px)]",
         isExpanded && placement.isMoved && "h-[calc(100dvh-136px)]",
         isExpanded &&
           !placement.isMoved &&

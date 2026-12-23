@@ -3,11 +3,17 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ChatComposerActions } from "../ChatComposerActions";
 import {
   ChatReloadScene,
+  InjectedChatScene,
   chooseChatSetting,
   deliverChatStatus,
   installChatReloadServer,
   openSavedChatConversation,
 } from "./helpers";
+import {
+  devtoolsStoryShadowRootHostTestId,
+  readDevtoolsStoryShadowCanvas,
+  readShadowRoot,
+} from "../../../../shared/components/stories/helpers";
 
 const meta: Meta<typeof ChatComposerActions> = {
   component: ChatComposerActions,
@@ -84,5 +90,44 @@ export const PendingRequestAllowsStartingAnotherConversation: Story = {
     deliverChatStatus("idle");
     await canvas.findByText("codex · idle");
     await expect(canvas.getByRole("button", { name: "New Conversation" })).toBeEnabled();
+  },
+};
+
+/** On a phone, the confirmation dims the chat it closes and the toolbar, and its actions take the touch height. */
+export const ClosingConfirmationCoversTheDevtoolsOnPhone: Story = {
+  globals: { viewport: { value: "chatPhone", isRotated: false } },
+  parameters: {
+    viewport: {
+      options: {
+        chatPhone: { name: "Phone (390 × 844)", styles: { width: "390px", height: "844px" }, type: "mobile" },
+      },
+    },
+  },
+  render: () => <InjectedChatScene />,
+  play: async ({ canvasElement }) => {
+    const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    const shadowRoot = readShadowRoot(
+      within(canvasElement).getByTestId(devtoolsStoryShadowRootHostTestId),
+      "The chat scene has no shadow root.",
+    );
+    await userEvent.click(await canvas.findByRole("button", { name: "Chat" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Chat Settings" }));
+    await chooseChatSetting(canvas, "Conversation", "codex · saved-conversation");
+    await userEvent.keyboard("{Escape}");
+    const chat = canvas.getByRole("complementary", { name: "Agent chat" });
+    const toolbar = canvas.getByRole("toolbar", { name: "devhost" });
+    await userEvent.click(await canvas.findByRole("button", { name: "Close Conversation" }));
+    const dialog = await canvas.findByRole("alertdialog", { name: "Close Conversation?" });
+    for (const name of ["Close", "Cancel"]) {
+      expect(within(dialog).getByRole("button", { name }).getBoundingClientRect().height).toBe(38);
+    }
+    for (const surface of [chat, toolbar]) {
+      const { left, bottom } = surface.getBoundingClientRect();
+      const topmost = shadowRoot.elementFromPoint(left + 4, bottom - 4);
+      expect(topmost).toHaveAttribute("data-slot", "alert-dialog-overlay");
+    }
+    await userEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(canvas.queryByRole("alertdialog")).toBeNull());
+    expect(canvas.getByRole("button", { name: "Close Conversation" })).toBeVisible();
   },
 };

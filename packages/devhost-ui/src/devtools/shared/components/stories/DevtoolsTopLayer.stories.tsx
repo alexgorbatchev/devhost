@@ -471,7 +471,7 @@ export const StaysBelowOwnModalDialog: Story = {
   render: (_args, context) => <TopLayerScene globals={context.globals} hasOwnDialog hostLayer="manual-popover" />,
   play: async ({ canvasElement }): Promise<void> => {
     const { hostLayer, shadowCanvas, shadowRoot, toolbar } = await readTopLayerStory(canvasElement);
-    const topLayer = shadowCanvas.getByTestId("DevtoolsTopLayer");
+    const topLayer = shadowCanvas.getByTestId("DevtoolsTopLayer--surface");
     const ownDialog = shadowCanvas.getByLabelText("Devtools dialog");
     const handleReentry = fn();
 
@@ -507,7 +507,7 @@ export const ReentersOncePerHostPopover: Story = {
   ),
   play: async ({ canvasElement }): Promise<void> => {
     const canvas = within(canvasElement);
-    const topLayer = await canvas.findByTestId("DevtoolsTopLayer");
+    const topLayer = await canvas.findByTestId("DevtoolsTopLayer--surface");
     const handleReentry = fn();
     // Resolves on the toggle event that follows the first re-entry. Listeners on the root run after the document
     // capture phase, so a re-entry caused by that event has already happened by then.

@@ -7,6 +7,7 @@ import { observeAnnotationTopLayer } from "../observeAnnotationTopLayer";
 import { promoteAnnotationTopLayer } from "../promoteAnnotationTopLayer";
 import { resolveDevtoolsPortalContainer } from "../resolveDevtoolsPortalContainer";
 import type { AnnotationLayerPlacement } from "../types";
+import { DevtoolsDensity } from "./DevtoolsDensity";
 
 interface IAnnotationTopLayerProps {
   children: ReactNode;
@@ -83,22 +84,24 @@ export function AnnotationTopLayer({
         ? null
         : createPortal(
             <AnnotationTopLayerContext value={promote}>
-              <div
-                ref={ref}
-                popover="manual"
-                data-devhost-devtools=""
-                data-devhost-annotation-layer={placement}
-                data-testid="AnnotationTopLayer--surface"
-                className="pointer-events-none fixed inset-0 m-0 size-auto overflow-visible border-0 bg-transparent p-0 text-foreground"
-                onKeyDown={(event) => event.stopPropagation()}
-                onKeyUp={(event) => event.stopPropagation()}
-                onKeyPress={(event) => event.stopPropagation()}
-                onClick={(event) => event.stopPropagation()}
-                onPointerDown={(event) => event.stopPropagation()}
-                onPointerUp={(event) => event.stopPropagation()}
-              >
-                {children}
-              </div>
+              <DevtoolsDensity>
+                <div
+                  ref={ref}
+                  popover="manual"
+                  data-devhost-devtools=""
+                  data-devhost-annotation-layer={placement}
+                  data-testid="AnnotationTopLayer--surface"
+                  className="pointer-events-none fixed inset-0 m-0 size-auto overflow-visible border-0 bg-transparent p-0 text-foreground"
+                  onKeyDown={(event) => event.stopPropagation()}
+                  onKeyUp={(event) => event.stopPropagation()}
+                  onKeyPress={(event) => event.stopPropagation()}
+                  onClick={(event) => event.stopPropagation()}
+                  onPointerDown={(event) => event.stopPropagation()}
+                  onPointerUp={(event) => event.stopPropagation()}
+                >
+                  {children}
+                </div>
+              </DevtoolsDensity>
             </AnnotationTopLayerContext>,
             mount,
           )}

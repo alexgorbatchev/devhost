@@ -1,4 +1,4 @@
-import { DensityProvider, PortalProvider } from "@alexgorbatchev/shadcn";
+import { PortalProvider } from "@alexgorbatchev/shadcn";
 import {
   lazy,
   Suspense,
@@ -216,91 +216,89 @@ export function PageChat({
   );
   return (
     <PortalProvider container={portalReference}>
-      <DensityProvider density="compact">
-        {isAnnotatingDevhost ? null : (
-          <AnnotationTopLayer
-            ref={marksReference}
-            isVisible={hasPageMarks}
-            placement="below-devtools"
-            coverReference={annotationReference}
-          >
-            {marks}
-          </AnnotationTopLayer>
-        )}
+      {isAnnotatingDevhost ? null : (
         <AnnotationTopLayer
-          ref={annotationReference}
-          isVisible={isOpen || hasPageMarks || screenshotSelection.snapshot !== null}
+          ref={marksReference}
+          isVisible={hasPageMarks}
+          placement="below-devtools"
+          coverReference={annotationReference}
         >
-          <div
-            ref={portalReference}
-            className={cn(
-              "pointer-events-auto relative",
-              areMarksAboveDialogs ? "z-(--devhost-z-modal)" : "z-(--devhost-z-annotation-modal)",
-            )}
-          />
-          {screenshotSelection.snapshot ? (
-            <Suspense fallback={null}>
-              <ScreenshotShareDialog
-                snapshot={screenshotSelection.snapshot}
-                onShare={screenshotSelection.confirm}
-                onCancel={screenshotSelection.cancel}
-              />
-            </Suspense>
-          ) : null}
-          <AnnotationSelectionHint
-            isVisible={isSelectionMode || tool !== null}
-            text={
-              tool
-                ? `Drag to draw ${tool === "arrow" ? "an" : "a"} ${tool}. Esc to cancel.`
-                : "Click elements to add context. Esc to finish."
-            }
-          />
-          {isAnnotatingDevhost ? marks : null}
-          {isSelectionEnabled && (isOpen || isSelectionMode || tool !== null) ? (
-            <PageAnnotationToolbar
-              tool={tool}
-              isSelecting={isSelectionMode}
-              isDisabled={isContextDisabled}
-              canUndo={shapes.length > 0}
-              onUndo={() => setShapes((current) => current.slice(0, -1))}
-              onToolChange={(next) => {
-                setTool(next === "select" ? null : next);
-                if (next === "select") selection.startSelection();
-                else stopSelection();
-              }}
-            />
-          ) : null}
-          <AgentChatPanel
-            onBusyChange={onBusyChange}
-            sharing={{ ...sharing, shouldIncludeSnapshot, setShouldIncludeSnapshot }}
-            chat={chat}
-            composerInputRef={composerInputReference}
-            toolbarPosition={toolbarPosition}
-            toolbarEdgeInset={toolbarEdgeInset}
-            isMinimapVisible={isMinimapVisible}
-            headerControls={
-              onTargetChange ? (
-                <ChatTargetToggle target={target} isDisabled={chat.isPreparing} onTargetChange={onTargetChange} />
-              ) : null
-            }
-            isOpen={isOpen}
-            onClose={() => {
-              stopSelection();
-              setTool(null);
-              onOpenChange(false);
-            }}
-          >
-            <PageContextList
-              targets={selectedTargets}
-              shapes={shapes}
-              isDisabled={isContextDisabled}
-              onRemoveTarget={selection.removeSelection}
-              onRemoveShape={(id) => setShapes((current) => current.filter((shape) => shape.id !== id))}
-              onClear={clearContext}
-            />
-          </AgentChatPanel>
+          {marks}
         </AnnotationTopLayer>
-      </DensityProvider>
+      )}
+      <AnnotationTopLayer
+        ref={annotationReference}
+        isVisible={isOpen || hasPageMarks || screenshotSelection.snapshot !== null}
+      >
+        <div
+          ref={portalReference}
+          className={cn(
+            "pointer-events-auto relative",
+            areMarksAboveDialogs ? "z-(--devhost-z-modal)" : "z-(--devhost-z-annotation-modal)",
+          )}
+        />
+        {screenshotSelection.snapshot ? (
+          <Suspense fallback={null}>
+            <ScreenshotShareDialog
+              snapshot={screenshotSelection.snapshot}
+              onShare={screenshotSelection.confirm}
+              onCancel={screenshotSelection.cancel}
+            />
+          </Suspense>
+        ) : null}
+        <AnnotationSelectionHint
+          isVisible={isSelectionMode || tool !== null}
+          text={
+            tool
+              ? `Drag to draw ${tool === "arrow" ? "an" : "a"} ${tool}. Esc to cancel.`
+              : "Click elements to add context. Esc to finish."
+          }
+        />
+        {isAnnotatingDevhost ? marks : null}
+        {isSelectionEnabled && (isOpen || isSelectionMode || tool !== null) ? (
+          <PageAnnotationToolbar
+            tool={tool}
+            isSelecting={isSelectionMode}
+            isDisabled={isContextDisabled}
+            canUndo={shapes.length > 0}
+            onUndo={() => setShapes((current) => current.slice(0, -1))}
+            onToolChange={(next) => {
+              setTool(next === "select" ? null : next);
+              if (next === "select") selection.startSelection();
+              else stopSelection();
+            }}
+          />
+        ) : null}
+        <AgentChatPanel
+          onBusyChange={onBusyChange}
+          sharing={{ ...sharing, shouldIncludeSnapshot, setShouldIncludeSnapshot }}
+          chat={chat}
+          composerInputRef={composerInputReference}
+          toolbarPosition={toolbarPosition}
+          toolbarEdgeInset={toolbarEdgeInset}
+          isMinimapVisible={isMinimapVisible}
+          headerControls={
+            onTargetChange ? (
+              <ChatTargetToggle target={target} isDisabled={chat.isPreparing} onTargetChange={onTargetChange} />
+            ) : null
+          }
+          isOpen={isOpen}
+          onClose={() => {
+            stopSelection();
+            setTool(null);
+            onOpenChange(false);
+          }}
+        >
+          <PageContextList
+            targets={selectedTargets}
+            shapes={shapes}
+            isDisabled={isContextDisabled}
+            onRemoveTarget={selection.removeSelection}
+            onRemoveShape={(id) => setShapes((current) => current.filter((shape) => shape.id !== id))}
+            onClear={clearContext}
+          />
+        </AgentChatPanel>
+      </AnnotationTopLayer>
     </PortalProvider>
   );
 }

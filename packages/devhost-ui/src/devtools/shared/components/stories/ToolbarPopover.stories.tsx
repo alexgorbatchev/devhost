@@ -162,7 +162,7 @@ async function checkPanelClosesInPlace(canvasElement: HTMLElement): Promise<void
   const panel: HTMLElement = await shadowCanvas.findByRole("region", { name: "Services" });
   await Promise.all(panel.getAnimations().map((animation) => animation.finished));
   const openBounds = panel.getBoundingClientRect();
-  const topLayer = shadowCanvas.getByTestId("DevtoolsTopLayer");
+  const topLayer = shadowCanvas.getByTestId("DevtoolsTopLayer--surface");
   const handleReentry = fn();
   topLayer.addEventListener("beforetoggle", handleReentry);
   // Freeze the browser's real exit transitions halfway through, so geometry is checked during the fade.

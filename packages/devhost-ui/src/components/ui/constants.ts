@@ -7,7 +7,7 @@ type BadgeVariant = "default" | "destructive" | "primary" | "success" | "warning
 
 // Hover styles are scoped with `enabled:` so the disabled treatment (dashed, hollow, faint) always wins.
 const buttonBaseClassName: string = [
-  "inline-flex h-5 shrink-0 items-center justify-center gap-1 rounded-sm border text-sm whitespace-nowrap select-none",
+  "relative touch-target inline-flex h-control shrink-0 items-center justify-center gap-1 rounded-sm border text-sm whitespace-nowrap select-none",
   "aria-pressed:border-transparent aria-pressed:bg-primary aria-pressed:font-semibold aria-pressed:text-primary-foreground",
   "enabled:aria-pressed:hover:border-primary enabled:aria-pressed:hover:bg-primary-foreground enabled:aria-pressed:hover:text-primary",
   "disabled:cursor-not-allowed disabled:border-dashed disabled:border-border disabled:bg-transparent",
@@ -23,7 +23,7 @@ const buttonJoinedEdgeClassNames: Record<ButtonJoinedEdge, string> = {
 
 const buttonShapeClassNames: Record<ButtonShape, string> = {
   default: "px-1.5",
-  icon: "w-5 p-0",
+  icon: "w-control p-0",
 };
 
 const buttonVariantClassNames: Record<ButtonVariant, string> = {
@@ -34,7 +34,7 @@ const buttonVariantClassNames: Record<ButtonVariant, string> = {
     "border-transparent bg-transparent text-muted-foreground enabled:hover:bg-accent enabled:hover:text-foreground",
   primary: "border-transparent bg-primary font-semibold text-primary-foreground enabled:hover:brightness-110",
   surface:
-    "pointer-events-auto h-7 min-w-0 rounded-md border-edge bg-card px-2 text-card-foreground shadow-frame enabled:hover:bg-accent",
+    "pointer-events-auto h-[max(28px,var(--ag-control-h))] min-w-0 rounded-md border-edge bg-card px-2 text-card-foreground shadow-frame enabled:hover:bg-accent",
   warning: "border-transparent bg-warning font-semibold text-warning-foreground enabled:hover:brightness-110",
 };
 

@@ -268,6 +268,11 @@
   --ag-target-basis: 0%;
   --ag-control-h: 20px;
   --ag-control-x: 6px;
+  --ag-control-y: 4px;
+  --ag-switch-w: 28px;
+  --ag-switch-h: 16px;
+  --ag-switch-sm-w: 22px;
+  --ag-switch-sm-h: 12px;
   --ag-control-gap: 4px;
   --ag-tag-h: 16px;
   --ag-tag-x: 4px;

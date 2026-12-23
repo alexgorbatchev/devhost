@@ -1,4 +1,4 @@
-import { ButtonLink, Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@alexgorbatchev/shadcn";
+import { ButtonLink, DensityProvider, Empty, EmptyDescription, EmptyHeader, EmptyTitle } from "@alexgorbatchev/shadcn";
 import type { ReactElement } from "react";
 import type { IRecoveryClient, StatusPageData } from "../types";
 import { RecoveryPage } from "./RecoveryPage";
@@ -12,7 +12,15 @@ interface IStatusPageProps {
   client: IRecoveryClient;
 }
 
-export function StatusPage({ data, client }: IStatusPageProps): ReactElement {
+export function StatusPage(props: IStatusPageProps): ReactElement {
+  return (
+    <DensityProvider touchOnMobile render={<div className="contents" />} data-testid="StatusPage">
+      <StatusPageContent {...props} />
+    </DensityProvider>
+  );
+}
+
+function StatusPageContent({ data, client }: IStatusPageProps): ReactElement {
   if (data.kind === "recovery" && data.recovery)
     return <RecoveryPage initial={data.recovery} status={data.status} client={client} />;
   if (data.kind === "stacks") return <StackDirectoryPage stacks={data.stacks ?? []} query={data.query ?? ""} />;
