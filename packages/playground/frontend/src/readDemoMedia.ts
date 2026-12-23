@@ -67,7 +67,7 @@ export async function readDemoMedia(repositoryDirectory: URL): Promise<IDemoMedi
   };
 
   // `just demo guides` writes each guide's video, poster and captions into the docs site's public directory, and
-  // `just docs media` downloads the published videos there. A promo render writes its copy for the landing page
+  // `just docs media` downloads the published videos there. A promo render writes its copy for the home page
   // there as well.
   const guidesDirectory = new URL("packages/docs/public/demos/", repositoryDirectory);
   const guidesPath = `${DEMO_VIDEOS_PATH}guides/`;

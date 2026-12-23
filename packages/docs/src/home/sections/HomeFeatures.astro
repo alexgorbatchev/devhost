@@ -1,0 +1,49 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const features = [
+  {
+    title: "Preview on your phone",
+    text: "An outbound relay gives your dev server a public HTTPS link. No VPN, no open router port.",
+    path: "stacks/remote-previews/",
+  },
+  {
+    title: "Switch Git worktrees",
+    text: "Pick another checkout in the toolbar and the stack restarts there, at the same URL.",
+    path: "stacks/worktrees/",
+  },
+  {
+    title: "Serve without a manifest",
+    text: "Put a folder, a Markdown file, or a running port on a hostname with devhost serve.",
+    path: "start/serve/",
+  },
+  {
+    title: "Survive the terminal",
+    text: "Start with --detach and the stack keeps running after the shell that started it is gone.",
+    path: "guides/stack-lifecycle/#keep-a-stack-running-after-the-terminal-closes",
+  },
+  {
+    title: "Bring your Docker services",
+    text: "Route to containers and other processes that devhost does not start itself.",
+    path: "guides/docker-backed-services/",
+  },
+  {
+    title: "Keep your devtools together",
+    text: "Redux, TanStack, Vue, React Hook Form, and Jotai devtools open from one toolbar.",
+    path: "guides/devtools/#third-party-devtools",
+  },
+];
+---
+
+<section class="features">
+  <h2>The rest of it.</h2>
+  <ul>
+    {
+      features.map(({ title, text, path }) => (
+        <li>
+          <a href={`${base}/${path}`}>{title}</a>
+          <p>{text}</p>
+        </li>
+      ))
+    }
+  </ul>
+</section>

@@ -1,0 +1,83 @@
+---
+import "@alexgorbatchev/devhost-design/tokens.css";
+import "../home/styles/base.css";
+import "../home/styles/hero.css";
+import "../home/styles/playground.css";
+import "../home/styles/sections.css";
+import "../home/styles/toolbar.css";
+import regularFontUrl from "../home/assets/JetBrainsMono-Regular-latin.woff2?url";
+import boldFontUrl from "../home/assets/JetBrainsMono-Bold-latin.woff2?url";
+import CookieJars from "../home/sections/CookieJars.astro";
+import DemoToolbar from "../home/sections/DemoToolbar.astro";
+import HomeFeatures from "../home/sections/HomeFeatures.astro";
+import HomeHeader from "../home/sections/HomeHeader.astro";
+import InstallSteps from "../home/sections/InstallSteps.astro";
+import JuggleHero from "../home/sections/JuggleHero.astro";
+import PointAndFix from "../home/sections/PointAndFix.astro";
+import PromoFilm from "../home/sections/PromoFilm.astro";
+import StackPlayground from "../home/sections/StackPlayground.astro";
+
+const title = "devhost: your dev stack on real HTTPS hostnames";
+const description =
+  "One command starts every service your app needs, gives each one an HTTPS hostname, and keeps the rest running when one crashes.";
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const pageUrl = new URL(`${base}/`, Astro.site).href;
+const imageUrl = new URL(`${base}/demos/promo.webp`, Astro.site).href;
+---
+
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={pageUrl} />
+    <link rel="icon" href={`${base}/favicon.svg`} type="image/svg+xml" />
+    <link rel="preload" href={regularFontUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={boldFontUrl} as="font" type="font/woff2" crossorigin />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={pageUrl} />
+    <meta property="og:image" content={imageUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    {/* Runs before the first paint, so a stored light theme and the animated parts never flash. */}
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        root.classList.add("has-script");
+        let stored = "";
+        try {
+          stored = localStorage.getItem("starlight-theme") || "";
+        } catch {}
+        const isLight = stored ? stored === "light" : matchMedia("(prefers-color-scheme: light)").matches;
+        root.dataset.theme = isLight ? "light" : "dark";
+      })();
+    </script>
+  </head>
+  <body>
+    <HomeHeader />
+    <main>
+      <JuggleHero />
+      <StackPlayground />
+      <PointAndFix />
+      <CookieJars />
+      <PromoFilm />
+      <HomeFeatures />
+      <InstallSteps />
+    </main>
+    <footer class="home-footer">
+      <span>devhost</span>
+      <a href={`${base}/start/install/`}>Documentation</a>
+      <a href="https://github.com/alexgorbatchev/devhost">GitHub</a>
+      <a href="https://github.com/alexgorbatchev/devhost/blob/main/LICENSE">MIT license</a>
+    </footer>
+    <DemoToolbar />
+    <script>
+      import { startHomePage } from "../home/startHomePage";
+
+      startHomePage(document);
+    </script>
+  </body>
+</html>

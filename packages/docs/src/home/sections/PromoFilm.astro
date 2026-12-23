@@ -1,0 +1,15 @@
+---
+// A promo render writes this player beside the film's media; see docs/internal/references/demo-recording.md.
+import promoDemo from "../../promoDemo.html?raw";
+import HomeIcon from "./HomeIcon.astro";
+---
+
+<section class="film">
+  <h2>The real thing, in 37 seconds.</h2>
+  <div class="film-frame" data-film>
+    <Fragment set:html={promoDemo} />
+    <button class="film-play" type="button" data-film-play hidden>
+      <span class="button button-primary"><HomeIcon name="play" />Play the film</span>
+    </button>
+  </div>
+</section>

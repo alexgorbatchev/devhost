@@ -1,0 +1,44 @@
+---
+import HomeIcon from "./HomeIcon.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const services = [
+  { port: 3000, host: "shop" },
+  { port: 4000, host: "api-shop" },
+  { port: 5000, host: "admin-shop" },
+  { port: 6006, host: "storybook" },
+  { port: 8080, host: "docs" },
+];
+---
+
+<section class="hero" data-juggle>
+  <div class="hero-pitch">
+    <h1>Stop juggling ports.</h1>
+    <p>
+      One command starts every service your app needs and gives each one its own HTTPS hostname. When one crashes, the
+      rest keep running.
+    </p>
+    <div class="actions">
+      <a class="button button-primary" href="#install"><HomeIcon name="download" />Install devhost</a>
+      <a class="button" href={`${base}/start/how-it-works/`}><HomeIcon name="book" />How it works</a>
+    </div>
+  </div>
+  <div class="hero-act">
+    <div class="juggle-stage" data-juggle-stage>
+      <svg class="juggle-trace" aria-hidden="true"><path data-juggle-trace></path></svg>
+      <ul aria-label="Services">
+        {
+          services.map(({ port, host }) => (
+            <li class="juggle-ball" data-port={port} data-host={host}>
+              <span data-juggle-label>{`https://${host}.localhost`}</span>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <button class="juggle-toggle" type="button" data-juggle-toggle>
+      <span aria-hidden="true">$</span><span data-juggle-command>devhost start</span><kbd aria-hidden="true">Run ↵</kbd>
+    </button>
+    <p class="visually-hidden" role="status" data-juggle-status></p>
+  </div>
+</section>

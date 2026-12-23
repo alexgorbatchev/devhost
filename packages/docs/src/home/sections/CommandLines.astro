@@ -1,0 +1,18 @@
+---
+interface Props {
+  text: string;
+}
+
+// Each word keeps the space or line break after it, so the text of the element is the exact command to copy.
+const lines = Astro.props.text.split("\n").map((line) => `${line}\n`.split(/(?<= )/));
+---
+
+{
+  lines.map((words) => (
+    <span class="command-line">
+      {words.map((word) => (
+        <span class="command-word" set:text={word} />
+      ))}
+    </span>
+  ))
+}

@@ -6,7 +6,7 @@ import { runCommand } from "./runCommand";
 // The end card's last frame, once its tagline has finished typing.
 const posterLead = 0.1;
 
-// Writes the promo's docs media, the README's preview of it, and the block the docs landing page shows it with.
+// Writes the promo's docs media, the README's preview of it, and the block the docs home page shows it with.
 export async function publishPromoDemo(repositoryPath: string, recordingPath: string): Promise<void> {
   // The poster is the end card, which names devhost and its address; the first frames show a bare address.
   const media = await exportDemoMedia(repositoryPath, "promo", recordingPath, ({ duration }) =>

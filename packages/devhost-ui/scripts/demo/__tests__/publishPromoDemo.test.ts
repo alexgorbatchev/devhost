@@ -15,7 +15,7 @@ beforeAll(async () => {
   await assertDemoFfmpeg(runCommand);
 });
 
-it("publishes the promo's media, its looping README preview, and a landing-page player whose poster is the end card", async () => {
+it("publishes the promo's media, its looping README preview, and a home-page player whose poster is the end card", async () => {
   const parentPath = tmpdir();
   const repositoryPath = await mkdtemp(join(parentPath, "publish-promo-"));
   const recordingPath = join(repositoryPath, "recording");

@@ -44,7 +44,6 @@ export default defineConfig({
       disable404Route: true,
       social: [{ icon: "github", label: "GitHub", href: "https://github.com/alexgorbatchev/devhost" }],
       sidebar: [
-        { label: "Overview", link: "/" },
         {
           label: "Get started",
           items: ["start/install", "start/how-it-works", "start/serve"],

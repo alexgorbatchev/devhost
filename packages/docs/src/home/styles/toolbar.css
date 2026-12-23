@@ -1,0 +1,321 @@
+.annotation-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 20;
+}
+
+.annotation-layer,
+.annotation-layer * {
+  pointer-events: none;
+}
+
+.annotation-hover,
+.annotation-marker {
+  position: absolute;
+  border: 2px solid var(--home-mark);
+  /* White inside, black outside: the marker shows on any background, including devhost's own pink. */
+  box-shadow:
+    inset 0 0 0 1px var(--dh-mark-halo-in),
+    0 0 0 1px var(--dh-mark-halo-out);
+  background: color-mix(in srgb, var(--home-mark) 22%, transparent);
+}
+
+.annotation-hover {
+  --home-mark: var(--dh-mark-alt);
+}
+
+.annotation-marker {
+  --home-mark: var(--dh-mark);
+}
+
+.annotation-hover span {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  max-width: min(24rem, 80vw);
+  padding: 0.125rem 0.5rem;
+  overflow: hidden;
+  background: var(--dh-mark-halo-out);
+  color: var(--dh-mark-halo-in);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.annotation-marker span,
+.chat-marker {
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--dh-mark);
+  color: var(--dh-mark-ink);
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.annotation-marker span {
+  position: absolute;
+  top: -0.875rem;
+  left: -0.875rem;
+  box-shadow:
+    0 0 0 2px var(--dh-mark-halo-in),
+    0 0 0 3px var(--dh-mark-halo-out);
+}
+
+[data-selecting],
+[data-selecting] body * {
+  cursor: crosshair;
+}
+
+[data-selecting] .demo-toolbar * {
+  cursor: default;
+}
+
+.is-agent-edited {
+  transition: all 0.5s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.toolbar {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 40;
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--dh-edge);
+  border-radius: var(--dh-radius-md);
+  background: var(--dh-surface);
+  box-shadow:
+    0 0 0 1px var(--dh-halo),
+    var(--dh-shadow);
+  font-size: var(--home-text-sm);
+  transition:
+    opacity 0.25s,
+    transform 0.25s,
+    visibility 0.25s;
+}
+
+.demo-toolbar:not([data-shown]) .toolbar {
+  opacity: 0;
+  transform: translateY(0.75rem);
+  visibility: hidden;
+}
+
+.toolbar-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.875rem 0 0.5rem;
+  font-weight: 700;
+}
+
+.toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.875rem;
+  border: 0;
+  border-left: 1px solid var(--dh-line);
+  background: transparent;
+}
+
+.toolbar button:last-child {
+  border-radius: 0 var(--dh-radius-sm) var(--dh-radius-sm) 0;
+}
+
+.toolbar button:hover,
+.toolbar button[aria-expanded="true"] {
+  background: var(--dh-surface-3);
+}
+
+[data-selecting] .toolbar [data-select-elements] {
+  background: var(--dh-accent);
+  color: var(--dh-on-accent);
+}
+
+.toolbar button:focus-visible {
+  outline-offset: -3px;
+}
+
+html:not(.has-script) .demo-toolbar {
+  display: none;
+}
+
+.chat-panel {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 4.25rem;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  width: min(25rem, calc(100vw - 1.5rem));
+  max-height: min(32rem, calc(100svh - 6rem));
+  border: 1px solid var(--dh-edge);
+  border-radius: var(--dh-radius-md);
+  background: var(--dh-surface);
+  box-shadow:
+    0 0 0 1px var(--dh-halo),
+    var(--dh-shadow);
+  font-size: var(--home-text-sm);
+  line-height: 1.5;
+}
+
+.chat-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-left: 0.875rem;
+  border-bottom: 1px solid var(--dh-line);
+}
+
+.chat-bar span {
+  color: var(--dh-fg-muted);
+}
+
+.chat-bar button {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+}
+
+.chat-bar button:hover {
+  color: var(--dh-accent);
+}
+
+.chat-body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.875rem;
+  overflow-y: auto;
+}
+
+.chat-body > :empty {
+  display: none;
+}
+
+.chat-transcript {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.chat-user {
+  justify-self: end;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--dh-input-line);
+  border-radius: var(--dh-radius-md);
+  background: var(--dh-surface-3);
+}
+
+.chat-tool {
+  color: var(--dh-fg-muted);
+}
+
+.chat-tool::before {
+  content: "✓ ";
+  color: var(--dh-ok);
+}
+
+.chat-context {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.chat-context li {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+}
+
+.chat-marker {
+  flex: none;
+}
+
+.chat-element {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-context button {
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  background: transparent;
+  font-size: 1.125rem;
+}
+
+.chat-context button:hover {
+  color: var(--dh-accent);
+}
+
+.chat-payload summary {
+  cursor: pointer;
+  color: var(--dh-fg-muted);
+}
+
+.chat-payload pre {
+  max-height: 11rem;
+  margin-top: 0.5rem;
+  padding: 0.625rem;
+  overflow: auto;
+  border: 1px solid var(--dh-line);
+  background: var(--dh-term-bg);
+  font-size: 0.75rem;
+}
+
+.chat-requests {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chat-request,
+.chat-undo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--dh-input-line);
+  border-radius: var(--dh-radius-sm);
+  background: transparent;
+}
+
+.chat-request:first-child {
+  border-color: var(--dh-accent);
+  background: var(--dh-accent);
+  color: var(--dh-on-accent);
+  font-weight: 700;
+}
+
+.chat-request:hover:not(:disabled),
+.chat-undo:hover:not(:disabled) {
+  border-color: var(--dh-fg);
+  background: var(--dh-fg);
+  color: var(--dh-surface);
+}
+
+.chat-request:disabled {
+  opacity: 0.6;
+}
+
+.chat-undo {
+  justify-self: start;
+}
+
+@media (max-width: 40rem) {
+  .toolbar-name {
+    padding-right: 0.5rem;
+    font-size: 0;
+    gap: 0;
+  }
+}

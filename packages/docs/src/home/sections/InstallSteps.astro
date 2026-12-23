@@ -1,0 +1,58 @@
+---
+import { createInstallCommand } from "../install/createInstallCommand";
+import type { InstallPlatform } from "../install/types";
+import CommandLines from "./CommandLines.astro";
+import HomeIcon from "./HomeIcon.astro";
+
+interface IPlatformChoice {
+  platform: InstallPlatform;
+  label: string;
+}
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+const choices: IPlatformChoice[] = [
+  { platform: "darwin-arm64", label: "macOS" },
+  { platform: "linux-x64", label: "Linux x64" },
+  { platform: "linux-arm64", label: "Linux ARM64" },
+];
+---
+
+<section class="install" id="install" data-install>
+  <div class="install-pitch">
+    <h2>Install it.</h2>
+    <p>
+      devhost is one binary, free under the MIT license. macOS needs Apple silicon. The first Caddy start can ask
+      for your password, to trust its local certificate.
+    </p>
+    <p><a href={`${base}/start/install/`}>Alpine builds, checksums, and shell completion</a></p>
+  </div>
+  <div class="install-steps">
+    <fieldset class="platforms">
+      <legend class="visually-hidden">Platform</legend>
+      {
+        choices.map(({ platform, label }, index) => (
+          <label>
+            <input type="radio" name="platform" data-platform={platform} checked={index === 0} />
+            <span>{label}</span>
+          </label>
+        ))
+      }
+    </fieldset>
+    <div class="command">
+      {
+        choices.map(({ platform }, index) => (
+          <pre
+            data-install-command={platform}
+            hidden={index !== 0}
+            tabindex="0"><CommandLines text={createInstallCommand(platform)} /></pre>
+        ))
+      }
+      <button type="button" data-copy="[data-install-command]"><HomeIcon name="copy" /><span data-label>Copy</span></button>
+    </div>
+    <p>Working with a coding agent? Teach it devhost:</p>
+    <div class="command">
+      <pre data-skill-command tabindex="0"><CommandLines text="npx skills add alexgorbatchev/devhost --skill devhost" /></pre>
+      <button type="button" data-copy="[data-skill-command]"><HomeIcon name="copy" /><span data-label>Copy</span></button>
+    </div>
+  </div>
+</section>

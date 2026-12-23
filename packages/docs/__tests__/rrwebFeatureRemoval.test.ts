@@ -52,7 +52,7 @@ describe("docs rrweb feature removal", () => {
     expect(packageJson.devDependencies?.["@rrweb/types"]).toBeUndefined();
   });
 
-  it("stops injecting rrweb playback into the generated landing page", () => {
+  it("stops injecting rrweb playback into the generated pages", () => {
     const syncSource: string = fs.readFileSync(path.join(docsPackagePath, "sync.ts"), "utf8");
 
     expect(syncSource.includes("MarketingRecordingPlayer")).toBe(false);

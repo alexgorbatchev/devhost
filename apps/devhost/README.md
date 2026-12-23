@@ -2,13 +2,9 @@
 
 **Your dev stack, on real HTTPS hostnames, with one command.** `devhost` starts every service your app needs, puts each one on a hostname like `https://app.localhost`, and keeps the whole thing running while you break things.
 
-<!-- promo-preview -->
-
 [![devhost in 37 seconds: a local app on an HTTPS hostname, a stack started with devhost start, in-page devtools, and an Alt-click annotation that a coding agent turns into a source edit](https://raw.githubusercontent.com/alexgorbatchev/devhost/main/packages/docs/public/demos/promo-preview.webp)](https://alexgorbatchev.github.io/devhost/)
 
 A silent preview. [Watch it with narration and captions](https://alexgorbatchev.github.io/devhost/) on the documentation site.
-
-<!-- /promo-preview -->
 
 Stop juggling `localhost:3000`, `localhost:4000`, and a terminal tab per service. Auth callbacks, cookies, CORS, and service-to-service URLs behave the way they do in production.
 
@@ -44,8 +40,8 @@ health = { http = "/healthz" }
 
 ```text
 $ devhost start
-shop    | web (primary): https://shop.localhost
-shop    | api: https://api-shop.localhost
+[web]             INFO  https://shop.localhost (primary)
+[api]             INFO  https://api-shop.localhost
 ```
 
 That's the stack: the API starts first, the web app once the API is healthy, both on HTTPS. These are the default local URLs; an enrolled machine automatically prints its [remote preview URLs](https://alexgorbatchev.github.io/devhost/stacks/remote-previews/) instead. The same short service labels work on either machine.

@@ -1,0 +1,22 @@
+---
+import HomeIcon from "./HomeIcon.astro";
+
+const base = import.meta.env.BASE_URL.replace(/\/$/, "");
+---
+
+<header class="home-header">
+  <a class="home-brand" href={`${base}/`}><span aria-hidden="true">dh</span>devhost</a>
+  <nav aria-label="Main">
+    <a href={`${base}/start/install/`}><HomeIcon name="book" />Docs</a>
+    <a href="https://github.com/alexgorbatchev/devhost"><HomeIcon name="code" />GitHub</a>
+  </nav>
+  <label class="theme-select">
+    <HomeIcon name="theme" />
+    <span class="theme-label">Theme</span>
+    <select data-theme-select>
+      <option value="auto">Auto</option>
+      <option value="dark">Dark</option>
+      <option value="light">Light</option>
+    </select>
+  </label>
+</header>

@@ -1,0 +1,33 @@
+---
+interface Props {
+  accessory: "none" | "glasses" | "cap";
+}
+
+const { accessory } = Astro.props;
+---
+
+<svg class="duck" viewBox="0 0 96 80" aria-hidden="true">
+  <ellipse cx="48" cy="73" rx="34" ry="4" fill="#0b3b5e" opacity="0.14"></ellipse>
+  <path d="M12 42c-1-7 6-9 10-4 5 5 11 5 17 3 3 8 26 10 38 2 4 14-8 29-31 29S14 60 12 42z" fill="#ffc928"></path>
+  <path d="M28 49c8 4 18 4 25-1 1 9-6 14-13 14s-12-5-12-13z" fill="#f2ab0c"></path>
+  <circle cx="61" cy="27" r="19" fill="#ffc928"></circle>
+  <path d="M76 25c7-3 14-2 17 1-1 6-9 9-17 7z" fill="#f4702c"></path>
+  <circle cx="67" cy="22" r="3.4" fill="#10222e"></circle>
+  <circle cx="68.2" cy="20.8" r="1.1" fill="#fff"></circle>
+  {
+    accessory === "glasses" && (
+      <g fill="none" stroke="#10222e" stroke-width="2.6">
+        <circle cx="67" cy="22.500" r="7.500" />
+        <path d="M59.500 21.500 43 18" />
+      </g>
+    )
+  }
+  {
+    accessory === "cap" && (
+      <g>
+        <path d="M44 16C46 4 74 2 78 14z" fill="#2563eb" />
+        <path d="M74 12c8-1 14 1 17 4l-14 1z" fill="#1d4ed8" />
+      </g>
+    )
+  }
+</svg>

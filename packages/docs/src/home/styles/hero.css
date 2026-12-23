@@ -1,0 +1,206 @@
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: clamp(1rem, 3vw, 3rem);
+  min-height: min(calc(100svh - 3.5rem), 56rem);
+  padding: 0.5rem var(--home-gutter) 3rem;
+  overflow: clip;
+}
+
+.hero h1 {
+  /* The longest word, "juggling", sets the size that fills the column. */
+  font-size: clamp(3.5rem, 9.4vw, 9.25rem);
+  /* Below this the tail of a "g" touches the line under it. */
+  line-height: 0.98;
+  letter-spacing: -0.075em;
+}
+
+.hero-pitch p {
+  max-width: 34rem;
+  margin: 2rem 0 1.75rem;
+  color: var(--dh-fg-muted);
+  font-size: clamp(1rem, 1.25vw, 1.125rem);
+}
+
+.hero-act {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  gap: 1.25rem;
+}
+
+.juggle-stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 27rem;
+  touch-action: pan-y;
+}
+
+.juggle-trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--dh-line);
+  stroke-width: 1.5;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+  transition: opacity 0.4s;
+}
+
+.hero[data-running] .juggle-trace {
+  opacity: 0;
+}
+
+.juggle-ball {
+  display: flex;
+  align-items: center;
+  height: 3.75rem;
+  padding: 0 1rem;
+  font-size: clamp(1rem, 1.95vw, 1.875rem);
+  font-weight: 700;
+  white-space: pre;
+}
+
+.hero[data-ready] .juggle-ball {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+}
+
+.juggle-ball::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: var(--dh-radius-md);
+  background: var(--dh-fg);
+  /* The marker halo: visible on any background the ball crosses. */
+  box-shadow:
+    0 0 0 2px var(--dh-surface),
+    0 0 0 3px var(--dh-fg);
+  transition:
+    background-color 0.25s,
+    box-shadow 0.25s;
+}
+
+.juggle-ball {
+  isolation: isolate;
+  color: var(--dh-surface);
+  transition: color 0.25s;
+}
+
+.juggle-ball:nth-child(2n)::before {
+  background: var(--dh-mark);
+}
+
+.juggle-ball:nth-child(3n)::before {
+  background: var(--dh-mark-alt);
+}
+
+.juggle-ball:nth-child(2n),
+.juggle-ball:nth-child(3n) {
+  color: var(--dh-mark-ink);
+}
+
+.hero:not([data-ready]) .juggle-ball,
+.juggle-ball[data-settled] {
+  color: var(--dh-fg);
+}
+
+.hero:not([data-ready]) .juggle-ball::before,
+.juggle-ball[data-settled]::before {
+  background: transparent;
+  box-shadow: none;
+}
+
+.juggle-ball::after {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.25rem);
+  left: -0.5rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--dh-ok);
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.juggle-ball[data-settled]::after {
+  opacity: 1;
+}
+
+.has-script .hero:not([data-ready]) .juggle-ball {
+  visibility: hidden;
+}
+
+.juggle-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 17rem;
+  min-height: 3.25rem;
+  padding: 0 0.625rem 0 1.125rem;
+  border: 1px solid var(--dh-input-line);
+  border-radius: var(--dh-radius-md);
+  background: var(--dh-term-bg);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  transition: border-color 0.15s;
+}
+
+.juggle-toggle > span:first-child {
+  color: var(--dh-ok);
+}
+
+.juggle-toggle kbd {
+  display: grid;
+  place-items: center;
+  height: 2rem;
+  padding: 0 0.625rem;
+  margin-left: auto;
+  border-radius: var(--dh-radius-sm);
+  background: var(--dh-accent);
+  color: var(--dh-on-accent);
+}
+
+.juggle-toggle:hover {
+  border-color: var(--dh-accent);
+}
+
+html:not(.has-script) .juggle-toggle {
+  display: none;
+}
+
+@media (max-width: 56rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 1.75rem;
+  }
+
+  .hero h1 {
+    font-size: clamp(3.25rem, 18.5vw, 8rem);
+  }
+
+  .hero-pitch p {
+    margin: 1.5rem 0 1.25rem;
+  }
+
+  .juggle-ball {
+    height: 3rem;
+    padding: 0 0.75rem;
+  }
+
+  .juggle-stage {
+    flex: none;
+    height: 22rem;
+    min-height: 0;
+  }
+}

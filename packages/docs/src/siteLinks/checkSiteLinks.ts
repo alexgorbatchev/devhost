@@ -5,7 +5,7 @@ import type { ICheckSiteLinksOptions, ISiteLinkProblem, ISiteLinkReport } from "
 
 const sourceLinksPageName = "__source-links__.html";
 
-// Serves the built site under its base path and follows every link from the landing page and from the given
+// Serves the built site under its base path and follows every link from the home page and from the given
 // source links, checking that each one reaches a page or file and, when it has a fragment, a heading on that page.
 export async function checkSiteLinks(options: ICheckSiteLinksOptions): Promise<ISiteLinkReport> {
   const base = options.basePath.replace(/^\/|\/$/g, "");

@@ -21,5 +21,5 @@ Local rules for the repository-level documentation in `docs/`.
 ## Shared boundaries
 
 - **Always:** Use clear heading hierarchies (`#`, `##`, `###`) to ensure that documentation remains scannable.
-- **Never:** Hand-edit generated docs outputs (e.g., those generated under `packages/docs/src/content/docs/index.mdx` or `/reference/devhost-example.md`); edit their original sources in `apps/devhost/README.md` or `apps/devhost/devhost.example.toml` instead.
+- **Never:** Hand-edit generated docs outputs (e.g., `packages/docs/src/content/docs/reference/devhost-example.md`); edit their original source, such as `apps/devhost/devhost.example.toml`, instead.
 - **Ask first:** Before creating a new top-level directory or file category under `docs/` that doesn't fit the existing topology.

@@ -1,0 +1,394 @@
+.point {
+  --home-focus: var(--dh-mark-ink);
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(2.5rem, 6vw, 6rem);
+  padding: var(--home-section) var(--home-gutter);
+  background: var(--dh-mark);
+  color: var(--dh-mark-ink);
+}
+
+.point h2 {
+  font-size: clamp(2.125rem, 5vw, 5.5rem);
+  line-height: 1;
+  letter-spacing: -0.07em;
+}
+
+.point h2 span {
+  display: block;
+}
+
+.point-pitch > p {
+  max-width: 38rem;
+  margin: 1.75rem 0;
+  font-size: 1rem;
+}
+
+.point kbd,
+.chat-hint kbd {
+  padding: 0.0625rem 0.375rem;
+  border: 1px solid currentcolor;
+  border-radius: var(--dh-radius-sm);
+  font-size: 0.875em;
+  font-weight: 700;
+}
+
+.button-ink {
+  border-color: var(--dh-mark-ink);
+  background: var(--dh-mark-ink);
+  color: var(--dh-mark-halo-in);
+}
+
+.button-ink:hover,
+[data-selecting] .button-ink {
+  background: var(--dh-mark-alt);
+  color: var(--dh-mark-ink);
+}
+
+.button-on-mark {
+  border-color: var(--dh-mark-ink);
+}
+
+.button-on-mark:hover {
+  background: var(--dh-mark-ink);
+  color: var(--dh-mark-halo-in);
+}
+
+.point-target > p {
+  margin-bottom: 1rem;
+}
+
+/* Another visitor's app: plain on purpose, so the odd button is the only thing wrong with it. */
+.checkout {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #171717;
+  font-family: system-ui, sans-serif;
+}
+
+.checkout h3 {
+  margin-bottom: 1rem;
+  font-size: 1.375rem;
+}
+
+.checkout dl > div {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.625rem 0;
+  border-top: 1px solid #dcdcdc;
+}
+
+.checkout .checkout-total {
+  font-weight: 700;
+}
+
+.checkout-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.checkout-good {
+  padding: 0.75rem 1.25rem;
+  border: 1px solid #171717;
+  border-radius: 0.5rem;
+  background: #171717;
+  color: #fff;
+  font-weight: 600;
+}
+
+.checkout-wonky {
+  padding: 0.25rem 1.75rem 0.625rem;
+  border: 4px dotted #7a3b00;
+  border-radius: 0;
+  background: #b7f34a;
+  color: #7a1010;
+  font-family: "Comic Sans MS", "Comic Neue", cursive;
+  font-size: 1.25rem;
+  letter-spacing: 0.08em;
+  transform: rotate(-5deg);
+}
+
+.cookies {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(2rem, 6vw, 6rem);
+  padding: var(--home-section) var(--home-gutter);
+}
+
+.cookies-pitch > p {
+  max-width: 34rem;
+  margin: 1.5rem 0;
+  color: var(--dh-fg-muted);
+}
+
+.cookies code {
+  color: var(--dh-fg);
+  font-weight: 700;
+}
+
+.cookies-jars {
+  display: grid;
+  gap: 2rem;
+}
+
+.cookies-jar h3 {
+  margin-bottom: 0.5rem;
+  font-size: 1.0625rem;
+}
+
+.cookies-jar li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1.5rem;
+  padding: 0.875rem 0;
+  border-top: 1px solid var(--dh-line);
+}
+
+.cookies-jar li:last-child {
+  border-bottom: 1px solid var(--dh-line);
+}
+
+.session-state {
+  color: var(--dh-fg-faint);
+}
+
+[data-signed-in] .session-state {
+  color: var(--dh-ok);
+  font-weight: 700;
+}
+
+[data-lost] .session-state {
+  color: var(--dh-danger);
+  font-weight: 700;
+}
+
+.film {
+  padding: 0 var(--home-gutter) var(--home-section);
+}
+
+.film h2 {
+  margin-bottom: clamp(1.5rem, 3vw, 2.5rem);
+}
+
+.film-frame {
+  display: grid;
+}
+
+.film-frame > * {
+  grid-area: 1 / 1;
+}
+
+.film video {
+  display: block;
+  border-radius: var(--dh-radius-md);
+}
+
+/* The whole poster plays the film, dimmed so its own text does not show through the label as another link. */
+.film-play {
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--dh-radius-md);
+  background: rgb(0 0 0 / 0.35);
+  backdrop-filter: blur(14px);
+}
+
+/* The poster is dark in both themes, so its button uses the marker colors, which are too. */
+.film-play .button {
+  min-height: 3.25rem;
+  border-color: var(--dh-mark);
+  background: var(--dh-mark);
+  color: var(--dh-mark-ink);
+  font-size: 1.0625rem;
+}
+
+.film-play:hover .button {
+  border-color: var(--dh-mark-halo-in);
+  background: var(--dh-mark-halo-in);
+}
+
+.features {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+  gap: 2rem clamp(2rem, 5vw, 5rem);
+  padding: 0 var(--home-gutter) var(--home-section);
+}
+
+.features ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 clamp(1.5rem, 4vw, 4rem);
+}
+
+.features li {
+  padding: 1.125rem 0 1.5rem;
+  border-top: 1px solid var(--dh-line);
+}
+
+.features li a {
+  display: inline-block;
+  margin-bottom: 0.25rem;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-decoration-color: var(--dh-accent);
+}
+
+.features li a:hover {
+  color: var(--dh-accent);
+}
+
+.features li p {
+  color: var(--dh-fg-muted);
+}
+
+.install {
+  --home-focus: var(--dh-mark);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: 2rem clamp(2rem, 5vw, 5rem);
+  padding: var(--home-section) var(--home-gutter);
+  background: var(--dh-fg);
+  color: var(--dh-surface);
+}
+
+.install-pitch p {
+  max-width: 30rem;
+  margin-top: 1.25rem;
+}
+
+.install-steps {
+  display: grid;
+  align-content: start;
+  gap: 0.875rem;
+  min-width: 0;
+}
+
+.install-steps > p {
+  margin-top: 1rem;
+}
+
+.platforms {
+  display: flex;
+  justify-self: start;
+  overflow: hidden;
+  border: 1px solid var(--dh-surface);
+  border-radius: var(--dh-radius-md);
+}
+
+.platforms label + label {
+  border-left: 1px solid var(--dh-surface);
+}
+
+.platforms span {
+  display: flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 1rem;
+  cursor: pointer;
+}
+
+.platforms input {
+  position: absolute;
+  opacity: 0;
+}
+
+.platforms input:checked + span {
+  background: var(--dh-surface);
+  color: var(--dh-fg);
+  font-weight: 700;
+}
+
+.platforms input:focus-visible + span {
+  outline: 2px solid var(--home-focus);
+  outline-offset: -4px;
+}
+
+.command {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.5rem 0.5rem 1.125rem;
+  border-radius: var(--dh-radius-md);
+  background: var(--dh-surface);
+  color: var(--dh-fg);
+}
+
+.command pre {
+  padding: 0.5rem 0;
+  font-size: var(--home-text-sm);
+  line-height: 1.8;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* A wrapped command hangs, so where the next one starts stays clear. */
+.command-line {
+  display: block;
+  padding-left: 2ch;
+  text-indent: -2ch;
+}
+
+/* Keeps an option such as "--skill" whole; only a word longer than the line breaks. */
+.command-word {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+}
+
+.command button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.5rem;
+  padding: 0 0.875rem;
+  border: 1px solid var(--dh-input-line);
+  border-radius: var(--dh-radius-sm);
+  background: var(--dh-surface);
+  font-size: var(--home-text-sm);
+  font-weight: 700;
+}
+
+.command button:hover {
+  background: var(--dh-surface-3);
+}
+
+@media (max-width: 56rem) {
+  .point,
+  .cookies,
+  .features,
+  .install {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .cookies-jar li {
+    flex-direction: column;
+  }
+
+  .features ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .platforms span {
+    padding: 0 0.75rem;
+    font-size: var(--home-text-sm);
+  }
+
+  .command {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.5rem 0.875rem 0.875rem;
+  }
+
+  .command button {
+    justify-self: start;
+  }
+}

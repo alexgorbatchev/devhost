@@ -12,7 +12,7 @@ Read `docs/internal/references/demo-recording.md` first. It is the reference for
 
 The recorder lives in `packages/devhost-ui/scripts/demo/`. There are two kinds of demo:
 
-- **The promo**: one hand-timed HyperFrames project under `promo/`, rendered by `just demo record` from four real scenes (`startup`, `overview`, `annotations`, `query`). It opens the docs landing page; every render writes its docs copy and the landing-page block `packages/docs/src/promoDemo.html`.
+- **The promo**: one hand-timed HyperFrames project under `promo/`, rendered by `just demo record` from four real scenes (`startup`, `overview`, `annotations`, `query`). The docs home page shows it; every render writes its docs copy and the home-page block `packages/docs/src/promoDemo.html`.
 - **Twelve guide films**: one template under `guide/`, timed automatically from each guide's narration. Three are browser films (`devtools`, `annotations`, `react-highlight`); nine are terminal films scripted in `createGuideTerminalScene.ts`.
 
 ## 1. Decide what is out of date
