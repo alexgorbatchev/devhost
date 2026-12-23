@@ -41,7 +41,8 @@ pub fn ensure_admin_available(admin_address: &str) -> Result<(), Failure> {
     let address = resolve_admin_address(admin_address);
     let url = format!("http://{address}/config/");
     let agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(1)))
+        // A stopped Caddy refuses the connection at once; only a running one on a busy machine takes this long.
+        .timeout_global(Some(Duration::from_secs(5)))
         .max_redirects(0)
         .http_status_as_error(false)
         .proxy(None)
@@ -533,7 +534,11 @@ fn start_process(
         true,
     )?;
     if result.success {
-        if !is_running(resolve_admin_address(&settings.admin_address)) {
+        // Caddy reported its start, so a slow answer means a busy machine rather than a missing process.
+        if !is_running_within(
+            resolve_admin_address(&settings.admin_address),
+            Duration::from_secs(3),
+        ) {
             return Err("managed Caddy did not become ready after start".to_owned());
         }
         let owner = generation::read_process(directory)?;
@@ -693,8 +698,12 @@ fn resolve_admin_address(configured: &str) -> &str {
 }
 
 pub(crate) fn is_running(address: &str) -> bool {
+    is_running_within(address, Duration::from_secs(1))
+}
+
+fn is_running_within(address: &str, limit: Duration) -> bool {
     let agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(1)))
+        .timeout_global(Some(limit))
         .max_redirects(0)
         .proxy(None)
         .build()
@@ -936,6 +945,28 @@ mod tests {
         let admin_err = ensure_admin_available(&format!("127.0.0.1:{http_port}")).unwrap_err();
         srv.join().unwrap();
         assert!(admin_err.message.contains("503"));
+    }
+
+    #[test]
+    fn slow_admin_answer_counts_as_running() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        let server = std::thread::spawn(move || {
+            for _ in 0..2 {
+                let (mut stream, _) = listener.accept().unwrap();
+                let _ = std::io::Read::read(&mut stream, &mut [0u8; 512]);
+                std::thread::sleep(Duration::from_millis(1500));
+                let _ = std::io::Write::write_all(
+                    &mut stream,
+                    b"HTTP/1.1 200 OK\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                );
+            }
+        });
+        let available = ensure_admin_available(&address);
+        let started = is_running_within(&address, Duration::from_secs(3));
+        server.join().unwrap();
+        assert!(available.is_ok(), "{available:?}");
+        assert!(started);
     }
 
     #[test]
