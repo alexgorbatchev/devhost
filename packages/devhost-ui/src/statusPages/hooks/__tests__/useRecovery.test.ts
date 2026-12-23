@@ -53,10 +53,10 @@ test("serializes mutations, shows failure, and allows retry without replaying ac
     response.reject(new Error("Port busy"));
     await pending;
   });
-  expect(hook.result.current.error).toBe("Port busy");
+  expect(hook.result.current.failure).toEqual({ title: "Restart failed", cause: "Port busy" });
   expect(hook.result.current.isBusy).toBe(false);
   await act(() => hook.result.current.restart());
-  expect(hook.result.current.error).toBe("");
+  expect(hook.result.current.failure).toBeNull();
   expect(client.restart).toHaveBeenCalledTimes(2);
 });
 
@@ -73,7 +73,10 @@ test("refreshes checkout ownership, posts selections, and reloads only on succes
   client.switchWorktree.mockRejectedValueOnce(new Error("Ownership changed"));
   const selection = { repositoryId: "repo", path: "/next", stopOwnerId: "owner" };
   await act(() => hook.result.current.select(selection));
-  expect(hook.result.current.error).toBe("Ownership changed");
+  expect(hook.result.current.failure).toEqual({
+    title: "Could not switch the worktree",
+    cause: "Ownership changed",
+  });
   expect(client.reload).not.toHaveBeenCalled();
   await act(() => hook.result.current.select(selection));
   expect(client.switchWorktree).toHaveBeenLastCalledWith(selection, expect.any(AbortSignal));
@@ -110,11 +113,11 @@ test("a probe started before a restart cannot navigate after that restart fails"
   const hook = renderHook(() => useRecovery(state, client));
   await act(async () => {});
   expect(client.probe).toHaveBeenCalledTimes(1);
-  client.restart.mockRejectedValueOnce(new Error("Restart failed"));
+  client.restart.mockRejectedValueOnce(new Error("Port busy"));
   await act(() => hook.result.current.restart());
   await act(async () => {
     probe.resolve(true);
   });
-  expect(hook.result.current.error).toBe("Restart failed");
+  expect(hook.result.current.failure?.cause).toBe("Port busy");
   expect(client.reload).not.toHaveBeenCalled();
 });

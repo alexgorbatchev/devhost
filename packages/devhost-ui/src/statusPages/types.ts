@@ -14,6 +14,12 @@ export interface IWorktreeSelection {
   stopOwnerId?: string;
 }
 
+/** A recovery action that failed, named for the reader, with the reason devhost gave. */
+export interface IRecoveryFailure {
+  title: string;
+  cause: string;
+}
+
 export interface IRecoveryClient {
   readStatus: (signal: AbortSignal) => Promise<RecoveryState>;
   readWorktrees: (signal: AbortSignal) => Promise<RecoveryRepository[]>;

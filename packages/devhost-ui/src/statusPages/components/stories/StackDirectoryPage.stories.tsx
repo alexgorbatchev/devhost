@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { StackDirectoryPage } from "../StackDirectoryPage";
-import { fixture_directoryStack } from "./fixtures";
+import { fixture_directoryStack, fixture_unavailableStack } from "./fixtures";
 import "../../statusPages.css";
 
 const meta: Meta<typeof StackDirectoryPage> = {
@@ -125,14 +125,36 @@ export const MultipleStacks: Story = {
   },
 };
 
+/** Totals leave out what an unanswering stack did not report instead of counting it as nothing. */
+export const UnknownTotals: Story = {
+  args: { stacks: [fixture_unavailableStack] },
+  play: async ({ canvasElement }): Promise<void> => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("1 stack")).toBeVisible();
+    await expect(canvas.queryByText(/\d\+? URLs?$/)).toBeNull();
+    await expect(canvas.queryByText(/\d files?$/)).toBeNull();
+  },
+};
+
+export const PartlyUnknownTotals: Story = {
+  args: { stacks: [fixture_directoryStack, fixture_unavailableStack] },
+  play: async ({ canvasElement }): Promise<void> => {
+    await expect(within(canvasElement).getByText("2+ URLs")).toBeVisible();
+  },
+};
+
 export const Narrow: Story = {
   globals: { viewport: { value: "directoryPhone", isRotated: false } },
   play: async ({ canvasElement }): Promise<void> => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("link", { name: "https://shop.localhost/" })).toBeVisible();
     await expect(canvas.getByRole("cell", { name: "worker Not started" })).toBeVisible();
+    // A phone has no status column, so the state shows as the same badge under the service name.
+    const running = canvas.getByRole("cell", { name: "web Running" }).querySelector('[data-slot="badge"]');
+    await expect(running).toBeVisible();
+    await expect(running).toHaveAttribute("data-variant", "success");
     await userEvent.click(canvas.getByRole("button", { name: "Configuration · 2 files" }));
-    await userEvent.click(canvas.getByRole("button", { name: "manifest · /workspace/shop/devhost.toml" }));
+    await userEvent.click(canvas.getByRole("button", { name: "manifest /workspace/shop/devhost.toml" }));
     await expect(canvas.getByRole("code")).toHaveTextContent('name = "shop"');
     await waitFor(() => {
       const page = canvas.getByRole("main");

@@ -1252,7 +1252,7 @@ impl Runtime<'_> {
                         if let Some(started) = exited_service {
                             self.started.push(*started);
                         }
-                        return Err(format!("start reloaded service {name}: {message}"));
+                        return Err(message);
                     }
                 }
             }

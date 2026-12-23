@@ -252,7 +252,7 @@ fn native_watches_restart_requests_reload_and_failed_replacement_recovery() {
         root,
         &original.replace(command, "command = ['/definitely/missing-devhost-command']"),
     );
-    stack.wait_log("start reloaded service files:");
+    stack.wait_log("configuration reload rejected: start service files:");
     assert!(
         http_get_host(caddy.settings.http_port, "runtime.localhost", "/note.txt")
             .contains("changed content")

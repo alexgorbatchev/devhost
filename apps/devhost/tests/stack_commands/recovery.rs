@@ -249,7 +249,13 @@ fn foreground_timeout_and_crash_remain_recoverable_without_automatic_respawn() {
         response_text(&runtime, name, &mut unhealthy),
         fs::read_to_string(project.join("lifecycle.log")).unwrap_or_default(),
     );
-    assert_eq!(routed_status(&runtime, name)["canRestart"], true);
+    let status = routed_status(&runtime, name);
+    assert_eq!(status["canRestart"], true);
+    // The recovery page hides a cause that repeats its description, so both must read the same.
+    assert_eq!(
+        response_text(&runtime, name, &mut unhealthy).trim(),
+        status["message"].as_str().unwrap()
+    );
     fs::write(project.join("healthy"), "ready").unwrap();
     let mut restarted = restart(&origin, &project);
     assert_eq!(

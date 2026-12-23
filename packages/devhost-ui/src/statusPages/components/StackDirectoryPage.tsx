@@ -27,6 +27,8 @@ export function StackDirectoryPage({ stacks, query }: IStackDirectoryPageProps):
     (count, stack) => count + stack.services.reduce((sum, service) => sum + service.urls.length, 0),
     0,
   );
+  // A stack that did not answer has an unknown number of URLs, so the total is only a minimum.
+  const hasUnknownUrls = stacks.some((stack) => stack.error !== "");
   return (
     <main
       data-testid="StackDirectoryPage"
@@ -45,9 +47,11 @@ export function StackDirectoryPage({ stacks, query }: IStackDirectoryPageProps):
             <Badge variant="secondary">
               {stacks.length} {stacks.length === 1 ? "stack" : "stacks"}
             </Badge>
-            <Badge variant="secondary">
-              {urlCount} {urlCount === 1 ? "URL" : "URLs"}
-            </Badge>
+            {(urlCount > 0 || !hasUnknownUrls) && (
+              <Badge variant="secondary">
+                {hasUnknownUrls ? `${urlCount}+` : urlCount} {urlCount === 1 && !hasUnknownUrls ? "URL" : "URLs"}
+              </Badge>
+            )}
           </div>
         </div>
         <form

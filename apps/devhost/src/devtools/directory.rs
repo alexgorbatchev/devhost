@@ -156,7 +156,7 @@ fn snapshot(handle: &RuntimeHandle) -> Result<Stack, String> {
 fn read_owner(owner: &LiveStack) -> Stack {
     let result = || -> Result<Stack, String> {
         if owner.control_port == 0 {
-            return Err("control server is not available".to_owned());
+            return Err("the control server is not available".to_owned());
         }
         let agent: ureq::Agent = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(2)))
@@ -182,7 +182,7 @@ fn read_owner(owner: &LiveStack) -> Stack {
     let mut stack = match result() {
         Ok(stack) => stack,
         Err(error) => Stack {
-            error: format!("Stack details unavailable: {error}"),
+            error,
             ..Default::default()
         },
     };

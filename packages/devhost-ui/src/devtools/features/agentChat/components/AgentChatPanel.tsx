@@ -190,7 +190,7 @@ export function AgentChatPanel({
         ) : null}
         <div className="flex flex-col gap-2 p-2 empty:hidden">
           {chat.catalogError ? (
-            <ErrorAlert title="Could not load the agents" onRetry={() => void chat.refreshCatalog()}>
+            <ErrorAlert title="Could not load the harnesses" onRetry={() => void chat.refreshCatalog()}>
               {chat.catalogError}
             </ErrorAlert>
           ) : null}

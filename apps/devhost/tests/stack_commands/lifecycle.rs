@@ -821,7 +821,10 @@ fn rejected_reload_preserves_routes_and_new_include_glob_recovers_match() {
         ),
     )
     .unwrap();
-    wait_log(&project, "start reloaded service files:");
+    wait_log(
+        &project,
+        "configuration reload rejected: start service files:",
+    );
     assert_eq!(
         response(&runtime, "reload-contract.localhost").as_deref(),
         Some("live document")

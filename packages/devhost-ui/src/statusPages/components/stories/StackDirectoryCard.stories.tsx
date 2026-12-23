@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, within } from "storybook/test";
 import { StackDirectoryCard } from "../StackDirectoryCard";
-import { fixture_directoryStack } from "./fixtures";
+import { fixture_directoryStack, fixture_unavailableStack } from "./fixtures";
 import { readContrastRatio } from "../../../../../../test-support/readContrastRatio";
 import "../../statusPages.css";
 
@@ -36,12 +36,12 @@ export const Running: Story = {
       (path) => canvas.getByText(path, { selector: "button span" }).getBoundingClientRect().left,
     );
     await expect(pathEdges[0]).toBeCloseTo(pathEdges[1], 0);
-    const file = canvas.getByRole("button", { name: "manifest · /workspace/shop/devhost.toml" });
+    const file = canvas.getByRole("button", { name: "manifest /workspace/shop/devhost.toml" });
     await userEvent.click(file);
     await expect(canvas.getByRole("code").textContent).toBe(fixture_directoryStack.configs[0].content);
     await userEvent.click(file);
     await expect(file).toHaveAttribute("aria-expanded", "false");
-    await userEvent.click(canvas.getByRole("button", { name: "config · /home/user/.config/devhost/config.toml" }));
+    await userEvent.click(canvas.getByRole("button", { name: "config /home/user/.config/devhost/config.toml" }));
     await expect(canvas.getByText("File does not exist; defaults apply.")).toBeVisible();
     await userEvent.click(configuration);
     await expect(configuration).toHaveAttribute("aria-expanded", "false");
@@ -77,20 +77,20 @@ export const FailedServices: Story = {
 
 export const Unavailable: Story = {
   args: {
-    stack: {
-      ...fixture_directoryStack,
-      error: "Stack details unavailable: the control server did not respond.",
-      services: [],
-      configs: [],
-    },
+    stack: fixture_unavailableStack,
   },
   play: async ({ canvasElement }): Promise<void> => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole("alert")).toHaveTextContent(
-      "Stack details unavailable: the control server did not respond.",
+    const alert = within(canvas.getByRole("alert"));
+    await expect(alert.getByText("Stack details unavailable")).toBeVisible();
+    await expect(alert.getByText(/^Refresh this page\./)).toHaveTextContent(
+      "run devhost stack list to check that the stack is still running.",
     );
+    await expect(getComputedStyle(alert.getByText("devhost stack list")).whiteSpace).toBe("nowrap");
+    await expect(alert.getByText("Cause: the control server is not available.")).toBeVisible();
     await expect(canvas.queryByRole("link")).toBeNull();
-    await userEvent.click(canvas.getByRole("button", { name: "Configuration · 0 files" }));
+    await expect(canvas.queryByText(/^Current files on disk/)).toBeNull();
+    await userEvent.click(canvas.getByRole("button", { name: "Configuration" }));
     await expect(canvas.getByText("/workspace/shop/devhost.toml", { exact: true, selector: "dd span" })).toBeVisible();
   },
 };

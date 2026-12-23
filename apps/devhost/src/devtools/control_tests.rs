@@ -511,7 +511,7 @@ fn directory_aggregates_registered_owners_filters_details_and_enforces_remote_po
     register_stack(fixture.root.path(), &owner).unwrap();
     let (_, unavailable) = fixture.request("GET", "stacks", "", &[]);
     assert!(unavailable.contains("registered-owner"));
-    assert!(unavailable.contains("Stack details unavailable: control server is not available"));
+    assert!(unavailable.contains(r#""error":"the control server is not available""#));
     owner.control_port = fixture.server.port();
     register_stack(fixture.root.path(), &owner).unwrap();
     fs::write(

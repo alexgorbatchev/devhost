@@ -904,13 +904,13 @@ export const CloseKeepsConversationToResume: Story = {
   },
 };
 
-export const LoadsTheAgentsAgainAfterAFailure: Story = {
+export const LoadsTheHarnessesAgainAfterAFailure: Story = {
   beforeEach: installCatalogThatRecovers,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await userEvent.click(canvas.getByRole("button", { name: "Open chat" }));
     const alert = await canvas.findByRole("alert");
-    expect(alert).toHaveTextContent("Could not load the agents");
+    expect(alert).toHaveTextContent("Could not load the harnesses");
     expect(alert).toHaveTextContent("devhost is restarting");
     await userEvent.click(within(alert).getByRole("button", { name: "Try again" }));
     await waitFor(() => expect(canvas.queryByRole("alert")).toBeNull());

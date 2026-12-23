@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import type { IRecoveryClient, IWorktreeSelection, RecoveryState } from "../types";
+import type { IRecoveryClient, IRecoveryFailure, IWorktreeSelection, RecoveryState } from "../types";
 
 interface IRecoveryView {
   state: RecoveryState;
-  error: string;
+  failure: IRecoveryFailure | null;
   isBusy: boolean;
   isConnected: boolean;
   hasWorktrees: boolean;
@@ -14,7 +14,7 @@ interface IRecoveryView {
 
 export function useRecovery(initial: RecoveryState, client: IRecoveryClient): IRecoveryView {
   const [state, setState] = useState(initial);
-  const [error, setError] = useState("");
+  const [failure, setFailure] = useState<IRecoveryFailure | null>(null);
   const [isBusy, setBusy] = useState(false);
   const [isConnected, setConnected] = useState(false);
   const [hasWorktrees, setWorktrees] = useState(initial.repositories.length === 0);
@@ -46,10 +46,10 @@ export function useRecovery(initial: RecoveryState, client: IRecoveryClient): IR
         if (next.phase === "ready" && !busy.current && (await client.probe(controller.signal))) {
           if (!controller.signal.aborted && !busy.current && startedAtRevision === revision.current) client.reload();
         }
-      } catch (failure) {
+      } catch (error) {
         if (controller.signal.aborted || startedAtRevision !== revision.current) return;
         setConnected(false);
-        setState((current) => ({ ...current, message: failure instanceof Error ? failure.message : String(failure) }));
+        setState((current) => ({ ...current, message: error instanceof Error ? error.message : String(error) }));
       } finally {
         if (!controller.signal.aborted) timer = setTimeout(() => void poll(), 1000);
       }
@@ -66,17 +66,18 @@ export function useRecovery(initial: RecoveryState, client: IRecoveryClient): IR
     document.title = `${state.title} · devhost`;
   }, [state.title]);
 
-  async function act(operation: IRecoveryClient["restart"]): Promise<void> {
+  async function act(failureTitle: string, operation: IRecoveryClient["restart"]): Promise<void> {
     const controller = lifetime.current;
     if (busy.current || !controller || controller.signal.aborted) return;
     busy.current = true;
     revision.current++;
     setBusy(true);
-    setError("");
+    setFailure(null);
     try {
       await operation(controller.signal);
-    } catch (failure) {
-      if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : String(failure));
+    } catch (error) {
+      if (!controller.signal.aborted)
+        setFailure({ title: failureTitle, cause: error instanceof Error ? error.message : String(error) });
     } finally {
       busy.current = false;
       revision.current++;
@@ -85,13 +86,13 @@ export function useRecovery(initial: RecoveryState, client: IRecoveryClient): IR
   }
   return {
     state,
-    error,
+    failure,
     isBusy,
     isConnected,
     hasWorktrees,
-    restart: () => act(client.restart),
+    restart: () => act("Restart failed", client.restart),
     refresh: () =>
-      act(async (signal) => {
+      act("Could not refresh the worktrees", async (signal) => {
         const repositories = await client.readWorktrees(signal);
         if (!signal.aborted) {
           setState((current) => ({ ...current, repositories }));
@@ -99,7 +100,7 @@ export function useRecovery(initial: RecoveryState, client: IRecoveryClient): IR
         }
       }),
     select: (selection) =>
-      act(async (signal) => {
+      act("Could not switch the worktree", async (signal) => {
         await client.switchWorktree(selection, signal);
         if (!signal.aborted) client.reload();
       }),

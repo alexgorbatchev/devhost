@@ -85,6 +85,7 @@ export function ServiceCrashOverlay({ services, entries }: IServiceCrashOverlayP
         );
       })}
       <RestartStackButton
+        isFlush
         isDisabled={pendingServices.length > 0 || services.some((service) => service.restarting === true)}
         onPendingChange={setIsStackRestarting}
       />

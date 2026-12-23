@@ -102,7 +102,7 @@ fn reads_remain_responsive_while_restart_waits_for_http_health() {
                 let value = response.body_mut().read_to_string().unwrap();
                 if endpoint == "stacks" {
                     assert!(value.contains("pending-control"), "{value}");
-                    assert!(!value.contains("Stack details unavailable"), "{value}");
+                    assert!(value.contains(r#""error":"""#), "{value}");
                 } else {
                     let value: Value = serde_json::from_str(&value).unwrap();
                     assert!(value.is_object(), "{endpoint}: {value}");

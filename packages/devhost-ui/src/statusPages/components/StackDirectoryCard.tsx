@@ -67,11 +67,20 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
         </CardHeader>
         <CardContent>
           <div className="flex min-w-0 flex-col gap-2">
-            {stack.error && <ErrorAlert title={stack.error} />}
+            {stack.error && (
+              <ErrorAlert title="Stack details unavailable">
+                <p>
+                  Refresh this page. If the details stay unavailable, run{" "}
+                  <code className="rounded-sm bg-muted px-1 whitespace-nowrap text-foreground">devhost stack list</code>{" "}
+                  to check that the stack is still running.
+                </p>
+                <p>Cause: {stack.error.replace(/\.?$/, ".")}</p>
+              </ErrorAlert>
+            )}
             {!!stack.services.length && (
               <Table layout="fixed" density="compact" aria-label={`${stack.name} services`}>
                 <colgroup>
-                  <col className="w-28 sm:w-56" />
+                  <col className="w-24 sm:w-56" />
                   <col className="hidden w-28 sm:table-column" />
                   <col />
                 </colgroup>
@@ -92,7 +101,12 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
                           <h3 className="max-w-full text-sm font-medium whitespace-normal break-words">
                             {service.name}
                           </h3>
-                          <p className="text-xs text-muted-foreground whitespace-normal sm:hidden">{service.status}</p>
+                          <Badge
+                            variant={STATUS_BADGES[service.status] ?? "secondary"}
+                            render={<span className="sm:hidden" />}
+                          >
+                            {service.status}
+                          </Badge>
                         </div>
                       </TableCell>
                       <TableCell visibleFrom="sm">
@@ -102,9 +116,7 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
                         <div className="flex min-w-0 flex-col items-start gap-1 py-1">
                           {service.urls.map((url) => (
                             <ButtonLink key={url} href={url} title={url} variant="link" align="start" size="inline">
-                              <span className="min-w-0 break-all text-left font-mono text-sm whitespace-normal">
-                                {url}
-                              </span>
+                              <PathText path={url} kind="url" />
                               <ArrowUpRightIcon data-icon="inline-end" aria-hidden="true" />
                             </ButtonLink>
                           ))}
@@ -129,7 +141,8 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
                 render={<Button variant="ghost" size="sm" />}
               >
                 <FileCodeIcon data-icon="inline-start" />
-                Configuration · {stack.configs.length} files
+                Configuration
+                {stack.error ? "" : ` · ${stack.configs.length} ${stack.configs.length === 1 ? "file" : "files"}`}
                 <ChevronDownIcon data-icon="inline-end" />
               </CollapsibleTrigger>
               <CollapsibleContent>
@@ -158,8 +171,8 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
                         data-testid="StackDirectoryCard--file-toggle"
                         render={<Button variant="outline" size="content" align="start" fullWidth />}
                       >
-                        <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-left">
-                          <span className="min-w-[10ch] shrink-0 text-muted-foreground">{config.kind} ·</span>
+                        <span className="flex min-w-0 flex-1 items-baseline gap-3 text-left">
+                          <span className="min-w-[8ch] shrink-0 text-muted-foreground">{config.kind}</span>
                           <PathText path={config.path} />
                         </span>
                         <ChevronDownIcon data-icon="inline-end" />
@@ -182,9 +195,11 @@ export function StackDirectoryCard({ stack }: IStackDirectoryCardProps): ReactEl
                 </div>
               </CollapsibleContent>
             </Collapsible>
-            <p className="mt-2 text-xs text-muted-foreground">
-              Current files on disk. Rejected edits can differ from the running configuration.
-            </p>
+            {!stack.error && (
+              <p className="mt-2 text-xs text-muted-foreground">
+                Current files on disk. Rejected edits can differ from the running configuration.
+              </p>
+            )}
           </div>
         </CardFooter>
       </Card>

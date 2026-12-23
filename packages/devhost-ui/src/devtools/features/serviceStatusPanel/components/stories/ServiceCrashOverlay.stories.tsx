@@ -40,6 +40,13 @@ export const Crashed: Story = {
     const logs = within(dialog).getByRole("region", { name: "api logs" });
     await expect(logs).toHaveTextContent("stdout: Listening on port 3000stderr: Fatal: database connection lost");
     await expect(within(dialog).queryByText("Worker ready")).toBeNull();
+    // Both restart buttons end at the right edge of the log box.
+    const logBox = within(dialog).getByTestId("ServiceCrashLog").getBoundingClientRect();
+    for (const name of ["Restart api", "Restart Stack"])
+      await expect(within(dialog).getByRole("button", { name }).getBoundingClientRect().right).toBeCloseTo(
+        logBox.right,
+        0,
+      );
     const button = within(dialog).getByRole("button", { name: "Restart api" });
     await expect((button.getRootNode() as ShadowRoot).activeElement).toBe(button);
     await userEvent.keyboard("{Escape}");

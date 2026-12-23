@@ -1,6 +1,7 @@
 import { useState, type JSX } from "react";
 
 import { Button } from "../../../components/ui/Button";
+import { cn } from "../../../lib/utils";
 import { STATUS_PAGE_ATTRIBUTE_NAME } from "../constants";
 import { pristineFetch } from "../pristineFetch";
 import { restartStack } from "../restartStack";
@@ -15,6 +16,8 @@ interface IRestartStackButtonProps {
   /** The one service the restart command targets when no service changed; null restarts the changed services. */
   restartServiceName?: string | null;
   isRestartChangedDisabled?: boolean;
+  /** Lines the buttons up with the edges of a container that has its own padding. */
+  isFlush?: boolean;
 }
 
 export function RestartStackButton({
@@ -24,6 +27,7 @@ export function RestartStackButton({
   restartChangedShortcut,
   restartServiceName = null,
   isRestartChangedDisabled = false,
+  isFlush = false,
 }: IRestartStackButtonProps): JSX.Element {
   const [isPending, setIsPending] = useState<boolean>(false);
   const [isChangedPending, setIsChangedPending] = useState<boolean>(false);
@@ -53,7 +57,11 @@ export function RestartStackButton({
   };
 
   return (
-    <section aria-label="Stack recovery" className="flex flex-col gap-1.5 px-2.5 py-2" data-testid="RestartStackButton">
+    <section
+      aria-label="Stack recovery"
+      className={cn("flex flex-col gap-1.5 py-2", !isFlush && "px-2.5")}
+      data-testid="RestartStackButton"
+    >
       <div className="flex items-center justify-end gap-1.5">
         {onRestartChanged !== undefined ? (
           <Button

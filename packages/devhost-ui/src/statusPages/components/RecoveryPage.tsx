@@ -22,7 +22,7 @@ interface IRecoveryPageProps {
 
 export function RecoveryPage({ initial, status, client }: IRecoveryPageProps): ReactElement {
   const recovery = useRecovery(initial, client);
-  const { state } = recovery;
+  const { state, failure } = recovery;
   const isDisabled = recovery.isBusy || !recovery.isConnected;
   return (
     <StatusFrame status={status} title={state.title} message={state.message} context={state.stack}>
@@ -41,8 +41,14 @@ export function RecoveryPage({ initial, status, client }: IRecoveryPageProps): R
           </Button>
           {recovery.isBusy && <p role="status">Working…</p>}
         </div>
-        {recovery.error && (
-          <ErrorAlert id="error" title={<span className="whitespace-pre-wrap">{recovery.error}</span>} />
+        {failure && (
+          <ErrorAlert id="error" title={failure.title}>
+            {failure.cause === state.message ? (
+              <p>The cause is described above.{state.logs.length > 0 && " Check the recent logs below."}</p>
+            ) : (
+              <p className="whitespace-pre-wrap">{failure.cause}</p>
+            )}
+          </ErrorAlert>
         )}
         {state.repositories.length > 0 && (
           <section id="worktrees" aria-labelledby="worktrees-title" className="flex min-w-0 flex-col gap-4">

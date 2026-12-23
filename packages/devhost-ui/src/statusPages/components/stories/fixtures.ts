@@ -71,6 +71,15 @@ export const fixture_directoryStack: DirectoryStack = {
   ],
 };
 
+/** A stack whose control server did not answer, so its services and files are unknown. */
+export const fixture_unavailableStack: DirectoryStack = {
+  ...fixture_directoryStack,
+  id: "stk-silent",
+  error: "the control server is not available",
+  services: [],
+  configs: [],
+};
+
 export const fixture_owner: RecoveryOwner = {
   id: "owner",
   name: "storybook",
