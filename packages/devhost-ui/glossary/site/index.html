@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta id="light-bar" name="theme-color" content="#fcfcfd" media="(prefers-color-scheme: light)" />
+    <meta id="dark-bar" name="theme-color" content="#121417" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="data:," />
+    <title>devhost Glossary</title>
+    <script src="theme.js"></script>
+    <link rel="stylesheet" href="glossary.css" />
+    <script type="module" src="glossary.js"></script>
+  </head>
+  <body>
+    <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M21 12H3m7-7-7 7 7 7" /></symbol>
+      <symbol id="contrast" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" />
+      </symbol>
+      <symbol id="play" viewBox="0 0 24 24"><path d="M6 4v16l14-8z" fill="currentColor" stroke="none" /></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4" /></symbol>
+      <symbol id="magnify" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15.5 15.5 5.5 5.5" />
+      </symbol>
+      <symbol id="link" viewBox="0 0 24 24">
+        <path d="m9 15 6-6m-4-2 2-2a5 5 0 0 1 7 7l-3 3m-4 2-2 2a5 5 0 0 1-7-7l3-3" />
+      </symbol>
+      <symbol id="tick" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" /></symbol>
+    </svg>
+    <header id="top">
+      <div class="topline">
+        <a id="app"
+          ><svg aria-hidden="true"><use href="#arrow" /></svg><span></span
+        ></a>
+        <div class="options">
+          <label class="theme" title="Theme">
+            <svg aria-hidden="true"><use href="#contrast" /></svg>
+            <select id="theme" aria-label="Theme" autocomplete="off">
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </label>
+          <button id="motion" hidden>
+            <svg aria-hidden="true"><use href="#pause" /></svg><span>Pause all</span>
+          </button>
+        </div>
+      </div>
+      <div class="intro">
+        <h1></h1>
+        <p id="intro"></p>
+      </div>
+    </header>
+    <main>
+      <div class="toolbar">
+        <div id="groups" role="group" aria-label="Filter by group"></div>
+        <select id="group" aria-label="Filter by group" autocomplete="off"></select>
+        <label class="search">
+          <svg aria-hidden="true"><use href="#magnify" /></svg>
+          <input
+            id="search"
+            aria-label="Search entries"
+            placeholder="Search"
+            type="search"
+            autocomplete="off"
+            spellcheck="false"
+          />
+        </label>
+      </div>
+      <p id="results" role="status"></p>
+      <div id="entries"></div>
+      <button id="clear" hidden>Show all entries</button>
+      <noscript>Enable JavaScript to browse the glossary.</noscript>
+    </main>
+    <template id="card">
+      <article>
+        <div class="example">
+          <img loading="lazy" decoding="async" />
+          <button class="toggle" hidden>
+            <video muted playsinline loop preload="none" aria-hidden="true"></video>
+            <span class="playback"
+              ><svg aria-hidden="true"><use href="#play" /></svg
+            ></span>
+          </button>
+          <span class="note" hidden></span>
+        </div>
+        <div class="reference">
+          <a class="code"><strong></strong><span></span></a>
+          <button class="copy">
+            <svg aria-hidden="true"><use href="#link" /></svg><span>Copy</span>
+          </button>
+        </div>
+        <input class="manual" aria-label="Select and copy this reference" readonly hidden />
+        <h2></h2>
+        <p></p>
+        <dl></dl>
+      </article>
+    </template>
+    <footer><a href="#top">Back to top ↑</a></footer>
+    <div id="notice" role="status" class="sr-only"></div>
+  </body>
+</html>

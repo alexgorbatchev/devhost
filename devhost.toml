@@ -5,6 +5,12 @@ alwaysStart = true
 serve = "packages/design"
 host = "devhost-design"
 
+# Pictures and names of the interface's parts, kept available with every service selection.
+[services.glossary]
+alwaysStart = true
+serve = "packages/devhost-ui/glossary/site"
+host = "devhost-glossary"
+
 [devtools.shortcuts]
 restartServices = "alt+ctrl+r"
 

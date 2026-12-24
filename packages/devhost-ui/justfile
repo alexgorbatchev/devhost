@@ -1,5 +1,5 @@
-# Run package-local checks (TypeScript, unused exports, unit, browser and Storybook tests, merged line coverage)
-check: && test coverage
+# Run package-local checks (glossary, TypeScript, unused exports, unit, browser and Storybook tests, merged line coverage)
+check: glossary-check && test coverage
     bun node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json
     bun run ts-unused tsconfig.json
 
@@ -28,3 +28,11 @@ install-browser:
 # Start interactive Storybook dev server
 storybook:
     bun ./node_modules/.bin/storybook dev --ci --port 6006
+
+# Photograph the interface again for the glossary, optionally only the entries with the given codes
+glossary *args:
+    bun glossary/refresh.mjs {{args}}
+
+# Check that the glossary's entries, captures, source paths and media files agree
+glossary-check:
+    bun glossary/refresh.mjs --offline
