@@ -241,22 +241,23 @@ export const ProjectAnnotationsStayBelowDevhostUI: Story = {
       expectDevtoolsSurfaceAbove(shadowRoot, chat, panelBox);
       expectDevtoolsSurfaceAbove(shadowRoot, dock, dockBox);
     });
-    // A host popover opened later: the drawings follow it into the top layer, and chat re-enters above them.
+    // A host popover opened later, built like a toast component: it covers the page with its own shadow content, so
+    // it would render nothing placed inside it. The drawings and chat stay visible above it.
     const hostPopover = document.createElement("div");
     hostPopover.popover = "manual";
-    hostPopover.textContent = "Host popover";
+    hostPopover.style.cssText = "inset: 0; width: 100%; height: 100%";
+    hostPopover.attachShadow({ mode: "open" }).textContent = "Host popover";
     document.body.append(hostPopover);
     try {
       hostPopover.showPopover();
       const overlap = panelBox.getBoundingClientRect();
+      const chatTree = chat.getRootNode();
+      if (!(chatTree instanceof ShadowRoot)) throw new Error("Chat shadow root is missing");
       await waitFor(() => {
-        const chatTree = chat.getRootNode();
-        const drawingTree = panelBox.getRootNode();
-        if (!(chatTree instanceof ShadowRoot && drawingTree instanceof ShadowRoot))
-          throw new Error("Chat or drawing shadow root is missing");
-        expect(hostPopover.contains(drawingTree.host)).toBe(true);
         expect(document.elementFromPoint(overlap.left + 10, overlap.top + 30)).toBe(chatTree.host);
+        expect(panelBox).toBeVisible();
       });
+      expect(chat).toBeVisible();
     } finally {
       hostPopover.remove();
     }

@@ -87,9 +87,10 @@ export function observeAnnotationTopLayer({
     const popovers = active.filter(
       (element) => element.matches(":popover-open") && (modal === null || isWithin(element, modal)),
     );
-    // Auto/hint popovers light-dismiss on outside clicks; manual popovers do not. Keep annotation clicks in the
-    // active dismissible chain even when an unrelated manual popover was opened more recently.
-    const popover = popovers.findLast((element) => element.popover !== "manual") ?? popovers.at(-1);
+    // Auto/hint popovers light-dismiss on outside clicks, so annotation clicks stay inside the active one. A manual
+    // popover does not, and leaves everything outside it usable, so promotion above it is enough. Nothing moves into
+    // it: a manual popover with its own shadow content, such as a toast, renders no added children.
+    const popover = popovers.findLast((element) => element.popover !== "manual");
     const parent = popover ?? modal ?? home;
     const root = parent.getRootNode();
     if (root === home.getRootNode()) {
