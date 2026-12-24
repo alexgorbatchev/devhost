@@ -291,8 +291,14 @@ export async function authorizeNativeVueHost(page: Page, host: INativeVueHost): 
   await page.getByRole("button", { name: "Unauthorized", exact: true }).press("Enter");
   await page.getByRole("textbox", { name: "Digit 1 of 6", exact: true }).waitFor();
   const code = await host.readAuthorizationCode();
+  // Once trusted, the native client fetches the dock list, applies it and posts it back to the server. A dock change that
+  // reaches the page before that fetched list does is overwritten by it for good, so wait until the list was applied.
+  const dockListReturned = page.waitForResponse((response) => {
+    const body = response.request().postData() ?? "";
+    return body.includes('"devframe:rpc:server-state:set"') && body.includes('"devframe:docks"');
+  });
   await page.getByRole("textbox", { name: "Digit 1 of 6", exact: true }).pressSequentially(code, { delay: 30 });
-  await page.getByRole("button", { name: "Settings", exact: true }).waitFor();
+  await Promise.all([dockListReturned, page.getByRole("button", { name: "Settings", exact: true }).waitFor()]);
 }
 
 export async function waitForNativeVueEntry(page: Page): Promise<void> {

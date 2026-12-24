@@ -17,8 +17,6 @@ test("native Vue authorization survives overlapping dependency optimization in i
     let second: INativeVueHost | undefined;
     const pageA = await browser.newPage();
     const pageB = await browser.newPage();
-    pageA.setDefaultTimeout(5000);
-    pageB.setDefaultTimeout(5000);
     const errors: Error[] = [];
     pageA.on("pageerror", (error) => errors.push(error));
     pageB.on("pageerror", (error) => errors.push(error));
