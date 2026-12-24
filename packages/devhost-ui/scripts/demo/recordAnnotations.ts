@@ -35,6 +35,8 @@ export async function recordAnnotations(
     .pressSequentially("Change this heading to 'Local domains. Live fixes.'", { delay: 25 });
   markPoster();
   await page.screenshot({ path: join(runtime.directoryPath, "annotation-draft.png") });
+  // The finished message stays readable before the Share Tab tooltip covers its end.
+  await page.waitForTimeout(1_500);
   await clickWithIndicator(page, chat.getByRole("button", { name: "Share Tab", exact: true }));
   await chat.getByRole("button", { name: "Stop Sharing", exact: true }).waitFor();
   await clickWithIndicator(page, chat.getByRole("button", { name: "Send Message", exact: true }));
