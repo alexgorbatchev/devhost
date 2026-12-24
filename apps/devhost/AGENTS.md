@@ -116,7 +116,7 @@ A development build records its checkout root through compile-time `DEVHOST_BUIL
 - `src/caddy/`, `src/caddy.rs` — managed Caddy lifecycle, paths, config, routing, and restart generations (`src/caddy/generation.rs`)
 - `src/procid.rs` — process start identity that distinguishes a process from a later one with the same PID
 - `src/devtools/` — devtools control server, chat harnesses, agent activity streaming, source-checkout asset rebuilds (`src/devtools/dev_source.rs`), and embedded browser assets (`src/devtools/assets.rs`)
-- `src/remote/` — remote preview relay transport (vendored `vendor/makiko`) and enrollment
+- `src/remote/` — remote preview relay transport (vendored `vendor/makiko`) and enrollment. Keep every WebSocket message to the relay well below Chisel's 512 KiB read limit: Chisel closes the whole session, and with it every open preview request, when one message exceeds it.
 - `src/statuspage.rs` — built-in 404, recovery, directory, and Markdown page rendering
 - `tests/` — native integration and behavioral test suites
 - `scripts/buildDevtoolsBundle.ts` — generates the production entry, lazy chunks, fonts, gzip representations, and status-page bundles under ignored `dist/devtools/` and `dist/statuspage/` for compile-time embedding

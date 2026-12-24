@@ -360,3 +360,78 @@ async fn native_chisel_reverse_http_and_rejected_enrollment() {
             .contains("panic")
     );
 }
+
+#[tokio::test]
+async fn a_burst_of_parallel_responses_keeps_the_relay_session_open() {
+    const REQUESTS: usize = 60;
+    const BODY_LENGTH: usize = 128 * 1024;
+
+    let relay = Relay::start();
+    let backend = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let connector = Connector::connect(
+        &relay.url(),
+        &relay.fingerprint,
+        AUTH,
+        relay.reverse_port,
+        backend.local_addr().unwrap(),
+    )
+    .await
+    .unwrap();
+    let (stop, stopped) = oneshot::channel();
+    let running = tokio::spawn(connector.run(stopped));
+
+    // Every response starts at once, so data from all channels is pending on
+    // the tunnel together.
+    let start = std::sync::Arc::new(tokio::sync::Barrier::new(REQUESTS));
+    let serve = tokio::spawn(async move {
+        let mut responses = tokio::task::JoinSet::new();
+        for _ in 0..REQUESTS {
+            let (mut stream, _) = backend.accept().await.unwrap();
+            let start = start.clone();
+            responses.spawn(async move {
+                stream.read_u8().await.unwrap();
+                start.wait().await;
+                // A closed session resets this socket; the requests report it.
+                let _ = stream.write_all(&vec![7; BODY_LENGTH]).await;
+            });
+        }
+        responses.join_all().await;
+    });
+
+    let mut requests = tokio::task::JoinSet::new();
+    for _ in 0..REQUESTS {
+        requests.spawn(async move {
+            let deadline = Instant::now() + Duration::from_secs(5);
+            let mut stream = loop {
+                match tokio::net::TcpStream::connect(("127.0.0.1", relay.reverse_port)).await {
+                    Ok(stream) => break stream,
+                    Err(error) => {
+                        assert!(
+                            Instant::now() < deadline,
+                            "reverse port did not bind: {error}"
+                        );
+                        tokio::time::sleep(Duration::from_millis(10)).await;
+                    }
+                }
+            };
+            stream.write_all(b"x").await.unwrap();
+            let mut body = Vec::new();
+            let _ = stream.read_to_end(&mut body).await;
+            body.len()
+        });
+    }
+    let received = tokio::time::timeout(Duration::from_secs(30), requests.join_all()).await;
+    let relay_log = fs::read_to_string(relay.directory.path().join("relay.log")).unwrap();
+    assert_eq!(
+        received.as_deref().ok(),
+        Some([BODY_LENGTH; REQUESTS].as_slice()),
+        "{relay_log}"
+    );
+    serve.await.unwrap();
+    stop.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(5), running)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap();
+}

@@ -1,4 +1,11 @@
-use std::{future::Future, io, net::SocketAddr, pin::Pin, time::Duration};
+use std::{
+    future::Future,
+    io,
+    net::SocketAddr,
+    pin::Pin,
+    task::{Context, Poll},
+    time::Duration,
+};
 
 use async_tungstenite::{
     bytes::{ByteReader, ByteWriter},
@@ -11,7 +18,7 @@ use makiko::{Client, ClientEvent, ClientReceiver, GlobalReply, GlobalReq};
 use serde_json::json;
 use sha2::{Digest, Sha256};
 use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
+    io::{AsyncReadExt, AsyncWrite, AsyncWriteExt},
     net::TcpStream,
     sync::oneshot,
     task::JoinSet,
@@ -20,6 +27,13 @@ use tokio::{
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(45);
 const KEEPALIVE: Duration = Duration::from_secs(25);
+
+/// The most bytes one WebSocket message to the relay carries.
+///
+/// Chisel closes the whole session when a message exceeds its read limit,
+/// 512 KiB by default. SSH is a byte stream, so a message may end anywhere
+/// in a packet.
+const MESSAGE_LENGTH_MAX: usize = 64 * 1024;
 
 pub struct Connector {
     client: Client,
@@ -152,7 +166,10 @@ impl Connector {
                 Err(error) => Some(Err(error)),
             }
         });
-        let stream = tokio::io::join(ByteReader::new(Box::pin(reader)), ByteWriter::new(writer));
+        let stream = tokio::io::join(
+            ByteReader::new(Box::pin(reader)),
+            BoundedWriter(ByteWriter::new(writer)),
+        );
         // AES-GCM avoids vulnerable cipher/MAC combinations on peers without
         // the strict key-exchange extension.
         let config = makiko::ClientConfig::default().with(|config| {
@@ -276,6 +293,31 @@ impl Connector {
         // Dropping the owned driver closes the upgraded connection even if a
         // peer ignores disconnect. No detached SSH session survives cancellation.
         result
+    }
+}
+
+/// Splits large writes, because `ByteWriter` sends each write as one message.
+///
+/// Makiko writes everything pending on the tunnel at once, and that grows with
+/// the number of channels sending in parallel.
+struct BoundedWriter<W>(W);
+
+impl<W: AsyncWrite + Unpin> AsyncWrite for BoundedWriter<W> {
+    fn poll_write(
+        mut self: Pin<&mut Self>,
+        cx: &mut Context<'_>,
+        buffer: &[u8],
+    ) -> Poll<io::Result<usize>> {
+        let length = buffer.len().min(MESSAGE_LENGTH_MAX);
+        Pin::new(&mut self.0).poll_write(cx, &buffer[..length])
+    }
+
+    fn poll_flush(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.0).poll_flush(cx)
+    }
+
+    fn poll_shutdown(mut self: Pin<&mut Self>, cx: &mut Context<'_>) -> Poll<io::Result<()>> {
+        Pin::new(&mut self.0).poll_shutdown(cx)
     }
 }
 
