@@ -138,9 +138,9 @@
     }
     .promise-route {
       position: absolute;
-      left: 190px;
-      right: 190px;
-      top: 652px;
+      left: 228px;
+      right: 228px;
+      top: 664px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -152,6 +152,7 @@
       align-items: center;
       justify-content: center;
       gap: 6px;
+      min-width: 360px;
       height: 156px;
       padding: 0 52px;
       border: 2px solid var(--dh-line);
@@ -170,14 +171,17 @@
       font-weight: 500;
       color: var(--dh-fg-muted);
     }
+    /* As wide as the browser node, so Caddy stands in the middle. */
     .promise-services {
       display: flex;
+      width: 360px;
       flex-direction: column;
       gap: 12px;
     }
     .promise-service {
       display: flex;
       align-items: center;
+      justify-content: center;
       gap: 14px;
       height: 72px;
       padding: 0 32px;
@@ -203,7 +207,7 @@
       position: absolute;
       left: 0;
       right: 0;
-      top: 850px;
+      top: 868px;
       display: flex;
       justify-content: center;
       gap: 26px;
@@ -416,8 +420,7 @@
         { x: 0, opacity: 1, duration: 0.32, ease: "expo.out", stagger: 0.12 },
         4.56,
       );
-      // "logins and cookies need more than a port": the domain they need lights up.
-      tl.to("#promise-domain", { scale: 1.08, duration: 0.18, ease: "power2.out", yoyo: true, repeat: 1 }, 5.41);
+      // "logins and cookies need more than a port".
       [5.41, 6.03, 6.73].forEach((time, index) => {
         tl.fromTo(
           chips[index],
