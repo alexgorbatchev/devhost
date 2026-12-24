@@ -21,6 +21,10 @@ it("shares the recorded tab without anyone answering the tab picker", async () =
   expect(await runFixture("shareTab.ts")).toBe("browser\n");
 }, 30_000);
 
+it("keeps requests off HTTP/2, which Chromium drops when a container starts", async () => {
+  expect(await runFixture("readProtocol.ts")).toBe("http/1.1\n");
+}, 30_000);
+
 it("continues once the agent's result is on the page", async () => {
   expect(await runFixture("waitForAgent.ts", ["<h1>Fixed</h1>"])).toBe("fixed\n");
 }, 30_000);

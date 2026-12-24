@@ -13,6 +13,9 @@ export async function launchDemoBrowser(env: NodeJS.ProcessEnv, captureScale: nu
       // The annotation scene shares its own tab. The tab picker is browser UI that no page script or recording can
       // reach, so Chromium accepts the request for the current tab itself.
       "--auto-accept-this-tab-capture",
+      // Chromium on Linux drops every HTTP/2 request in flight when a network interface of the machine comes or goes, as
+      // on each container start, which failed the message to the agent. HTTP/1.1 requests survive it.
+      "--disable-http2",
       // The screencast records CSS pixels under an emulated device scale; only the window's own scale reaches it.
       ...(captureScale === 1
         ? []
