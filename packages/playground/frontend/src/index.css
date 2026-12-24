@@ -102,6 +102,9 @@ code {
   flex-wrap: wrap;
   gap: 1rem;
 }
+.playground-navigation + .playground-navigation {
+  margin-top: 1rem;
+}
 .playground-navigation a {
   display: inline-flex;
   align-items: center;
