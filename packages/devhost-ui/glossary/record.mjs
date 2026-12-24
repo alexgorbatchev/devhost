@@ -41,6 +41,13 @@ export function region(box, size, viewport, padding = 16) {
   };
 }
 
+/** A box with some air around it, so that an outline doesn't touch what it marks. */
+function loosen({ x, y, width, height }, window, gap = 8) {
+  const [left, top] = [Math.max(x - gap, 0), Math.max(y - gap, 0)];
+  const [right, bottom] = [Math.min(x + width + gap, window.width), Math.min(y + height + gap, window.height)];
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
 /** A box of the window in pixels of a picture that starts at `origin`. */
 function place(box, origin, scale) {
   const [x, y] = [Math.round((box.x - origin.x) * scale), Math.round((box.y - origin.y) * scale)];
@@ -105,13 +112,12 @@ async function encode({ still, crop, spotlight, ...clip }, code, { config, size,
   const poster = join(directory, `${code}.webp`);
   if (!seconds) return writeStill(still, poster, picture);
   const movie = join(directory, `${code}.webm`);
-  await writeClip(clip, movie, { ...picture, fps });
+  await writeClip(clip, movie, { ...picture, seconds, fps });
   await writePoster(movie, poster, { pixels, quality, at, seconds, fps });
 }
 
-async function photograph(code, job) {
-  const { browser, config, size, directory } = job;
-  const capture = config.captures[code];
+/** Open the page a capture describes, do the work there, and close it. */
+async function visit(capture, { browser, config }, work) {
   const viewport = capture.viewport ?? config.viewport ?? { width: 1280, height: 800 };
   const context = await browser.newContext({
     viewport,
@@ -132,17 +138,38 @@ async function photograph(code, job) {
     const response = await page.goto(url);
     if (response && !response.ok()) throw new Error(`${url} answered ${response.status()}`);
     await capture.prepare?.(page);
-    const target = page.locator(capture.target);
-    await target.waitFor({ timeout: 10_000 });
+    const result = await work(page, viewport);
+    if (problems.length) throw new Error(`The page reported an error: ${problems[0]}`);
+    return result;
+  } finally {
+    await context.close();
+  }
+}
+
+/** Wait for a part of the page to show, and for the fonts and images around it. */
+async function find(page, selector, { idle = 5000 }) {
+  const target = page.locator(selector);
+  await target.waitFor({ timeout: 10_000 }).catch((error) => {
+    if (error.name !== "TimeoutError") throw error;
+    throw new Error(`Nothing visible matched \`${selector}\` within 10 seconds`);
+  });
+  await page.evaluate(() => document.fonts.ready);
+  // Late images would otherwise pop in after the picture looks settled. Pages that keep polling
+  // never go quiet, so don't wait for long.
+  await page.waitForLoadState("networkidle", { timeout: idle }).catch(() => {});
+  return target;
+}
+
+async function photograph(code, job) {
+  const { config, size, directory } = job;
+  const capture = config.captures[code];
+  await visit(capture, job, async (page, viewport) => {
+    const target = await find(page, capture.target, config);
     await target.scrollIntoViewIfNeeded();
-    await page.evaluate(() => document.fonts.ready);
-    // Late images would otherwise pop in after the picture looks settled. Pages that keep polling
-    // never go quiet, so don't wait for long.
-    await page.waitForLoadState("networkidle", { timeout: 5000 }).catch(() => {});
     const box = await target.boundingBox();
     const clip = region(box, size, viewport, capture.padding);
     const moving = { clip, animations: "allow", caret: "initial" };
-    const result = { spotlight: capture.spotlight && place(box, clip, config.scale) };
+    const result = { spotlight: capture.spotlight && place(loosen(box, viewport), clip, config.scale) };
     if (!capture.seconds) {
       result.still = join(directory, `${code}.png`);
       await writeFile(result.still, await settled(page, { clip, animations: "disabled" }));
@@ -151,22 +178,18 @@ async function photograph(code, job) {
     } else {
       result.frames = resample(await perform(page, target, capture, moving), capture.seconds, config.fps);
     }
-    // Frames are drawn while they are encoded, so finish before closing the page.
+    // Frames are drawn while they are encoded, so finish before the page closes.
     await encode(result, code, job);
-    if (problems.length) throw new Error(`The page reported an error: ${problems[0]}`);
-  } finally {
-    await context.close();
-  }
+  });
 }
 
 /**
  * Render the scenes of native applications, one run for each command in `config.scenes`.
  * Returns what `gpui-screenshots` reports about each picture, keyed by `runner/scene`.
  */
-export async function renderScenes(codes, { config, directory }) {
+export async function renderScenes(captures, { config, directory }) {
   const wanted = new Map();
-  for (const code of codes) {
-    const { scene } = config.captures[code];
+  for (const { scene } of captures) {
     if (!scene) continue;
     const [runner, name] = scene.split("/");
     wanted.set(runner, (wanted.get(runner) ?? new Set()).add(name));
@@ -188,14 +211,31 @@ export async function renderScenes(codes, { config, directory }) {
   return scenes;
 }
 
+/** The picture of a scene, and the box in it that a capture shows. */
+function rendered(name, { scenes }) {
+  const picture = scenes.get(name);
+  if (!picture) throw new Error(`The command rendered no scene called ${name.split("/")[1]}`);
+  return picture;
+}
+
+/** A capture's box. With `target: "scene"` the application measured it in its real view. */
+function boxOf(code, job) {
+  const { scene, target } = job.config.captures[code];
+  if (target !== "scene") return target;
+  const box = rendered(scene, job).target;
+  if (!box) throw new Error(`Scene ${scene} reported no box. Let it report one, or write it in captures.mjs`);
+  return box;
+}
+
 async function useScene(code, job) {
-  const { scene, target, padding, spotlight, seconds } = job.config.captures[code];
-  const { path, scale, logical_width: width, logical_height: height, frames } = job.scenes.get(scene);
+  const { scene, padding, spotlight, seconds } = job.config.captures[code];
+  const { path, scale, logical_width: width, logical_height: height, frames } = rendered(scene, job);
+  const target = boxOf(code, job);
   const result = { still: path };
   if (target) {
     const shown = region(target, job.size, { width, height }, padding);
     result.crop = place(shown, { x: 0, y: 0 }, scale);
-    result.spotlight = spotlight && place(target, shown, scale);
+    result.spotlight = spotlight && place(loosen(target, { width, height }), shown, scale);
   }
   if (seconds) {
     const names = (await readdir(frames).catch(() => [])).filter((name) => name.endsWith(".png")).sort();
@@ -215,4 +255,39 @@ export async function record(code, job) {
   if (!produce) return photograph(code, job);
   const path = await produce(await mkdtemp(join(job.directory, `${code}-`)));
   return encode({ still: path, source: path }, code, job);
+}
+
+/**
+ * Photograph a whole window as SLUG.webp and measure the parts on it, in the window's own pixels.
+ * `codes` are the parts to look for.
+ */
+export async function photographScreen(screen, slug, codes, job) {
+  const { config, directory } = job;
+  const target = join(directory, `${slug}.webp`);
+  const pixels = ({ width, height }, scale) => ({ width: width * scale, height: height * scale });
+  if (screen.scene) {
+    const picture = rendered(screen.scene, job);
+    const size = { width: picture.logical_width, height: picture.logical_height };
+    const parts = codes.map((code) => ({ code, ...(screen.parts?.[code] ?? boxOf(code, job)) }));
+    await writeStill(picture.path, target, { pixels: pixels(size, picture.scale), quality: screen.quality });
+    return { ...size, parts };
+  }
+  return visit(screen, job, async (page, size) => {
+    const parts = [];
+    for (const code of codes) {
+      const { x, y, width, height } = await (await find(page, config.captures[code].target, config)).boundingBox();
+      const [left, top] = [Math.max(x, 0), Math.max(y, 0)];
+      const [right, bottom] = [Math.min(x + width, size.width), Math.min(y + height, size.height)];
+      if (right - left < 1 || bottom - top < 1) throw new Error(`${code} is outside this window`);
+      const box = { x: left, y: top, width: right - left, height: bottom - top };
+      parts.push({
+        code,
+        ...Object.fromEntries(Object.entries(box).map(([name, value]) => [name, Math.round(value)])),
+      });
+    }
+    const still = join(directory, `${slug}.png`);
+    await writeFile(still, await settled(page, { animations: "disabled" }));
+    await writeStill(still, target, { pixels: pixels(size, config.scale), quality: screen.quality });
+    return { ...size, parts };
+  });
 }

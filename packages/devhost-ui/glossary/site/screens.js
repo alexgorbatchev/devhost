@@ -1,0 +1,800 @@
+// Written by refresh.mjs from `screens` in captures.mjs.
+export const screens = [
+  {
+    "name": "Toolbar",
+    "file": "toolbar.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "T01",
+        "x": 407,
+        "y": 766,
+        "width": 853,
+        "height": 26
+      },
+      {
+        "code": "T02",
+        "x": 408,
+        "y": 767,
+        "width": 86,
+        "height": 24
+      },
+      {
+        "code": "T04",
+        "x": 495,
+        "y": 767,
+        "width": 85,
+        "height": 24
+      },
+      {
+        "code": "T06",
+        "x": 580,
+        "y": 767,
+        "width": 65,
+        "height": 24
+      },
+      {
+        "code": "T07",
+        "x": 646,
+        "y": 767,
+        "width": 290,
+        "height": 24
+      },
+      {
+        "code": "T08",
+        "x": 938,
+        "y": 767,
+        "width": 83,
+        "height": 24
+      },
+      {
+        "code": "T09",
+        "x": 1022,
+        "y": 767,
+        "width": 58,
+        "height": 24
+      },
+      {
+        "code": "T11",
+        "x": 1081,
+        "y": 767,
+        "width": 108,
+        "height": 24
+      },
+      {
+        "code": "T12",
+        "x": 1194,
+        "y": 769,
+        "width": 61,
+        "height": 20
+      },
+      {
+        "code": "L01",
+        "x": 1268,
+        "y": 0,
+        "width": 12,
+        "height": 800
+      }
+    ]
+  },
+  {
+    "name": "Notices",
+    "file": "notices.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "N01",
+        "x": 876,
+        "y": 653,
+        "width": 384,
+        "height": 44
+      },
+      {
+        "code": "N02",
+        "x": 876,
+        "y": 701,
+        "width": 384,
+        "height": 61
+      },
+      {
+        "code": "N03",
+        "x": 876,
+        "y": 574,
+        "width": 384,
+        "height": 75
+      }
+    ]
+  },
+  {
+    "name": "Services",
+    "file": "services.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "S01",
+        "x": 579,
+        "y": 419,
+        "width": 440,
+        "height": 342
+      },
+      {
+        "code": "S02",
+        "x": 591,
+        "y": 517,
+        "width": 416,
+        "height": 28
+      },
+      {
+        "code": "S03",
+        "x": 590,
+        "y": 462,
+        "width": 418,
+        "height": 174
+      },
+      {
+        "code": "S07",
+        "x": 934,
+        "y": 686,
+        "width": 63,
+        "height": 16
+      },
+      {
+        "code": "S08",
+        "x": 580,
+        "y": 724,
+        "width": 438,
+        "height": 36
+      }
+    ]
+  },
+  {
+    "name": "Changed services",
+    "file": "changed-services.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "T05",
+        "x": 566,
+        "y": 771,
+        "width": 69,
+        "height": 16
+      },
+      {
+        "code": "S05",
+        "x": 496,
+        "y": 517,
+        "width": 416,
+        "height": 28
+      }
+    ]
+  },
+  {
+    "name": "Failed service",
+    "file": "failed-service.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "S04",
+        "x": 591,
+        "y": 603,
+        "width": 416,
+        "height": 28
+      }
+    ]
+  },
+  {
+    "name": "Partly started stack",
+    "file": "partly-started-stack.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "S09",
+        "x": 856,
+        "y": 581,
+        "width": 174,
+        "height": 20
+      }
+    ]
+  },
+  {
+    "name": "Stopped services",
+    "file": "stopped-services.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "S10",
+        "x": 601,
+        "y": 616,
+        "width": 440,
+        "height": 145
+      }
+    ]
+  },
+  {
+    "name": "Service exited",
+    "file": "service-exited.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "S11",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 800
+      }
+    ]
+  },
+  {
+    "name": "Worktrees",
+    "file": "worktrees.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "W01",
+        "x": 665,
+        "y": 499,
+        "width": 440,
+        "height": 262
+      },
+      {
+        "code": "W02",
+        "x": 666,
+        "y": 532,
+        "width": 438,
+        "height": 51
+      },
+      {
+        "code": "W03",
+        "x": 794,
+        "y": 373,
+        "width": 300,
+        "height": 265
+      }
+    ]
+  },
+  {
+    "name": "Failed switch",
+    "file": "failed-switch.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "W05",
+        "x": 571,
+        "y": 459,
+        "width": 440,
+        "height": 303
+      }
+    ]
+  },
+  {
+    "name": "Logs",
+    "file": "logs.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "L01",
+        "x": 1184,
+        "y": 0,
+        "width": 96,
+        "height": 800
+      },
+      {
+        "code": "L02",
+        "x": 6,
+        "y": 500,
+        "width": 1172,
+        "height": 280
+      },
+      {
+        "code": "L03",
+        "x": 7,
+        "y": 739,
+        "width": 1170,
+        "height": 18
+      }
+    ]
+  },
+  {
+    "name": "Running agents",
+    "file": "running-agents.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "T10",
+        "x": 720,
+        "y": 541,
+        "width": 360,
+        "height": 220
+      }
+    ]
+  },
+  {
+    "name": "Chat",
+    "file": "chat.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "C01",
+        "x": 812,
+        "y": 501,
+        "width": 448,
+        "height": 260
+      },
+      {
+        "code": "C02",
+        "x": 813,
+        "y": 502,
+        "width": 446,
+        "height": 35
+      },
+      {
+        "code": "C03",
+        "x": 821,
+        "y": 682,
+        "width": 430,
+        "height": 70
+      },
+      {
+        "code": "C04",
+        "x": 1146,
+        "y": 725,
+        "width": 72,
+        "height": 20
+      },
+      {
+        "code": "A01",
+        "x": 521,
+        "y": 8,
+        "width": 238,
+        "height": 58
+      }
+    ]
+  },
+  {
+    "name": "Expanded chat",
+    "file": "expanded-chat.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "C05",
+        "x": 812,
+        "y": 86,
+        "width": 448,
+        "height": 675
+      },
+      {
+        "code": "C06",
+        "x": 837,
+        "y": 347,
+        "width": 398,
+        "height": 99
+      },
+      {
+        "code": "C13",
+        "x": 909,
+        "y": 138,
+        "width": 326,
+        "height": 107
+      },
+      {
+        "code": "C16",
+        "x": 837,
+        "y": 253,
+        "width": 398,
+        "height": 46
+      }
+    ]
+  },
+  {
+    "name": "Chat settings",
+    "file": "chat-settings.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "C07",
+        "x": 448,
+        "y": 238,
+        "width": 384,
+        "height": 325
+      }
+    ]
+  },
+  {
+    "name": "Approval",
+    "file": "approval.webp",
+    "width": 1280,
+    "height": 1300,
+    "parts": [
+      {
+        "code": "C10",
+        "x": 813,
+        "y": 122,
+        "width": 446,
+        "height": 336
+      }
+    ]
+  },
+  {
+    "name": "Agent questions",
+    "file": "agent-questions.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "C11",
+        "x": 813,
+        "y": 122,
+        "width": 446,
+        "height": 186
+      }
+    ]
+  },
+  {
+    "name": "Another agent",
+    "file": "another-agent.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "C12",
+        "x": 813,
+        "y": 537,
+        "width": 446,
+        "height": 111
+      }
+    ]
+  },
+  {
+    "name": "Selecting elements",
+    "file": "selecting-elements.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "A01",
+        "x": 521,
+        "y": 8,
+        "width": 238,
+        "height": 58
+      },
+      {
+        "code": "A02",
+        "x": 205,
+        "y": 280,
+        "width": 408,
+        "height": 26
+      },
+      {
+        "code": "A03",
+        "x": 120,
+        "y": 238,
+        "width": 145,
+        "height": 44
+      }
+    ]
+  },
+  {
+    "name": "Page context",
+    "file": "page-context.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "A04",
+        "x": 120,
+        "y": 238,
+        "width": 145,
+        "height": 44
+      },
+      {
+        "code": "A06",
+        "x": 813,
+        "y": 537,
+        "width": 446,
+        "height": 77
+      },
+      {
+        "code": "A07",
+        "x": 1172,
+        "y": 725,
+        "width": 46,
+        "height": 20
+      }
+    ]
+  },
+  {
+    "name": "Share screenshot",
+    "file": "share-screenshot.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "A08",
+        "x": 0,
+        "y": 0,
+        "width": 1280,
+        "height": 800
+      }
+    ]
+  },
+  {
+    "name": "Config editor",
+    "file": "config-editor.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "E01",
+        "x": 160,
+        "y": 50,
+        "width": 960,
+        "height": 700
+      },
+      {
+        "code": "E02",
+        "x": 207,
+        "y": 165,
+        "width": 7,
+        "height": 17
+      }
+    ]
+  },
+  {
+    "name": "Component menu",
+    "file": "component-menu.webp",
+    "width": 1280,
+    "height": 800,
+    "parts": [
+      {
+        "code": "E05",
+        "x": 192,
+        "y": 260,
+        "width": 400,
+        "height": 112
+      }
+    ]
+  },
+  {
+    "name": "Starting page",
+    "file": "starting-page.webp",
+    "width": 1000,
+    "height": 640,
+    "parts": [
+      {
+        "code": "P01",
+        "x": 116,
+        "y": 0,
+        "width": 768,
+        "height": 640
+      }
+    ]
+  },
+  {
+    "name": "Recovery page",
+    "file": "recovery-page.webp",
+    "width": 1000,
+    "height": 640,
+    "parts": [
+      {
+        "code": "P02",
+        "x": 116,
+        "y": 0,
+        "width": 768,
+        "height": 640
+      },
+      {
+        "code": "P03",
+        "x": 165,
+        "y": 406,
+        "width": 670,
+        "height": 103
+      }
+    ]
+  },
+  {
+    "name": "Recovery with worktrees",
+    "file": "recovery-with-worktrees.webp",
+    "width": 1000,
+    "height": 1000,
+    "parts": [
+      {
+        "code": "P04",
+        "x": 165,
+        "y": 366,
+        "width": 670,
+        "height": 346
+      }
+    ]
+  },
+  {
+    "name": "Unknown address",
+    "file": "unknown-address.webp",
+    "width": 1000,
+    "height": 640,
+    "parts": [
+      {
+        "code": "P05",
+        "x": 116,
+        "y": 0,
+        "width": 768,
+        "height": 640
+      }
+    ]
+  },
+  {
+    "name": "Unavailable page",
+    "file": "unavailable-page.webp",
+    "width": 1000,
+    "height": 640,
+    "parts": [
+      {
+        "code": "P06",
+        "x": 116,
+        "y": 0,
+        "width": 768,
+        "height": 640
+      }
+    ]
+  },
+  {
+    "name": "Stack directory",
+    "file": "stack-directory.webp",
+    "width": 1000,
+    "height": 800,
+    "parts": [
+      {
+        "code": "P07",
+        "x": 24,
+        "y": 24,
+        "width": 952,
+        "height": 129
+      },
+      {
+        "code": "P08",
+        "x": 24,
+        "y": 169,
+        "width": 952,
+        "height": 329
+      },
+      {
+        "code": "P10",
+        "x": 24,
+        "y": 509,
+        "width": 952,
+        "height": 230
+      }
+    ]
+  },
+  {
+    "name": "Stack configuration",
+    "file": "stack-configuration.webp",
+    "width": 780,
+    "height": 1100,
+    "parts": [
+      {
+        "code": "P09",
+        "x": 25,
+        "y": 423,
+        "width": 730,
+        "height": 318
+      }
+    ]
+  },
+  {
+    "name": "Empty stack directory",
+    "file": "empty-stack-directory.webp",
+    "width": 1000,
+    "height": 640,
+    "parts": [
+      {
+        "code": "P11",
+        "x": 0,
+        "y": 0,
+        "width": 1000,
+        "height": 640
+      }
+    ]
+  },
+  {
+    "name": "Directory listing",
+    "file": "directory-listing.webp",
+    "width": 1000,
+    "height": 640,
+    "parts": [
+      {
+        "code": "P12",
+        "x": 0,
+        "y": 0,
+        "width": 1000,
+        "height": 640
+      },
+      {
+        "code": "P13",
+        "x": 32,
+        "y": 48,
+        "width": 125,
+        "height": 24
+      }
+    ]
+  },
+  {
+    "name": "Markdown page",
+    "file": "markdown-page.webp",
+    "width": 1000,
+    "height": 640,
+    "parts": [
+      {
+        "code": "P13",
+        "x": 32,
+        "y": 50,
+        "width": 227,
+        "height": 24
+      },
+      {
+        "code": "P14",
+        "x": 32,
+        "y": 125,
+        "width": 936,
+        "height": 402
+      },
+      {
+        "code": "P15",
+        "x": 32,
+        "y": 125,
+        "width": 381,
+        "height": 75
+      },
+      {
+        "code": "P16",
+        "x": 847,
+        "y": 48,
+        "width": 121,
+        "height": 28
+      }
+    ]
+  },
+  {
+    "name": "Agent activity",
+    "file": "agent-activity.webp",
+    "width": 1000,
+    "height": 640,
+    "parts": [
+      {
+        "code": "P17",
+        "x": 0,
+        "y": 0,
+        "width": 1000,
+        "height": 640
+      },
+      {
+        "code": "P18",
+        "x": 16,
+        "y": 98,
+        "width": 223,
+        "height": 96
+      },
+      {
+        "code": "P19",
+        "x": 300,
+        "y": 179,
+        "width": 656,
+        "height": 179
+      }
+    ]
+  }
+];

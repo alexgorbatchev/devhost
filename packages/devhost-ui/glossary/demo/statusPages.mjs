@@ -1,5 +1,5 @@
 // The pages devhost serves itself, in the data its server writes into them.
-import { manifest, now, repository } from "./stack.mjs";
+import { now, repository } from "./stack.mjs";
 
 const recovery = {
   stack: "fernhill",
@@ -27,6 +27,14 @@ const recoveryPage = (state) => ({
   recovery: state,
 });
 
+const shortManifest = `name = "fernhill"
+
+[services.web]
+command = ["bun", "run", "dev"]
+port = "auto"
+host = "fernhill"
+`;
+
 const running = {
   id: "fernhill",
   name: "fernhill",
@@ -40,7 +48,7 @@ const running = {
     { name: "api", directory: "/projects/fernhill/api", status: "Running", urls: ["https://fernhill.localhost/api/"] },
     { name: "worker", directory: "/projects/fernhill/worker", status: "Exited", urls: [] },
   ],
-  configs: [{ path: "/projects/fernhill/devhost.toml", kind: "manifest", content: manifest, error: "" }],
+  configs: [{ path: "/projects/fernhill/devhost.toml", kind: "manifest", content: shortManifest, error: "" }],
 };
 const silent = {
   ...running,

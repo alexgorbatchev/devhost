@@ -1,0 +1,24 @@
+/* This file belongs to the project. Everything else on the page comes from glossary.css, which updates replace. */
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("jetbrains-mono-latin-wght-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+:root {
+  --ink: light-dark(#0c0e11, #eceff3);
+  --muted: light-dark(#4b535e, #a3abb6);
+  --paper: light-dark(#fcfcfd, #121417);
+  --line: light-dark(#c7ccd4, #353b44);
+  --edge: light-dark(#747c88, #6f7783);
+  --empty: light-dark(#e0e4ea, #282c33);
+  --accent: light-dark(#b8168c, #ff5cd6);
+
+  /* The page title only. */
+  --title-font: 700 1em/1.05 "JetBrains Mono", ui-monospace, monospace;
+  --title-size: clamp(44px, 5vw, 72px);
+  --title-size-narrow: clamp(43px, 13vw, 68px);
+  --title-spacing: -0.05em;
+}

@@ -33,6 +33,6 @@ storybook:
 glossary *args:
     bun glossary/refresh.mjs {{args}}
 
-# Check that the glossary's entries, captures, source paths and media files agree
+# Check that the glossary's entries, captures and media agree, and that no part's code changed since its picture
 glossary-check:
     bun glossary/refresh.mjs --offline

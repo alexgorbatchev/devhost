@@ -22,7 +22,7 @@ Monorepo root for the `devhost` Rust CLI app, the injected devtools UI package, 
 - Check the shared design tokens package: `just design check`
 - Regenerate `packages/design/tokens.css` after editing `packages/design/src/constants.ts`: `just design write-tokens`
 - Check the injected devtools UI package: `just ui check`
-- Photograph the interface again for the visual glossary: `just ui glossary [CODE...]`; check that its entries, captures and media agree: `just ui glossary-check` (also included in `just ui check`). Needs FFmpeg and Playwright Chromium.
+- Photograph the interface again for the visual glossary: `just ui glossary [CODE...]`; check that its entries, captures and media agree and that no part's code changed since its picture: `just ui glossary-check` (also included in `just ui check`). Needs FFmpeg and Playwright Chromium.
 - Browse the visual glossary while the root stack runs: `https://devhost-glossary.localhost/` (local default; use the printed URL when a machine suffix or relay is configured). The manifest's native `serve` service starts with every service selection.
 - Check the docs package-only validations: `just docs check`
 - Record the real scenes and render the promo on Linux or macOS (publish media recorded on Linux): `just demo record` (or append `annotations` for one captioned scene). It runs unattended and headless; the annotation scene needs a signed-in Codex CLI. Follow `docs/internal/references/demo-recording.md` for narration refresh and other prerequisites.
@@ -107,7 +107,7 @@ Monorepo root for the `devhost` Rust CLI app, the injected devtools UI package, 
 
 ## Shared boundaries
 
-- Always: read codes such as `S02` or `#S02` in a request as entries of the visual glossary in `packages/devhost-ui/glossary/site/entries.js`. A change to the interface updates the glossary in the same commit: refresh the media and correct the text of a changed part, add an entry for a new part worth naming, and retire the entry of a removed one. `packages/devhost-ui/AGENTS.md` has the procedure.
+- Always: codes such as `P03` refer to entries in `packages/devhost-ui/glossary/site/entries.js`; `packages/devhost-ui/glossary/captures.mjs` names their source. In the same commit as an interface change, run `just ui glossary CODE...` for the changed parts, look at the new pictures and correct the text. Give a new part an entry and a capture. For a removed part, delete its entry, capture and media, and add its code to `retired`. Never renumber or reuse a code.
 - Always: run `just check` after changing workspace manifests, scripts, CI, or directory layout.
 - Always: address all lint issues before the end of the turn.
 - Always: resolve every finding of the unused-code report (`ts-unused`, run by `just ui check`) in the same change, including `[INFO]` findings such as "Used only in tests". Those findings do not fail the check, so read its output. No finding stays in place, and none is reported as unresolvable. Delete dead code end to end, including data a server sends that nothing reads; move a declaration that only tests use into those tests; move a type that only tests and their fixtures use into the sibling `__tests__/helpers.ts`, which fixtures import, since lint keeps types out of fixture files; and write out a real use the analyzer cannot follow, such as a property passed on through an object spread.

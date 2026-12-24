@@ -4,7 +4,10 @@ import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { createRoot } from "react-dom/client";
 
 // The address decides what the page leaves behind for the devtools to find.
-if (new URLSearchParams(location.search).get("client") === "webpack") window.webpackHotUpdateShop = () => {};
+const parameters = new URLSearchParams(location.search);
+if (parameters.get("client") === "webpack") window.webpackHotUpdateShop = () => {};
+/** The button carries its new name once the agent says it changed it. */
+const saleLabel = parameters.get("conversation") === "finished" ? "Shop the spring sale" : "Shop the sale";
 
 /** Where the made-up project would hold a component's use, which development builds of React used to record. */
 const source = (file, lineNumber) => ({ fileName: `/projects/fernhill/src/${file}`, lineNumber, columnNumber: 7 });
@@ -45,7 +48,7 @@ function Shop() {
       <main>
         <h1>Plants that forgive you</h1>
         <p>Hardy house plants, delivered in a pot that fits and with a card that says when to water.</p>
-        <BuyButton label="Shop the sale" __source={source("Shop.tsx", 31)} />
+        <BuyButton label={saleLabel} __source={source("Shop.tsx", 31)} />
         <ul>
           {plants.map((plant) => (
             <PlantCard key={plant.name} {...plant} __source={source("PlantList.tsx", 18)} />

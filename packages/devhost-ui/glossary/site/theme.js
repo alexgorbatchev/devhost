@@ -7,12 +7,15 @@
     const theme = saved === "light" || saved === "dark" ? saved : "system";
     if (theme === "system") delete root.dataset.theme;
     else root.dataset.theme = theme;
-    for (const name of ["light", "dark"]) {
-      document.getElementById(name + "-bar").media =
-        theme === "system" ? "(prefers-color-scheme: " + name + ")" : theme === name ? "all" : "not all";
-    }
     const select = document.getElementById("theme");
-    if (select) select.value = theme;
+    if (!select) return;
+    select.value = theme;
+    paint();
+  }
+
+  // Give the browser's own bars the color of the page.
+  function paint() {
+    document.querySelector("meta[name=theme-color]").content = getComputedStyle(root).backgroundColor;
   }
 
   function read() {
@@ -28,6 +31,7 @@
   apply(current);
   document.addEventListener("DOMContentLoaded", () => {
     apply(current);
+    if (location.protocol === "file:") document.getElementById("unserved").hidden = false;
     document.getElementById("theme").onchange = (event) => {
       current = event.target.value;
       apply(current);
@@ -39,6 +43,8 @@
       }
     };
   });
+  addEventListener("load", paint);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", paint);
   addEventListener("storage", (event) => {
     if (event.key === key || event.key === null) apply((current = read()));
   });

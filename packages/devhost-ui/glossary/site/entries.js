@@ -30,8 +30,8 @@ export const entries = [
     description:
       "The bar devhost adds to every page it serves. It sits in a corner of the window and splits into segments: the stack, its services, the branch, the machine's load, tools and chat.",
     adjustments: [
-      ["Segment order", "Which controls come first and which wrap onto a second row on a narrow window."],
-      ["Corner", "Which corner of the window it sits in."],
+      ["Order", "Services and branch come before the tools now; Chat could come first."],
+      ["Narrow windows", "Segments wrap onto a second row now; they could shrink to icons."],
     ],
     keywords: "devtools bar strip dock widget",
   },
@@ -41,8 +41,8 @@ export const entries = [
     description:
       "The “dh” mark and the name of the running stack, at the start of the toolbar. Clicking it collapses the toolbar.",
     adjustments: [
-      ["Longest name", "How much of a long name shows before it is cut."],
-      ["Mark", "The size and colors of the “dh” square."],
+      ["Label", "The mark and the name show now; the mark alone would be shorter."],
+      ["Click", "A click collapses the toolbar now; it could open the list of running stacks."],
     ],
     keywords: "project title logo collapse button",
   },
@@ -51,10 +51,7 @@ export const entries = [
     name: "Collapsed Toolbar",
     description:
       "What remains after a click on the stack name: the “dh” mark and one dot with the worst state of all services.",
-    adjustments: [
-      ["Dot color", "Green when all is well, amber after changes, red when a service is down."],
-      ["Contents", "Which facts stay in sight while the toolbar is out of the way."],
-    ],
+    adjustments: [["Detail", "One dot stands for all services now; the count of those up could stay beside it."]],
     keywords: "minimized hidden folded health indicator status dot",
   },
   {
@@ -62,8 +59,8 @@ export const entries = [
     name: "Service Health",
     description: "One dot for each service and a count of those that are up. It opens the Services panel.",
     adjustments: [
-      ["Dot spacing", "How much room a stack of many services takes."],
-      ["Count", "The “4/4” beside the dots."],
+      ["Dots", "One for each service now; a large stack could have one for each repository."],
+      ["Count", "It always shows now; it could show only when a service is down."],
     ],
     keywords: "status indicator lights up down button",
   },
@@ -73,8 +70,8 @@ export const entries = [
     description:
       "Appears beside the dots when files of running services changed since they started. The round arrow next to it restarts just those services.",
     adjustments: [
-      ["Wording", "The number and the word “changed”."],
-      ["Badge color", "How strongly it asks for a restart."],
+      ["Label", "It gives a number now; it could name the changed services."],
+      ["Restart", "One click restarts them now; it could ask first when several changed."],
     ],
     keywords: "dirty stale restart needed watch warning",
   },
@@ -84,8 +81,8 @@ export const entries = [
     description:
       "The fork icon and the branch the stack runs from. It turns red when a checkout can't be used, and opens the Worktrees panel.",
     adjustments: [
-      ["Branch name length", "How much of a long branch name shows."],
-      ["Error color", "How a missing checkout or failed switch stands out."],
+      ["Branch name", "It shows in full while there is room now; it could always be cut to a few words."],
+      ["Trouble", "Only the icon turns red now; the branch name could as well."],
     ],
     keywords: "git branch checkout fork",
   },
@@ -94,8 +91,9 @@ export const entries = [
     name: "Resource Readouts",
     description: "How much of the machine's processor, memory and disk is in use. High values change color.",
     adjustments: [
-      ["Thresholds", "The percentage at which a value turns amber or red."],
-      ["Readouts", "Which of the three show, and in what order."],
+      ["Readouts", "Processor, memory and disk now; it could leave out disk or add network."],
+      ["Form", "A bar and a percentage now; the percentage alone would be narrower."],
+      ["Warnings", "Two steps now, amber and then red; there could be just one."],
     ],
     keywords: "cpu memory ram disk usage percent meter monitor",
   },
@@ -104,8 +102,8 @@ export const entries = [
     name: "Config Button",
     description: "Opens the config editor. It shows only when the editor is turned on for the project.",
     adjustments: [
-      ["Label", "The word on the button."],
-      ["Rejected state", "How it looks after devhost refuses a change."],
+      ["Label", "An icon and a word now; the icon alone would be narrower."],
+      ["Rejected change", "The whole button turns red now; a small dot would be calmer."],
     ],
     keywords: "settings manifest configuration edit toml",
   },
@@ -114,20 +112,17 @@ export const entries = [
     name: "Third-Party Devtools Buttons",
     description:
       "One button for each supported inspector the page itself contains, such as TanStack Query. It opens that inspector.",
-    adjustments: [
-      ["Labels", "The short name of each inspector."],
-      ["Active state", "How an open inspector is marked."],
-    ],
+    adjustments: [["Grouping", "One button for each inspector now; they could share a menu."]],
     keywords: "external launchers tanstack query router redux vue jotai form inspector",
   },
   {
     code: "T10",
     name: "Running Agents",
     description:
-      "A button that counts the coding agents at work in this checkout, with a list of what each is doing. The list includes agents that were started elsewhere.",
+      "A list of the coding agents in this checkout and what each is doing, behind a button that counts them. It includes agents that were started elsewhere.",
     adjustments: [
-      ["Order", "Which agent comes first."],
-      ["State colors", "How an agent that waits for you stands out."],
+      ["Detail", "State, folder and time of the last activity now; it could name the file being edited."],
+      ["Count", "It includes idle agents now; it could count only those at work."],
     ],
     keywords: "claude codex sessions activity list working waiting idle",
   },
@@ -137,8 +132,8 @@ export const entries = [
     description:
       "A switch that stops scripts, such as a dev server, from reloading the page. It is highlighted while on.",
     adjustments: [
-      ["On state", "How clearly it shows that reloads are held."],
-      ["Label", "The words on the switch."],
+      ["Visibility", "It shows before anything reloads now; it could appear only after a reload."],
+      ["On state", "The whole button is filled now; a small switch would be quieter."],
     ],
     keywords: "disable reload hot refresh pause toggle live",
   },
@@ -147,8 +142,8 @@ export const entries = [
     name: "Chat Button",
     description: "Opens and closes chat with a coding agent. Its icon spins while the agent works.",
     adjustments: [
-      ["Busy icon", "What shows that the agent is at work."],
-      ["Position", "Its place at the end of the toolbar."],
+      ["Busy icon", "A spinner replaces the message icon now; a dot beside it would be calmer."],
+      ["New answers", "Nothing marks an answer that came while chat was closed; a dot could."],
     ],
     keywords: "agent assistant ai message conversation",
   },
@@ -157,8 +152,8 @@ export const entries = [
     name: "Reload Blocked Notice",
     description: "Appears next to the toolbar when Hold Reloads stopped a reload. It offers to reload now.",
     adjustments: [
-      ["Buttons", "What you can do about the blocked reload."],
-      ["Prominence", "How strongly it interrupts your work."],
+      ["Cause", "It says that something tried to reload now; it could name the script."],
+      ["Duration", "It stays until you close it now; it could fade by itself."],
     ],
     keywords: "held refresh message alert banner",
   },
@@ -167,8 +162,8 @@ export const entries = [
     name: "Hot Reloading Notice",
     description: "Points out that the page's dev server reloads it by itself. A button asks chat to turn that off.",
     adjustments: [
-      ["Wording", "How it explains why reloading gets in the way."],
-      ["Dismissal", "Whether and when it comes back."],
+      ["Ways out", "Chat turns reloading off for good now; the notice could also offer Hold Reloads."],
+      ["Place", "Above the toolbar now; it could wait inside the chat panel."],
     ],
     keywords: "hmr vite webpack bun next live refresh warning",
   },
@@ -178,8 +173,8 @@ export const entries = [
     description:
       "Says that a saved configuration has an error, so the stack still runs with the previous one. It names the file and line.",
     adjustments: [
-      ["Error length", "How much of the reason shows."],
-      ["Buttons", "Shortcuts such as Edit or Copy."],
+      ["Reason", "It shows in full now; a long one could be folded."],
+      ["Closing", "It stays until the file is fixed now; a button could hide it."],
     ],
     keywords: "manifest change not applied invalid toml error reload",
   },
@@ -188,8 +183,8 @@ export const entries = [
     name: "Services Panel",
     description: "The list behind the service dots: every service of the stack, its state, and buttons to restart it.",
     adjustments: [
-      ["Width", "How much room long names get."],
-      ["Density", "How closely the rows are packed."],
+      ["Grouping", "By repository and then by kind now; one plain list would be shorter."],
+      ["Rows", "One line for each service now; a second line could show its address."],
     ],
     keywords: "popover status list processes stack",
   },
@@ -199,8 +194,8 @@ export const entries = [
     description:
       "One service: a state dot, its name and a restart button. A name with an arrow opens that service in a new window.",
     adjustments: [
-      ["Row height", "How many services fit without scrolling."],
-      ["Restart button", "Whether it always shows or only on hover."],
+      ["Restart button", "It always shows now; it could appear only under the pointer."],
+      ["Details", "Name and state now; it could add the port or the running time."],
     ],
     keywords: "item line process link",
   },
@@ -209,8 +204,8 @@ export const entries = [
     name: "Repository Card",
     description: "Groups the services that run from one repository, below its name and a count of those that are up.",
     adjustments: [
-      ["Heading", "The shade and size of the card's title bar."],
-      ["Group labels", "The words Applications and Services above the rows."],
+      ["Folding", "Always open now; a card could fold while all its services are up."],
+      ["Groups", "Applications and Services have headings now; the arrow on a name could be enough."],
     ],
     keywords: "box section folder group other",
   },
@@ -219,8 +214,8 @@ export const entries = [
     name: "Failed Service Row",
     description: "A service that is down: a red dot, a bold red name and a red restart button.",
     adjustments: [
-      ["Emphasis", "How far the row stands out from healthy ones."],
-      ["Details", "Whether the exit code or last error shows."],
+      ["Position", "It keeps its place in the alphabet now; it could move to the top."],
+      ["Reason", "None shows now; the row could give the exit code."],
     ],
     keywords: "down crashed exited stopped error",
   },
@@ -230,8 +225,8 @@ export const entries = [
     description:
       "A running service whose files changed after it started. It gets an amber dot, a label and an amber restart button.",
     adjustments: [
-      ["Label", "The word “changed”."],
-      ["Color", "How urgent the row looks beside a failed one."],
+      ["Label", "It says only that something changed now; it could count the files."],
+      ["Restart", "You restart it yourself now; it could restart by itself after a pause."],
     ],
     keywords: "dirty stale needs restart outdated",
   },
@@ -240,8 +235,8 @@ export const entries = [
     name: "Restarting Service",
     description: "The arrow of a service spins and its dot turns into a spinning amber ring until it is healthy again.",
     adjustments: [
-      ["Speed", "How fast the arrow and the ring turn."],
-      ["Ring", "Its color and thickness while the service restarts."],
+      ["Movement", "The dot and the arrow both spin now; one of them could stay still."],
+      ["Progress", "Nothing tells how long it takes now; the row could count the seconds."],
     ],
     keywords: "spinner loading animation busy",
     clip: true,
@@ -252,8 +247,8 @@ export const entries = [
     description:
       "Marks a service that something else starts, such as a database. devhost watches its health, but can't restart it.",
     adjustments: [
-      ["Wording", "The word “external”."],
-      ["Weight", "How visible the label is beside the name."],
+      ["Position", "At the end of the row now, where others have a restart button; it could follow the name."],
+      ["Form", "A word now; an icon would be shorter."],
     ],
     keywords: "unmanaged database tag badge docker",
   },
@@ -263,8 +258,8 @@ export const entries = [
     description:
       "The foot of the Services panel. One button restarts the services that need it, the other the whole stack.",
     adjustments: [
-      ["Labels", "The words on both buttons and the shortcut shown."],
-      ["Emphasis", "Which of the two stands out."],
+      ["First button", "Without changed services it restarts the page's own service now; it could be hidden instead."],
+      ["Safety", "Restart Stack acts at once now; it could ask first."],
     ],
     keywords: "restart changed restart stack footer shortcut recovery",
   },
@@ -273,10 +268,7 @@ export const entries = [
     name: "Stopped Services Button",
     description:
       "Sits at the top of the Services panel when only part of the stack was started. It counts the services left out.",
-    adjustments: [
-      ["Position", "Its place in the panel's title bar."],
-      ["Wording", "How it names and counts them."],
-    ],
+    adjustments: [["Place", "In the panel's title bar now; the stopped services could be a folded list at the end."]],
     keywords: "not started partial selection more",
   },
   {
@@ -284,8 +276,8 @@ export const entries = [
     name: "Stopped Services List",
     description: "The services that were not started, each with a Start button. Running services keep running.",
     adjustments: [
-      ["Explanation", "The sentence above the list."],
-      ["Start button", "Its size and wording."],
+      ["Starting", "One service at a time now; one button could start them all."],
+      ["Explanation", "Always above the list now; it could be a hint on each button."],
     ],
     keywords: "not started launch start partial",
   },
@@ -295,8 +287,8 @@ export const entries = [
     description:
       "Covers the page when a service it needs has exited. It shows the last log lines and buttons to restart.",
     adjustments: [
-      ["Log height", "How many of the last lines show."],
-      ["Coverage", "Whether it hides the page or leaves part of it visible."],
+      ["Coverage", "It hides the whole page now; part of the page could stay visible."],
+      ["Restart Stack", "At the foot of the screen now; it could sit beside the other restart button."],
     ],
     keywords: "crash overlay dialog full screen error recovery died",
   },
@@ -305,8 +297,8 @@ export const entries = [
     name: "Worktrees Panel",
     description: "Lists the checkouts of the repository and switches the whole stack to the one you choose.",
     adjustments: [
-      ["Height", "How many checkouts show before the list scrolls."],
-      ["Search", "The field for finding a branch or path."],
+      ["Search", "Below the list now; it could be above it."],
+      ["Switching", "You choose and then confirm now; one click could do both."],
     ],
     keywords: "branch switcher picker git checkout selector popover",
   },
@@ -315,8 +307,8 @@ export const entries = [
     name: "Checkout Row",
     description: "One branch and its path. Labels mark the checkout that is running and the one in the configuration.",
     adjustments: [
-      ["Path", "How much of a long path shows, and which end is cut."],
-      ["Labels", "The words “running” and “configured”."],
+      ["Second line", "The folder now; it could be the time of the last commit."],
+      ["Long paths", "They lose their beginning now; they could lose their middle."],
     ],
     keywords: "worktree item radio branch option selected",
   },
@@ -326,8 +318,8 @@ export const entries = [
     description:
       "Another stack already runs from this checkout, so it can't be chosen. Its label opens the reason, a link to that stack and a button to stop it.",
     adjustments: [
-      ["Label", "The words “in use” and “unavailable”."],
-      ["Stop button", "How cautious it looks, as it ends another stack."],
+      ["Listing", "A taken checkout stays in the list now; it could be hidden."],
+      ["Stop Stack", "It acts at once now; it could ask first, as it ends another stack."],
     ],
     keywords: "unavailable occupied taken owner conflict blocked",
   },
@@ -337,8 +329,8 @@ export const entries = [
     description:
       "While the stack moves to another checkout, the buttons are disabled and a line says that it is restarting.",
     adjustments: [
-      ["Progress line", "Its wording and spinner."],
-      ["Buttons", "Which stay usable during the switch."],
+      ["Progress", "One line for the whole switch now; it could name each service as it starts."],
+      ["Closing", "You can close the panel during the switch now; it could close by itself at the end."],
     ],
     keywords: "loading progress changing branch busy animation",
     clip: true,
@@ -349,8 +341,8 @@ export const entries = [
     description:
       "Explains why the stack could not run from the chosen checkout, and offers to retry or return to the configured one.",
     adjustments: [
-      ["Message", "How much of the reason shows."],
-      ["Buttons", "Which way out comes first."],
+      ["Reason", "One sentence now; it could include the last log lines."],
+      ["Order", "Retry comes before the way back now; the way back could come first."],
     ],
     keywords: "error worktree did not start retry return",
   },
@@ -360,8 +352,8 @@ export const entries = [
     description:
       "The narrow column at the edge of the window. Each stroke is one line of the stack's output; errors are red.",
     adjustments: [
-      ["Width", "How much of the page's edge it takes."],
-      ["Stroke height", "How far back the visible history goes."],
+      ["Side", "On the right edge now; it could be on the left."],
+      ["Services", "All share one strip now; each could have a column of its own."],
     ],
     keywords: "minimap logs sidebar output console",
   },
@@ -370,8 +362,8 @@ export const entries = [
     name: "Log Preview",
     description: "Shows the lines under the pointer at full size, with the service each one came from.",
     adjustments: [
-      ["Lines", "How many show at once."],
-      ["Width", "Where long lines are cut."],
+      ["Long lines", "They are cut at the edge now; they could wrap."],
+      ["Time", "None shows now; each line could begin with one."],
     ],
     keywords: "tooltip popup output zoom magnifier console",
   },
@@ -380,8 +372,8 @@ export const entries = [
     name: "Error Line",
     description: "A line a service wrote to its error output. A red bar and tint set it apart from ordinary output.",
     adjustments: [
-      ["Tint", "How strong the red background is."],
-      ["Text color", "Whether only the edge or the whole line is red."],
+      ["Extent", "The bar, the tint and the text are red now; the bar alone could mark it."],
+      ["Longer errors", "Each line is marked by itself now; the lines of one error could be joined."],
     ],
     keywords: "stderr red log failure",
   },
@@ -390,8 +382,8 @@ export const entries = [
     name: "Log Strip Opening",
     description: "The strip widens as the pointer enters it, and the preview follows the pointer up and down.",
     adjustments: [
-      ["Speed", "How quickly the strip widens."],
-      ["Open width", "How wide it grows."],
+      ["Trigger", "It opens as soon as the pointer enters now; it could wait for a click."],
+      ["Open width", "It covers a small part of the page now; it could widen until the strokes are readable."],
     ],
     keywords: "minimap hover expand animation scrub",
     clip: true,
@@ -402,8 +394,8 @@ export const entries = [
     description:
       "A conversation with a coding agent that works on this project. It opens in its small size, with the latest answer only.",
     adjustments: [
-      ["Size", "How much of the page it covers."],
-      ["Side", "Whether it docks left or right."],
+      ["Size", "It lies over the page now; the page could make room for it."],
+      ["Content", "Only the latest answer shows now; your question could stay above it."],
     ],
     keywords: "agent assistant ai compact window codex claude",
   },
@@ -413,18 +405,19 @@ export const entries = [
     description:
       "Holds the name of the agent or what it is doing, and buttons for settings, size, side and closing. Drag it to move the panel.",
     adjustments: [
-      ["Buttons", "Which ones show, and in what order."],
-      ["Height", "How much room it takes from the conversation."],
+      ["Name", "The agent's name now; it could be the topic of the conversation."],
+      ["Buttons", "Four icons now; size and side could move into a menu."],
     ],
     keywords: "header move drag expand collapse",
   },
   {
     code: "C03",
     name: "Message Box",
-    description: "Where you write to the agent. It grows with the text and accepts pasted images.",
+    description:
+      "Where you write to the agent. It grows with the text and accepts pasted images. While the agent works, a square button stops it.",
     adjustments: [
-      ["Height", "How many lines show before it scrolls."],
-      ["Placeholder", "The words in the empty box."],
+      ["Height", "It grows with the text now; it could start with room for several lines."],
+      ["Buttons", "Below the text now; they could be beside it."],
     ],
     keywords: "composer input textarea prompt send attachment",
   },
@@ -433,8 +426,8 @@ export const entries = [
     name: "Conversation Buttons",
     description: "Close this conversation, start another, or share the tab with the agent.",
     adjustments: [
-      ["Order", "Which button is nearest to Send."],
-      ["Labels", "Icons only, or icons with words."],
+      ["Labels", "Icons alone now; words would explain them without a hover."],
+      ["Place", "Inside the message box now; closing and starting anew could be in the title bar."],
     ],
     keywords: "new chat end power trash delete share icons actions",
   },
@@ -443,8 +436,8 @@ export const entries = [
     name: "Expanded Chat",
     description: "The tall version of chat, with the whole conversation instead of the latest answer.",
     adjustments: [
-      ["Height", "How far it reaches up the page."],
-      ["Message spacing", "How much of the conversation fits."],
+      ["Height", "The top of the page stays free now; the panel could fill the whole side."],
+      ["Width", "The same as the small size now; it could be wider for code."],
     ],
     keywords: "full large history thread messages",
   },
@@ -454,8 +447,8 @@ export const entries = [
     description:
       "The commands and edits the agent made, folded into one line with a count. Opening it lists each call.",
     adjustments: [
-      ["Folding", "Whether calls start open or closed."],
-      ["Detail", "How much of each command shows."],
+      ["Folding", "Finished calls are folded now; failed ones could stay open."],
+      ["Names", "Each line gives the kind of tool now; it could give the command itself."],
     ],
     keywords: "commands actions steps group collapsed bash edits",
   },
@@ -464,8 +457,8 @@ export const entries = [
     name: "Chat Settings",
     description: "Chooses the agent, its model, and an earlier conversation to resume.",
     adjustments: [
-      ["Fields", "Which choices are offered."],
-      ["Order", "Which choice comes first."],
+      ["Form", "A dialog over the page now; the choices could be inside the chat panel."],
+      ["Earlier conversations", "A drop-down list now; they could have a list of their own."],
     ],
     keywords: "model harness codex claude resume dialog options",
   },
@@ -475,8 +468,8 @@ export const entries = [
     description:
       "Chooses whether the agent works on your project or on devhost itself. It shows only when devhost runs from its source code.",
     adjustments: [
-      ["Labels", "The two names."],
-      ["Warning", "How clear it is that devhost is selected."],
+      ["Place", "In the title bar now; it could be in Chat Settings."],
+      ["Warning", "Both choices look alike when selected now; devhost could stand out."],
     ],
     keywords: "target project checkout toggle",
   },
@@ -485,8 +478,8 @@ export const entries = [
     name: "Delivery Status",
     description: "Appears when a message did not reach the agent right away, and says where it stands.",
     adjustments: [
-      ["Wording", "How it describes a queued or unconfirmed message."],
-      ["Position", "How close it is to the message."],
+      ["Place", "Above the conversation now; it could be beside the message."],
+      ["Second thoughts", "It only informs now; a button could take the message back."],
     ],
     keywords: "queued waiting unconfirmed stopped sent",
   },
@@ -496,8 +489,8 @@ export const entries = [
     description:
       "The agent asks before it changes a file or runs a command. It shows the change and buttons to allow or refuse it.",
     adjustments: [
-      ["Change height", "How much of a long change shows."],
-      ["Buttons", "Their order and which one stands out."],
+      ["Place", "Above the conversation now; it could be at its end, near the message box."],
+      ["Raw request", "Open at the top now; it could be folded below the change."],
     ],
     keywords: "permission allow deny accept decline diff confirm",
   },
@@ -506,8 +499,8 @@ export const entries = [
     name: "Agent Questions",
     description: "The agent offers answers to choose from, or a field for your own, and waits until you submit.",
     adjustments: [
-      ["Answers", "How much room each one and its explanation take."],
-      ["Own answer", "Whether the text field shows at once."],
+      ["Submitting", "You choose and then submit now; a click on an answer could be enough."],
+      ["Place", "Above the conversation now; it could follow the message that led to it."],
     ],
     keywords: "ask choice options input form",
   },
@@ -515,10 +508,7 @@ export const entries = [
     code: "C12",
     name: "Another Agent Prompt",
     description: "Warns that an agent you started elsewhere is already at work here, before chat starts a second one.",
-    adjustments: [
-      ["Wording", "How it names the other agent and what it is doing."],
-      ["Buttons", "The words Start Anyway and Cancel."],
-    ],
+    adjustments: [["Choices", "Start or cancel now; it could also open what the other agent is doing."]],
     keywords: "conflict start anyway running already warning",
   },
   {
@@ -526,8 +516,8 @@ export const entries = [
     name: "Your Message",
     description: "What you wrote. The page context and instructions devhost sends along are folded beneath it.",
     adjustments: [
-      ["Bubble", "Its color and width."],
-      ["Folded parts", "Whether they show at all."],
+      ["Extras", "Two buttons below the text now; one could open both."],
+      ["Width", "It leaves a margin on the left now; it could fill the panel."],
     ],
     keywords: "user bubble sent page context workflow instructions",
   },
@@ -536,8 +526,8 @@ export const entries = [
     name: "Chat Error",
     description: "Says that the conversation has ended, or a message could not be sent, and why.",
     adjustments: [
-      ["Color", "How alarming it looks."],
-      ["Length", "How much of a long reason shows."],
+      ["Next step", "It gives only the reason now; a button could start a new conversation."],
+      ["Place", "Below the title bar now; it could be at the end of the conversation."],
     ],
     keywords: "failed session exited alert problem",
   },
@@ -547,11 +537,21 @@ export const entries = [
     description:
       "Dragging the title bar places the panel anywhere on the page. The Move Chat button returns it to its corner.",
     adjustments: [
-      ["Limits", "How near to the window's edge it can go."],
-      ["Handle", "Which part of the panel can be dragged."],
+      ["Resting place", "The panel stays where you let go now; it could snap to the edges."],
+      ["Size", "Dragging only moves it now; its edges could change its size."],
     ],
     keywords: "drag position float reposition animation",
     clip: true,
+  },
+  {
+    code: "C16",
+    name: "Reasoning",
+    description: "What the agent thought on the way to its answer, folded into one line. A click opens it.",
+    adjustments: [
+      ["Frame", "It has a border now, unlike tool calls; the two could look alike."],
+      ["Visibility", "It stays in the conversation now; it could go once the answer is there."],
+    ],
+    keywords: "thinking thoughts chain brain",
   },
   {
     code: "A01",
@@ -559,8 +559,8 @@ export const entries = [
     description:
       "Buttons at the top of the page while chat is open. They select elements or draw arrows, lines and boxes for the agent.",
     adjustments: [
-      ["Position", "Where they sit above the page."],
-      ["Tools", "Which ones are offered, and in what order."],
+      ["Place", "At the top of the window now; they could be in the chat panel."],
+      ["Visibility", "They show whenever chat is open now; one button could bring them up."],
     ],
     keywords: "drawing toolbar select arrow line box undo markup",
   },
@@ -569,8 +569,8 @@ export const entries = [
     name: "Selection Hint",
     description: "Explains how to select elements while selection is on, and how to stop.",
     adjustments: [
-      ["Wording", "The instructions and keys it names."],
-      ["Position", "Where it sits so that it doesn't cover the page."],
+      ["Place", "It follows the pointer now; it could stay below the tools."],
+      ["Duration", "It shows until you finish now; it could go after the first element."],
     ],
     keywords: "help tip escape cancel instructions",
   },
@@ -579,10 +579,11 @@ export const entries = [
     name: "Element Outline",
     description: "Follows the pointer during selection and names the element a click would pick.",
     adjustments: [
-      ["Color", "The outline and the tint inside it."],
-      ["Label", "What the tag says about the element."],
+      ["Name", "The kind of element and its text now; it could be the component."],
+      ["Line", "Dashed now, unlike a selected element; a tint could make the same difference."],
     ],
     keywords: "highlight hover inspect picker border",
+    note: "The hint beside the pointer is A02.",
   },
   {
     code: "A04",
@@ -590,8 +591,8 @@ export const entries = [
     description:
       "A numbered outline on each element you picked. The agent sees the same number, so “#1” in a message means this element.",
     adjustments: [
-      ["Number", "Its size and corner."],
-      ["Outline", "How thick and how bright it is."],
+      ["Number", "On the corner now; it could be inside the outline."],
+      ["Tint", "The element is slightly tinted now; the outline alone would keep its colors true."],
     ],
     keywords: "badge marker number annotation picked",
   },
@@ -600,8 +601,8 @@ export const entries = [
     name: "Drawings",
     description: "Arrows, lines and boxes on top of the page, sent to the agent together with your message.",
     adjustments: [
-      ["Color", "How well they show on light and dark pages."],
-      ["Thickness", "The weight of the strokes."],
+      ["Numbers", "None show on the page now; each drawing could carry its number from the list."],
+      ["Shapes", "Arrows, lines and boxes now; free strokes or text could be added."],
     ],
     keywords: "shapes arrow box line annotation markup canvas",
   },
@@ -610,8 +611,8 @@ export const entries = [
     name: "Page Context List",
     description: "What the next message will include: selected elements and drawings, each with a button to remove it.",
     adjustments: [
-      ["Position", "Its place between the title bar and the conversation."],
-      ["Item labels", "How each element and drawing is named."],
+      ["Place", "Below the title bar now; it could be inside the message box."],
+      ["Numbers", "Elements and drawings are counted separately now; they could share one count."],
     ],
     keywords: "chips attached elements remove selected",
   },
@@ -621,8 +622,8 @@ export const entries = [
     description:
       "While the tab is shared, the camera decides whether the next message includes a picture of it. The screen button stops sharing.",
     adjustments: [
-      ["On state", "How clearly it shows that the tab is shared."],
-      ["Order", "Their place among the conversation buttons."],
+      ["Picture", "The camera is on once you share now; it could stay off until you want it."],
+      ["Sign", "Only the crossed-out screen shows that the tab is shared now; the title bar could say so."],
     ],
     keywords: "screen capture camera snapshot screenshot share",
   },
@@ -631,8 +632,8 @@ export const entries = [
     name: "Share Screenshot",
     description: "Shows the picture of the tab before it is sent. Drag across it to send only that part.",
     adjustments: [
-      ["Selection", "How the chosen area stands out from the rest."],
-      ["Buttons", "The words, and which choice stands out."],
+      ["Exact area", "Four fields give it in numbers now; dragging alone would be simpler."],
+      ["Asking", "It asks before each picture now; it could remember the last area."],
     ],
     keywords: "crop area dialog snapshot whole tab",
   },
@@ -641,8 +642,8 @@ export const entries = [
     name: "Drawing an Arrow",
     description: "The arrow follows the pointer from the press to the release, and stays where you let go.",
     adjustments: [
-      ["Head", "The size and shape of the point."],
-      ["Preview", "How the unfinished arrow looks."],
+      ["Shape", "The arrow is straight now; it could bend around things."],
+      ["Preview", "It looks finished from the start now; it could be fainter until you let go."],
     ],
     keywords: "draw drag shape animation",
     clip: true,
@@ -653,8 +654,8 @@ export const entries = [
     description:
       "Edits the configuration of the stack in the page. Saving applies the change without a restart of devhost.",
     adjustments: [
-      ["Size", "How much of the window it takes."],
-      ["Text size", "How many lines of the file show."],
+      ["Place", "It covers the page now; it could sit beside it."],
+      ["Files", "A list in the title bar now; each file could have a tab."],
     ],
     keywords: "manifest toml settings window code",
   },
@@ -662,10 +663,10 @@ export const entries = [
     code: "E02",
     name: "Problem Mark",
     description:
-      "A red dot beside the line and an underline mark a value devhost would refuse. Pointing at either tells you why.",
+      "A red dot beside the line and an underline mark a value devhost would refuse. Pointing at either tells you why, and so does the list at the foot of the editor.",
     adjustments: [
-      ["Underline", "Its color and style."],
-      ["Timing", "How soon a mark appears after typing."],
+      ["Reason", "It shows under the pointer and at the foot of the editor now; it could stay beside the line."],
+      ["Timing", "The mark comes after a pause in typing now; it could wait until you save."],
     ],
     keywords: "validation error lint squiggle invalid",
   },
@@ -674,8 +675,8 @@ export const entries = [
     name: "Suggestions",
     description: "Lists the settings that are valid at the cursor while you type.",
     adjustments: [
-      ["Trigger", "Whether they appear by themselves or on request."],
-      ["Order", "Which settings come first."],
+      ["Trigger", "They appear as you type now; they could wait for a key."],
+      ["Explanation", "Names alone now; each could say what it does."],
     ],
     keywords: "autocomplete completion intellisense keys",
   },
@@ -684,10 +685,7 @@ export const entries = [
     name: "Changed File Warning",
     description:
       "Appears when the file was changed by something else since you opened it. Loading the version on disk discards your unsaved edits.",
-    adjustments: [
-      ["Wording", "How it explains what will be lost."],
-      ["Buttons", "Which ways forward it offers."],
-    ],
+    adjustments: [["Ways out", "You load the file from disk now; the notice could also compare both versions."]],
     keywords: "conflict disk overwrite load save",
   },
   {
@@ -696,8 +694,8 @@ export const entries = [
     description:
       "Alt and a right click on the page list the components under the pointer. Choosing one opens its source in your editor.",
     adjustments: [
-      ["Order", "Whether the innermost component comes first."],
-      ["Details", "Whether files and properties show beside the names."],
+      ["Properties", "The names of all properties show now; they could be left out."],
+      ["Order", "The innermost component comes first now; the outermost could."],
     ],
     keywords: "react source open editor context right click",
   },
@@ -706,8 +704,8 @@ export const entries = [
     name: "Component Highlight",
     description: "Marks the part of the page that belongs to the code at the cursor in your editor.",
     adjustments: [
-      ["Color", "Its outline, which differs from a selected element."],
-      ["Tint", "How much it covers the page."],
+      ["Name", "None shows now; it could have a tag with the component's name."],
+      ["Scrolling", "The page stays where it is now; it could scroll to the part."],
     ],
     keywords: "react highlight neovim cursor cyan",
   },
@@ -716,8 +714,8 @@ export const entries = [
     name: "Starting Page",
     description: "Shown in place of a service that isn't ready. It opens the service by itself once that is healthy.",
     adjustments: [
-      ["Message", "What it says about the wait."],
-      ["Logs", "Whether the service's output shows during startup."],
+      ["Wait", "It says that it waits now; it could count the seconds."],
+      ["Logs", "They are open from the start now; they could be folded until something fails."],
     ],
     keywords: "loading waiting recovery boot",
   },
@@ -727,8 +725,8 @@ export const entries = [
     description:
       "Shown in place of a service that failed or exited. It has the reason, a restart button and the latest logs.",
     adjustments: [
-      ["Order", "What comes first: the reason, the button or the logs."],
-      ["Message", "How much of the cause it explains."],
+      ["Order", "The button comes before the logs now; the last error could come first."],
+      ["Restart", "It restarts one service now; a second button could restart the stack."],
     ],
     keywords: "failed exited 503 restart error crashed",
   },
@@ -737,8 +735,8 @@ export const entries = [
     name: "Recent Logs",
     description: "The last lines the service wrote, with the newest at the bottom. The title above folds them away.",
     adjustments: [
-      ["Height", "How many lines show before it scrolls."],
-      ["Text size", "How much of a long line fits."],
+      ["Errors", "Every line looks the same now; errors could stand out."],
+      ["Length", "A long log scrolls inside the page now; it could fill the rest of the window."],
     ],
     keywords: "output console terminal recovery",
   },
@@ -747,8 +745,8 @@ export const entries = [
     name: "Checkout Picker",
     description: "On the recovery page, moves the stack to another checkout when the current one doesn't start.",
     adjustments: [
-      ["Labels", "How each branch and path is written."],
-      ["Other stacks", "How much it says about a checkout that is in use."],
+      ["Choice", "A drop-down list now; rows could show every checkout at once."],
+      ["Other stacks", "Each has a card with its details now; one line could be enough."],
     ],
     keywords: "worktree switch branch select recovery",
   },
@@ -757,8 +755,8 @@ export const entries = [
     name: "Unknown Address Page",
     description: "Shown for an address no running stack uses. It lists the addresses that work.",
     adjustments: [
-      ["List", "How the addresses are ordered and grouped."],
-      ["Message", "What it suggests to do next."],
+      ["Order", "All addresses are listed alike now; the one most like yours could come first."],
+      ["Names", "Addresses alone now; each could have the name of its stack."],
     ],
     keywords: "404 not found route hostname active missing",
   },
@@ -767,8 +765,7 @@ export const entries = [
     name: "Unavailable Page",
     description: "Shown when an address belongs to a stack that no longer answers.",
     adjustments: [
-      ["Message", "How it explains what may have happened."],
-      ["Next step", "Whether it says how to start the stack."],
+      ["Next step", "It says what may have happened now; it could give the command that starts the stack."],
     ],
     keywords: "502 connection gone stopped unreachable",
   },
@@ -777,8 +774,8 @@ export const entries = [
     name: "Stack Directory",
     description: "Lists every running stack on the machine, with totals and a filter.",
     adjustments: [
-      ["Order", "How the stacks are sorted."],
-      ["Filter", "What it searches."],
+      ["Updates", "You refresh it yourself now; it could follow changes live."],
+      ["Filter", "It applies after a click now; it could apply as you type."],
     ],
     keywords: "running stacks home index list overview",
   },
@@ -787,8 +784,8 @@ export const entries = [
     name: "Stack Card",
     description: "One running stack: its directory, and a table of services with their state and addresses.",
     adjustments: [
-      ["Columns", "Which facts each service shows."],
-      ["Density", "How many services fit on the screen."],
+      ["Folders", "Each service shows its folder now; the stack's folder could be enough."],
+      ["Actions", "It only informs now; a button could stop the stack."],
     ],
     keywords: "services table urls status pid",
   },
@@ -797,8 +794,8 @@ export const entries = [
     name: "Stack Configuration",
     description: "Folded at the foot of a stack card. It shows the files that configure the stack.",
     adjustments: [
-      ["Folding", "Whether the first file starts open."],
-      ["Height", "How much of a long file shows."],
+      ["Folding", "Every file is folded at first now; the main one could be open."],
+      ["Editing", "It is read only now; it could open the config editor."],
     ],
     keywords: "manifest files toml source contents",
   },
@@ -807,8 +804,8 @@ export const entries = [
     name: "Unanswered Stack Card",
     description: "A stack that is listed but did not answer, with the reason and what to try.",
     adjustments: [
-      ["Advice", "The steps it suggests."],
-      ["Emphasis", "How far it stands out from healthy stacks."],
+      ["Retry", "You refresh the whole page now; the card could have a button of its own."],
+      ["Cause", "It follows the advice now; it could come first."],
     ],
     keywords: "error unavailable details timeout",
   },
@@ -817,8 +814,8 @@ export const entries = [
     name: "Empty Stack Directory",
     description: "What the directory shows when nothing runs.",
     adjustments: [
-      ["Advice", "How it tells you to start a stack."],
-      ["Filter", "Whether the search field shows with nothing to search."],
+      ["Filter", "The field stays now; it could go while there is nothing to search."],
+      ["Advice", "One sentence now; it could list projects you ran before."],
     ],
     keywords: "no stacks running blank nothing",
   },
@@ -827,8 +824,8 @@ export const entries = [
     name: "Directory Listing",
     description: "The files in a folder that devhost serves and that has no page of its own.",
     adjustments: [
-      ["Row height", "How many files fit on the screen."],
-      ["Details", "Whether dates and sizes show."],
+      ["Details", "Names alone now; sizes and dates could be added."],
+      ["Layout", "One wide row for each file now; columns would fit more."],
     ],
     keywords: "folder files index browse",
   },
@@ -836,10 +833,7 @@ export const entries = [
     code: "P13",
     name: "Breadcrumbs",
     description: "The path from the served folder to this file. Each part opens its folder.",
-    adjustments: [
-      ["Separator", "The sign between the parts."],
-      ["Long paths", "Which parts are left out when space runs short."],
-    ],
+    adjustments: [["Long paths", "Every folder shows now; those in the middle could be left out."]],
     keywords: "navigation path parent folder",
   },
   {
@@ -847,8 +841,8 @@ export const entries = [
     name: "Markdown Page",
     description: "A Markdown file shown as a formatted page, in the light or dark theme of your system.",
     adjustments: [
-      ["Text width", "How long the lines are."],
-      ["Heading size", "How strongly sections stand out."],
+      ["Contents", "The text alone now; a list of its headings could stand beside it."],
+      ["Text width", "It fills the page now; shorter lines would be easier to read."],
     ],
     keywords: "document readme rendered github md",
   },
@@ -857,8 +851,8 @@ export const entries = [
     name: "Front Matter Table",
     description: "The settings at the top of a Markdown file, shown as a table above the text.",
     adjustments: [
-      ["Direction", "Whether names run across the top or down the side."],
-      ["Visibility", "Whether the table starts folded."],
+      ["Direction", "Names run across the top now; they could run down the side."],
+      ["Folding", "It is always open now; it could start folded."],
     ],
     keywords: "yaml metadata properties header",
   },
@@ -867,8 +861,8 @@ export const entries = [
     name: "Source Switch",
     description: "Changes between the formatted page and its Markdown text. Later pages keep your choice.",
     adjustments: [
-      ["Label", "The words Show source and Show rendered."],
-      ["Position", "Its place beside the breadcrumbs."],
+      ["Views", "One or the other now; both could stand side by side."],
+      ["Place", "Beside the breadcrumbs now; it could stay in view while you scroll."],
     ],
     keywords: "raw toggle view code markdown button",
   },
@@ -877,8 +871,8 @@ export const entries = [
     name: "Agent Activity Page",
     description: "Shows live what the agents in a checkout do. Pick one on the left to follow its conversation.",
     adjustments: [
-      ["Side width", "How much room the list of agents takes."],
-      ["Detail", "How much of each step shows."],
+      ["Following", "It shows the agent that acted last until you choose one now; it could stay with the first."],
+      ["Answering", "It only shows now; it could let you answer an approval."],
     ],
     keywords: "watch monitor live claude codex session",
   },
@@ -887,8 +881,8 @@ export const entries = [
     name: "Agent List",
     description: "The agents that are at work or were a moment ago, each with its state.",
     adjustments: [
-      ["Order", "Which agent comes first."],
-      ["State colors", "How one that waits for approval stands out."],
+      ["Dots", "Each agent has a color of its own now; the color could show its state."],
+      ["Details", "Name and state now; it could add the folder it works in."],
     ],
     keywords: "sessions sidebar working waiting idle",
   },
@@ -897,22 +891,9 @@ export const entries = [
     name: "Agent Step",
     description: "One command or edit in an agent's conversation. It opens to show what went in and came out.",
     adjustments: [
-      ["Folding", "Whether steps start open."],
-      ["Summary", "How much of the command shows while closed."],
+      ["Input", "It shows as raw data now; it could be the plain command."],
+      ["Folding", "Steps start folded now; failed ones could start open."],
     ],
     keywords: "tool call bash command result output",
   },
 ];
-
-export function matches(entry, query, group = "") {
-  if (!entry.code.startsWith(group)) return false;
-  const { code, name, description, adjustments, keywords = "" } = entry;
-  const text = normalize([code, groups[code[0]], name, description, ...adjustments.flat(), keywords].join(" "));
-  return normalize(query)
-    .split(/\s+/)
-    .every((word) => text.includes(word));
-}
-
-function normalize(text) {
-  return text.toLowerCase().replaceAll(/[#-]/g, " ").trim();
-}
