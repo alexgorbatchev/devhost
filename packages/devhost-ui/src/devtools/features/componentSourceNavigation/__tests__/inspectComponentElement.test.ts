@@ -16,19 +16,26 @@ type ReactFiberTestNode = {
   };
   memoizedProps?: Record<string, unknown>;
   return?: ReactFiberTestNode | null;
-  type?: {
-    defaultProps?: Record<string, unknown>;
-    displayName?: string;
-    name?: string;
-    render?: {
-      displayName?: string;
-      name?: string;
-    };
-    type?: {
-      displayName?: string;
-      name?: string;
-    };
-  } | null;
+  type?:
+    | (() => null)
+    | {
+        defaultProps?: Record<string, unknown>;
+        displayName?: string;
+        name?: string;
+        render?:
+          | (() => null)
+          | {
+              displayName?: string;
+              name?: string;
+            };
+        type?:
+          | (() => null)
+          | {
+              displayName?: string;
+              name?: string;
+            };
+      }
+    | null;
 };
 
 const originalWindow: unknown = Reflect.get(globalThis, "window");
@@ -111,6 +118,26 @@ describe("inspectComponentElement", () => {
         },
       },
     ]);
+  });
+
+  test("names function components, alone and inside memo and forwardRef", async () => {
+    function Cart(): null {
+      return null;
+    }
+    const createSource = (lineNumber: number) => ({ fileName: "/projects/shop/src/Cart.tsx", lineNumber });
+    const element: HTMLElement = createElementWithFiber({
+      _debugSource: createSource(1),
+      type: Cart,
+      return: {
+        _debugSource: createSource(2),
+        type: { type: Cart },
+        return: { _debugSource: createSource(3), type: { render: Cart } },
+      },
+    });
+
+    const inspections = await inspectComponentElement(element);
+
+    expect(inspections.map((inspection) => inspection.displayName)).toEqual(["Cart", "Cart", "Cart"]);
   });
 
   test("falls back to the React DevTools renderer interface when the fiber has no source", async () => {

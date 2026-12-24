@@ -85,7 +85,8 @@ export function getFiberFromElement(element: HTMLElement): IReactFiberNode | nul
 export function readComponentName(fiber: IReactFiberNode): string | undefined {
   const componentType: unknown = fiber.type;
 
-  if (typeof componentType === "string" || !isRecord(componentType)) {
+  // Function and class components are functions; `memo` and `forwardRef` wrap them in objects.
+  if (!isNameHolder(componentType)) {
     return undefined;
   }
 
@@ -103,7 +104,7 @@ export function readComponentName(fiber: IReactFiberNode): string | undefined {
 
   const renderedType: unknown = Reflect.get(componentType, "render");
 
-  if (isRecord(renderedType)) {
+  if (isNameHolder(renderedType)) {
     const renderedDisplayName: string | undefined = readNamedProperty(renderedType, "displayName");
 
     if (renderedDisplayName !== undefined) {
@@ -119,7 +120,7 @@ export function readComponentName(fiber: IReactFiberNode): string | undefined {
 
   const nestedType: unknown = Reflect.get(componentType, "type");
 
-  if (isRecord(nestedType)) {
+  if (isNameHolder(nestedType)) {
     const nestedDisplayName: string | undefined = readNamedProperty(nestedType, "displayName");
 
     if (nestedDisplayName !== undefined) {
@@ -398,7 +399,11 @@ function normalizeInspectedSource(value: NormalizedSourceValue): IStandardSource
   return undefined;
 }
 
-function readNamedProperty(value: Record<string, unknown>, propertyName: string): string | undefined {
+function isNameHolder(value: unknown): value is object {
+  return isRecord(value) || typeof value === "function";
+}
+
+function readNamedProperty(value: object, propertyName: string): string | undefined {
   const propertyValue: unknown = Reflect.get(value, propertyName);
 
   return typeof propertyValue === "string" && propertyValue.length > 0 ? propertyValue : undefined;
