@@ -41,7 +41,7 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 26px;
+      gap: 22px;
     }
     .promise-bar {
       position: relative;
@@ -62,12 +62,12 @@
       border-radius: 30px;
       box-shadow: 0 0 90px color-mix(in srgb, var(--dh-ok) 35%, transparent);
     }
-    .promise-bar-small {
-      height: 104px;
-      gap: 22px;
-      padding: 0 40px 0 30px;
-      border-radius: 22px;
+    .promise-bar-custom {
+      width: 1464px;
+      height: 128px;
+      padding: 0 36px 0 53px;
       border-color: var(--dh-ok);
+      border-radius: 26px;
     }
     .promise-icon {
       position: relative;
@@ -88,9 +88,11 @@
       width: 100%;
       height: 100%;
     }
-    .promise-icon-small {
-      width: 42px;
-      height: 42px;
+    .promise-icon-custom {
+      flex: none;
+      width: 54px;
+      height: 54px;
+      margin-right: 7px;
       color: var(--dh-ok);
     }
     .promise-url {
@@ -110,11 +112,23 @@
       top: 0;
       display: block;
     }
-    .promise-url-small {
-      font-size: 54px;
-      font-weight: 700;
-      letter-spacing: -0.03em;
+    .promise-url-custom {
+      font-size: 66px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
       white-space: nowrap;
+    }
+    .promise-domain {
+      display: inline-block;
+      color: var(--dh-accent);
+    }
+    .promise-custom-label {
+      position: static;
+      height: 66px;
+      margin-left: auto;
+      padding: 0 28px;
+      font-size: 34px;
+      box-shadow: none;
     }
     .promise-scheme {
       color: var(--dh-ok);
@@ -126,7 +140,7 @@
       position: absolute;
       left: 190px;
       right: 190px;
-      top: 640px;
+      top: 652px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -189,7 +203,7 @@
       position: absolute;
       left: 0;
       right: 0;
-      top: 856px;
+      top: 850px;
       display: flex;
       justify-content: center;
       gap: 26px;
@@ -252,12 +266,17 @@
           >
         </div>
       </div>
-      <div id="promise-bar-api" class="promise-bar promise-bar-small">
-        <svg class="promise-icon promise-icon-small" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <div id="promise-bar-custom" class="promise-bar promise-bar-custom">
+        <svg class="promise-icon-custom" viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <rect x="4.5" y="10.5" width="15" height="10" rx="2.4" fill="currentColor" />
           <path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
         </svg>
-        <div class="promise-url-small"><span class="promise-scheme">https://</span>api.app.localhost</div>
+        <div class="promise-url-custom">
+          <span class="promise-scheme">https://</span>app<span id="promise-domain" class="promise-domain"
+            >.example.com</span
+          >
+        </div>
+        <div id="promise-custom-label" class="dh-label dh-label-accent promise-custom-label">custom domains</div>
       </div>
     </div>
 
@@ -347,11 +366,24 @@
       );
       tl.to("#promise-bar", { borderColor: token("--dh-ok"), duration: 0.3 }, 1.83);
       tl.fromTo("#promise-bar-glow", { opacity: 0 }, { opacity: 1, duration: 0.5 }, 1.83);
+      // The plural "hostnames": the same app on a domain of your own.
       tl.fromTo(
-        "#promise-bar-api",
+        "#promise-bar-custom",
         { y: -50, opacity: 0, scale: 0.9 },
-        { y: 0, opacity: 1, scale: 1, duration: 0.42, ease: "back.out(1.8)" },
+        { y: 0, opacity: 1, scale: 1, duration: 0.36, ease: "back.out(1.8)" },
+        2.5,
+      );
+      tl.fromTo(
+        "#promise-domain",
+        { y: 60, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.34, ease: "back.out(2)" },
         2.68,
+      );
+      tl.fromTo(
+        "#promise-custom-label",
+        { scale: 0.4, opacity: 0, rotation: -6 },
+        { scale: 1, opacity: 1, rotation: 0, duration: 0.4, ease: "back.out(2.6)" },
+        2.84,
       );
       // "through a managed Caddy": one hop from the name to the ports it hides.
       tl.fromTo(
@@ -384,7 +416,8 @@
         { x: 0, opacity: 1, duration: 0.32, ease: "expo.out", stagger: 0.12 },
         4.56,
       );
-      // "logins and cookies need more than a port".
+      // "logins and cookies need more than a port": the domain they need lights up.
+      tl.to("#promise-domain", { scale: 1.08, duration: 0.18, ease: "power2.out", yoyo: true, repeat: 1 }, 5.41);
       [5.41, 6.03, 6.73].forEach((time, index) => {
         tl.fromTo(
           chips[index],
