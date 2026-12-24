@@ -12,23 +12,25 @@ Run the recording from the checkout whose UI you want to demonstrate. The record
 
 The recording workflow runs on Linux and macOS. Record the media the docs site publishes on Linux, where it has been validated: the terminal, the burned-in captions, and emoji render through different font engines on macOS, so a film recorded there looks slightly different from the others. Use macOS recordings for local iteration. It uses the existing managed Caddy on HTTPS port 443 so the real terminal and browser demonstrate `https://demo.localhost` without a port.
 
-Install the repository dependencies with `bun install`. Recording uses the existing pinned Playwright dependency and Chromium installed by `just ui install-browser`. Also provide Git, `just`, Caddy, [VHS](https://github.com/charmbracelet/vhs), `ttyd`, Bash, `ln`, and FFmpeg/ffprobe on PATH. FFmpeg must support H.264 (`libx264`), WebP posters (`libwebp`), animated WebP previews (`libwebp_anim`), AAC, and subtitles (`libass`); every recording and render command, and the publication tests, check this first and name what is missing. Homebrew's regular `ffmpeg` formula, which other formulas install as a dependency, has neither `libwebp` nor `libass`: on macOS use `ffmpeg-full` and put `$(brew --prefix ffmpeg-full)/bin` ahead of other FFmpeg installs on PATH. Install the DejaVu fonts and Noto Color Emoji to render captions and the playground's terminal emoji; verify with `fc-match 'DejaVu Sans Mono'` and `fc-match 'Noto Color Emoji'`. On macOS, install them with Homebrew's `font-dejavu` and `font-noto-color-emoji` casks; Homebrew's `fontconfig` provides `fc-match`. A custom [Fontconfig configuration](https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-user.html) can be supplied through `FONTCONFIG_FILE` when fonts are kept in the checkout.
+Install the repository dependencies with `bun install`. Recording uses the existing pinned Playwright dependency and Chromium installed by `just ui install-browser`. Also provide Git, `just`, Caddy, [VHS](https://github.com/charmbracelet/vhs), `ttyd`, Bash, and FFmpeg/ffprobe on PATH. FFmpeg must support H.264 (`libx264`), WebP posters (`libwebp`), animated WebP previews (`libwebp_anim`), AAC, and subtitles (`libass`); every recording and render command, and the publication tests, check this first and name what is missing. Homebrew's regular `ffmpeg` formula, which other formulas install as a dependency, has neither `libwebp` nor `libass`: on macOS use `ffmpeg-full` and put `$(brew --prefix ffmpeg-full)/bin` ahead of other FFmpeg installs on PATH. Install the DejaVu fonts and Noto Color Emoji to render captions and the playground's terminal emoji; verify with `fc-match 'DejaVu Sans Mono'` and `fc-match 'Noto Color Emoji'`. On macOS, install them with Homebrew's `font-dejavu` and `font-noto-color-emoji` casks; Homebrew's `fontconfig` provides `fc-match`. A custom [Fontconfig configuration](https://fontconfig.pages.freedesktop.org/fontconfig/fontconfig-user.html) can be supplied through `FONTCONFIG_FILE` when fonts are kept in the checkout.
 
-`just demo test` also requires Xvfb on Linux. On macOS the headed-window regression opens its window on the desktop, as a recording there does; a tiling window manager that resizes new windows, such as AeroSpace, breaks both, so float Google Chrome for Testing in it. On Linux the regression owns an automatically allocated display with TCP disabled, launches Chromium there with `--disable-gpu`, and verifies the native 1280 × 720 content area and 2560 × 1440 capture. The recorder uses Chromium's `Browser.setContentsSize` command so browser decorations do not shrink the captured viewport. A window manager can put a new window back to the size it had when it appeared after that request, as AeroSpace does when it floats the window, so the recorder repeats the request until the page reports the size and keeps it for a second, within a few attempts, before its size check runs. Xvfb has no GPU: Chromium's first GPU process fails to start there, and on a cold CI runner a screenshot taken before its software replacement starts fails. This test records only its fixture; it does not run an agent or record a demo film.
+Every browser scene runs in full Chromium in its headless mode, so a recording needs no display and opens no window. The smaller headless shell cannot share a tab. The recorder uses Chromium's `Browser.setContentsSize` command so browser decorations do not shrink the captured viewport.
 
 VHS may download its own Chromium on the first run. Where that Chromium reports "No usable sandbox", explicitly opt into VHS's sandbox override:
 
 ```bash
-VHS_NO_SANDBOX=1 DEVHOST_DEMO_INTERACTIVE=1 just demo record
+VHS_NO_SANDBOX=1 just demo record
 ```
 
 This happens in Linux containers and on hosts that restrict unprivileged user namespaces, such as Ubuntu with `kernel.apparmor_restrict_unprivileged_userns=1`; VHS then fails with "could not start browser". The recorder does not set that override itself.
+
+Record on a machine that runs no other devhost stacks, or whose stacks run this checkout's build. One daemon runs every stack of a machine and serves their devtools, so the recorder stops when another build started it. Recorded stacks always start with `--local`, because the recorded `.localhost` hostname is not valid for a relay.
 
 Start the managed Caddy with `devhost caddy start` if it is not already running. The recorder checks its admin endpoint and HTTPS listener before capturing scenes. Recording subprocesses omit `BASH_ENV` so shell launchers preserve the recording binaries at the front of `PATH`, including the freshly compiled devhost CLI. The recorder inherits `DEVHOST_STATE_DIR` and `XDG_STATE_HOME` so route registration uses the same shared state as your normal devhost stacks. `DEVHOST_DEMO_ADMIN` can override the default admin address `127.0.0.1:20197`; this is a control endpoint, not the public demo URL. A recording that uses the shared Caddy also uses your devhost config file (`DEVHOST_CONFIG_DIR`, else `XDG_CONFIG_HOME/devhost`, else `~/.config/devhost`), so devhost applies your shared Caddy settings rather than replacing them; set `DEVHOST_DEMO_ADMIN` to match its `adminAddress` when that is not the default. A guide scene that starts its own Caddy writes its own `config/devhost/config.toml` under the run directory and points `DEVHOST_CONFIG_DIR` at it.
 
 Health checks verify HTTPS using the existing root certificate returned by `devhost caddy print-root-cert`. The owned Playwright context ignores certificate errors because a fresh Chromium profile may not trust that local CA. The workflow does not install certificates into your trust store.
 
-The full sequence and annotation scene require Codex on PATH with its normal configured account. Set `DEVHOST_DEMO_INTERACTIVE=1` and provide a graphical desktop: this scene opens headed Chromium. An operator must choose the current tab in the native sharing picker and review any native agent permission requests. The recorder does not auto-approve requests, fake a snapshot, select a model, or override CLI configuration. The prompt requests edits only to the copied `PlaygroundLayout.tsx`; review proposed changes before approval. Query and startup scenes do not require Codex.
+The full sequence and annotation scene require Codex on PATH with its normal configured account. Nobody has to be present. The recording browser starts with `--auto-accept-this-tab-capture`, so the scene's request to share its own tab succeeds without the tab picker; the share and the snapshot are real. The recorder does not answer agent permission requests, fake a snapshot, select a model, or override CLI configuration. A permission request stops the recording with its text, so use a Codex configuration that does not ask, such as `approval_policy = "never"`. The recording manifest's `[devtools.chat]` `prompt` replaces devhost's worktree and merge instructions and limits the agent to the copied `PlaygroundLayout.tsx` and to plain sentences, because Codex also reads the recording machine's own instructions and the film shows its replies. That keeps the message on screen as short as a person's. Query and startup scenes do not require Codex.
 
 The full sequence and every guide also need Node.js 22 or newer on PATH, which HyperFrames runs on. Before it captures anything, `just demo record` checks that version and has HyperFrames find or download its own Chrome build, about 114 MB on the first run; `just demo promo` does the same once it has checked the recording and before it changes anything in it. `just demo guides` and `just demo guide-film` run the same check before they record or render. An older Node.js or a failed download therefore stops the run before the capture and its native agent request.
 
@@ -39,14 +41,14 @@ HyperFrames keeps that build under `~/.cache/hyperframes` and its own settings u
 From the repository root:
 
 ```bash
-DEVHOST_DEMO_INTERACTIVE=1 just demo record
+just demo record
 ```
 
 Each run prints its unique directory under `.tmp/demos/recording-*`. Open `devhost-demo.mp4` there. The promo is 1920 × 1080 at 30 fps with a stereo AAC track, and the recorder fails a render longer than 45 seconds or without audio.
 
-The recorder captures terminal startup, the log minimap, toolbar and worktree picker, selected page context in native chat, a genuine tab-sharing request and native Codex source edit, then TanStack Query. Full-sequence scenes retain their 2560 × 1440 capture and 1280 × 720 layout. Gold rings mark actual clicks. Reduced motion disables the playground background and React logo animations.
+The recorder captures terminal startup, the log minimap, toolbar and worktree picker, TanStack Query, then selected page context in native chat, a genuine tab-sharing request and a native Codex source edit. The edit comes last, as in the promo, so no earlier scene shows the changed heading. Full-sequence scenes retain their 2560 × 1440 capture and 1280 × 720 layout. Gold rings mark actual clicks. Reduced motion disables the playground background and React logo animations.
 
-The promo selects real recordings rather than recreating the interface. The existing published promo and guide narration still describe the retired Pi/Vim workflows. Before rendering replacement annotation or React Highlight films, update the narration, regenerate the affected audio with billing authorization, and inspect the promo's agent frame. No new film has been recorded or approved for these flows.
+The promo selects real recordings rather than recreating the interface. The published annotations and React Highlight guide films, and their narration, still describe the retired Pi/Vim workflows. Before rendering their replacements, update the narration and regenerate the affected audio with billing authorization.
 
 Every promo render also writes the copy the docs home page shows: a web encode, the end card's last frame as poster, and the captions as `packages/docs/public/demos/promo.{mp4,webp,vtt}`, plus the player block `packages/docs/src/promoDemo.html`. It also writes the README's preview, `packages/docs/public/demos/promo-preview.webp`: the whole film as a silent animated WebP that loops, at 960 pixels wide and 10 fps, because GitHub removes a video from a README but shows an animated image. The README links the preview to the docs site, whose home page shows the player block. Publish and commit them as for a guide film: see [Where guide videos are stored](#where-guide-videos-are-stored).
 
@@ -65,7 +67,7 @@ To iterate on one scene:
 ```bash
 just demo record startup
 just demo record overview
-DEVHOST_DEMO_INTERACTIVE=1 just demo record annotations
+just demo record annotations
 just demo record query
 ```
 
@@ -81,7 +83,7 @@ Record all twelve guides or refresh one by its documentation slug:
 
 ```bash
 just demo guides
-DEVHOST_DEMO_INTERACTIVE=1 just demo guides annotations
+just demo guides annotations
 just demo guides react-highlight
 just demo guides service-references
 ```
@@ -125,7 +127,7 @@ A release asset is named after its content, such as `annotations-273a29aa49b00e5
 
 To see what is published, open the release at <https://github.com/alexgorbatchev/devhost/releases/tag/media>, or the playground's `/videos` page: each guide's card says whether the video on disk is the published one and links to the published copy in the release.
 
-Browser source-highlight recording publishes real JSX locators to `/__devhost__/react-highlight/cursor`, waits for a matching `devhost:react-highlight` diagnostic with a positive match count, and verifies the native overlay. It clears the highlight with a null locator. This does not launch Vim or require a Tree-sitter parser. The annotation scene requires an operator for native tab sharing and native approvals.
+Browser source-highlight recording publishes real JSX locators to `/__devhost__/react-highlight/cursor`, waits for a matching `devhost:react-highlight` diagnostic with a positive match count, and verifies the native overlay. It clears the highlight with a null locator. This does not launch Vim or require a Tree-sitter parser.
 
 Routing guides capture native VHS terminal sessions and verify real HTTP responses. Docker uses a per-run BusyBox 1.37.0 container with a published loopback port and an unmanaged devhost service; stopping devhost leaves Docker running, then the demo removes its owned container. Daemon mode uses cooperative start/status/stop scripts and checks that its listener disappears. Troubleshooting records a rejected manifest edit, a still-working route, and a corrected live reload. The shared-listener guide owns a separate Caddy state directory, admin endpoint, and allocated HTTP/HTTPS ports, demonstrates both protocols, and stops only that Caddy. Its explicitly configured listener ports are intentionally visible; the other guides use portless HTTPS.
 
@@ -269,7 +271,8 @@ Sources live in `packages/devhost-ui/scripts/demo/`:
 | `recordOverview.ts` / `recordAnnotations.ts` / `recordQuery.ts`             | Minimap, toolbar/worktrees, native chat/context/HMR, and Query scenes            |
 | `createCaptionRecording.ts`                                                 | Event-triggered caption changes using native video segments, and the poster mark |
 | `createDemoPage.ts` / `recordBrowserScene.ts`                               | Load once outside capture, preserve the page, and reject captured reloads        |
-| `launchDemoBrowser.ts`                                                      | Chromium, with its own device scale for the promo's 2× capture                   |
+| `launchDemoBrowser.ts`                                                      | Headless Chromium that shares its own tab, with the promo's 2× device scale      |
+| `waitForAgent.ts`                                                           | Wait for the agent's result, and stop when it asks for an answer                 |
 | `createBrowserScenes.ts`                                                    | Browser interactions, captions, and deliberate viewer pauses                     |
 | `devhost.toml`                                                              | Real service manifest; environment templates select checkout and hostname        |
 | `constants.ts`                                                              | Viewport, caption band, capture scales, card lengths, and the length limit       |
@@ -296,9 +299,9 @@ Use accessible roles and names for browser actions. Wait for rendered state or r
 
 Run `just demo test` while editing helpers. Run root `just fix` and `just check` after changing the workflow; the UI package check includes recorder TypeScript and Bun tests. Also run the affected scene, inspect frames at its beginning/middle/end, and play the exported video before publishing.
 
-The annotation scene selects an actual heading, expands the conversation, fills the native chat composer, uses Codex with its configured default model, explicitly opens Share Tab for the operator, and sends selected page context after the share is active and Share Whole Tab confirms the screenshot preview. It waits for the real running state, HMR heading update, actual copied-source edit, and idle state. It never decides permissions for the operator. The source script has not been filmed against the integrated workflow; the coverage table remains **No demo** until a replacement film is reviewed.
+The annotation scene selects an actual heading, types into the compact native chat, which leaves the heading in view, uses Codex with its configured default model, shares the tab with Share Tab, and sends selected page context once Share Whole Tab confirms the screenshot preview. It waits for the real running state, HMR heading update, actual copied-source edit, and idle state. It stops when the agent asks for permission or an answer. The source script has not been filmed against the integrated workflow; the coverage table remains **No demo** until a replacement film is reviewed.
 
-The copied playground has an isolated Git repository and a real `ui-polish` worktree. Both contain usable frontend/backend directories and share installed frontend dependencies. The overview scene searches these checkouts without switching. The native chat retains the selected checkout's actual working directory; the recording prompt names the copied layout's absolute path. No worktree or commit is added to the contributor's repository.
+The copied playground has an isolated Git repository and a real `ui-polish` worktree. Both contain usable frontend/backend directories and share installed frontend dependencies. The overview scene searches these checkouts without switching. The native chat retains the selected checkout's actual working directory; the recording manifest's chat prompt names the copied layout's absolute path. No worktree or commit is added to the contributor's repository.
 
 ## Editing the promo
 

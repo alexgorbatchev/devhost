@@ -32,7 +32,7 @@ just devhost build-release
 
 The preflight is not optional. The publish workflow repeats `just check` and `just devhost coverage` (90% first-party line and function coverage) before packaging and attaching binaries to the GitHub Release.
 
-Native media and headed-browser tests require FFmpeg (including `ffprobe`), unzip, and Xvfb on Linux. The hosted release runner installs these tools alongside pinned `caddy`, `chisel`, and `cargo-llvm-cov` before verification.
+Native media tests require FFmpeg (including `ffprobe`) and unzip. The hosted release runner installs these tools alongside pinned `caddy`, `chisel`, and `cargo-llvm-cov` before verification.
 
 ## Local standalone executable
 
@@ -101,7 +101,7 @@ Replace `0.0.22` with the real release version.
 
 The `Publish release binaries` workflow does the following:
 
-1. **`verify` (`ubuntu-24.04`)**: checks out the tag, installs Bun, Just, the pinned Rust toolchain from `apps/devhost/rust-toolchain.toml`, pinned Caddy/Chisel release binaries, `cargo-llvm-cov`, Playwright Chromium, FFmpeg, unzip, and Xvfb, verifies `apps/devhost/metadata.json` matches the tag version, and runs `just check` and `just devhost coverage`.
+1. **`verify` (`ubuntu-24.04`)**: checks out the tag, installs Bun, Just, the pinned Rust toolchain from `apps/devhost/rust-toolchain.toml`, pinned Caddy/Chisel release binaries, `cargo-llvm-cov`, Playwright Chromium, FFmpeg, and unzip, verifies `apps/devhost/metadata.json` matches the tag version, and runs `just check` and `just devhost coverage`.
 2. **`package` (`ubuntu-24.04`, `ubuntu-24.04-arm`, `macos-15`)**: builds and verifies all five release archives through `just devhost build-release-artifacts` (glibc 2.28 GNU, static musl, macOS Mach-O checks, `THIRD_PARTY_LICENSES.txt`, `SHA256SUMS`, provenance, and matching-host runtime smoke).
 3. **`publish` (`ubuntu-24.04`)**: downloads all five archives, merges and checks `SHA256SUMS`, verifies every archive's exact four-file layout, creates the GitHub Release, and uploads the five archives and `SHA256SUMS`.
 4. **`docs`**: builds the documentation site from the tag and deploys it to GitHub Pages through `.github/workflows/docs.yml`.

@@ -10,7 +10,7 @@ const start: IGuideTerminalStep = {
   waitPattern: "^>$",
   shouldWaitForStack: true,
 };
-const logs: IGuideTerminalStep = { command: "cat stack.log", waitPattern: "web \\(primary\\): https:", holdMs: 3_000 };
+const logs: IGuideTerminalStep = { command: "cat stack.log", waitPattern: "https:.+ \\(primary\\)", holdMs: 3_000 };
 const stop: IGuideTerminalStep = { command: "devhost stop", waitPattern: "stopped cleanly", holdMs: 2_000 };
 const curl: IGuideTerminalStep = {
   command: "curl -fsS https://demo.localhost/ | tee response.json",

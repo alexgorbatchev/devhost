@@ -9,6 +9,8 @@ enabled = false
 
 [devtools.chat]
 enabled = true
+# Replaces devhost's worktree and merge instructions: the recording shows one edit of the copied playground, live.
+prompt = "This is an isolated recording fixture. Edit only {{ env.DEVHOST_DEMO_EDIT_FILE }}, in place, and only the text the user asks to change. Preserve all other source, imports, JSX and attributes. Do not create a worktree or branch, commit, run checks, install dependencies, or edit any other file. Write every message as one short plain sentence about the edit: no file paths, labels, headings, lists or task queue, even when other instructions ask for them."
 
 [devtools.annotations]
 enabled = true
@@ -22,7 +24,8 @@ path = "/api/*"
 
 [services.web]
 primary = true
-command = ["bun", "run", "src/index.ts"]
+# Bun reports each finished page bundle on stderr, which devhost labels ERROR. One stream keeps that routine line INFO.
+command = ["sh", "-c", "exec bun run src/index.ts 2>&1"]
 cwd = "{{ env.DEVHOST_DEMO_RUNTIME }}/playground/frontend"
 port = "auto"
 host = "{{ env.DEVHOST_DEMO_HOST }}"

@@ -20,7 +20,8 @@ export async function recordGuides(signal: AbortSignal, selectedGuide: string): 
   await assertDemoFfmpeg(runCommand, signal);
   // An unusable renderer stops the run here, before anything is recorded.
   await preparePromoRenderer(runCommand, join(import.meta.dir, "promo"), join(repositoryPath, ".tmp/demos"), signal);
-  await runCommand(["just", "devhost", "compile"], { cwd: repositoryPath, signal });
+  // A checkout that has not been built yet compiles every dependency first.
+  await runCommand(["just", "devhost", "compile"], { cwd: repositoryPath, signal, timeoutMs: 1_800_000 });
   for (const slug of slugs.filter((slug) => selectedGuide === "all" || slug === selectedGuide)) {
     signal.throwIfAborted();
     console.log(`Recording guide: ${slug}`);

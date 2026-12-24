@@ -1,6 +1,17 @@
+import { once } from "node:events";
+import { connect } from "node:net";
 import { join } from "node:path";
 import { runCommand } from "./runCommand";
 import type { IDemoRuntime } from "./types";
+
+async function connectToListener(url: URL, signal: AbortSignal): Promise<void> {
+  const socket = connect({ host: url.hostname, port: Number(url.port || 443) });
+  try {
+    await once(socket, "connect", { signal: AbortSignal.any([signal, AbortSignal.timeout(2_000)]) });
+  } finally {
+    socket.destroy();
+  }
+}
 
 export async function prepareDemoCaddy(runtime: IDemoRuntime, signal: AbortSignal): Promise<void> {
   try {
@@ -14,11 +25,8 @@ export async function prepareDemoCaddy(runtime: IDemoRuntime, signal: AbortSigna
       { env: runtime.env, signal },
     );
     await Bun.write(runtime.certificatePath, certificate);
-    const site = await fetch(runtime.url, {
-      tls: { ca: certificate },
-      signal: AbortSignal.any([signal, AbortSignal.timeout(2_000)]),
-    });
-    await site.body?.cancel();
+    // The managed Caddy has no certificate for this host until the stack registers it, so only the listener can answer.
+    await connectToListener(new URL(runtime.url), signal);
   } catch (error) {
     signal.throwIfAborted();
     throw new Error(

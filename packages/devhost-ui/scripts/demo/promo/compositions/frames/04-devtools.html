@@ -16,11 +16,11 @@
     }
     .devtools-logs {
       left: 240px;
-      top: 292px;
+      top: 276px;
     }
     .devtools-services {
       left: 240px;
-      top: 404px;
+      top: 372px;
     }
   </style>
 
@@ -105,14 +105,16 @@
         0,
       );
       pop("#devtools-tag", 0.12);
-      // "real-time logs": the camera pushes into the corner where the devtools live.
+      // "real-time logs": the camera pushes into the corner where the log lines start.
       tl.fromTo(
         "#devtools-camera",
-        { scale: 1, transformOrigin: "100% 100%" },
+        { scale: 1, transformOrigin: "0% 100%" },
         { scale: 2, duration: 0.75, ease: "expo.inOut" },
         0.53,
       );
       pop("#devtools-logs", 1.31);
+      // "service controls": the panel opens above the toolbar, clear of the labels.
+      tl.set("#devtools-camera", { transformOrigin: "55% 100%" }, 2.3);
       pop("#devtools-services", 2.35);
       // "TanStack Query devtools are one click away."
       tl.to("#devtools-camera", { scale: 1, duration: 0.34, ease: "expo.out" }, 4.4);

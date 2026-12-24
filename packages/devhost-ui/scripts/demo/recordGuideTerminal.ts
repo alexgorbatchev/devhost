@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, symlink } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { allocateGuidePort } from "./allocateGuidePort";
 import { cleanupDemoRuntime } from "./cleanupDemoRuntime";
@@ -7,6 +7,7 @@ import { guideCaptureScale } from "./constants";
 import { createDemoRuntime } from "./createDemoRuntime";
 import { createGuideTape } from "./createGuideTape";
 import { createGuideTerminalScene } from "./createGuideTerminalScene";
+import { installDemoCli } from "./installDemoCli";
 import { prepareDemoCaddy } from "./prepareDemoCaddy";
 import { findGuideStepWindows } from "./findGuideStepWindows";
 import { readFrameBrightness } from "./readFrameBrightness";
@@ -27,7 +28,7 @@ export async function recordGuideTerminal(
   const scene = createGuideTerminalScene(slug, await allocateGuidePort());
   const runtime = await createDemoRuntime(repositoryPath, "demo.localhost");
   console.log(`Guide ${slug}: ${runtime.directoryPath}`);
-  await symlink(join(repositoryPath, "apps/devhost/bin/devhost"), join(runtime.directoryPath, "bin/devhost"));
+  await installDemoCli(runtime);
   if (scene.isPrivateCaddy) {
     runtime.env.DEVHOST_STATE_DIR = join(runtime.directoryPath, "state");
     runtime.adminAddress = `127.0.0.1:${await allocateGuidePort()}`;

@@ -12,11 +12,11 @@
     }
     .agent-ring {
       position: absolute;
-      left: 19%;
-      top: 28%;
+      left: 22.5%;
+      top: 27.8%;
       display: block;
-      width: 62%;
-      height: 12.5%;
+      width: 55%;
+      height: 11.5%;
       border: 5px solid var(--dh-accent);
       border-radius: 14px;
       box-shadow: 0 0 60px color-mix(in srgb, var(--dh-accent) 60%, transparent);
@@ -31,17 +31,17 @@
     }
     .agent-step-top {
       left: 240px;
-      top: 180px;
+      top: 214px;
     }
     .agent-diff {
       position: absolute;
-      left: 330px;
+      left: 210px;
       top: 640px;
-      width: 1260px;
+      width: 930px;
       overflow: hidden;
       border: 2px solid var(--dh-line);
       border-radius: 20px;
-      background: color-mix(in srgb, var(--dh-term-bg) 96%, transparent);
+      background: var(--dh-term-bg);
       box-shadow: 0 40px 120px rgb(0 0 0 / 0.75);
     }
     .agent-diff-file {
@@ -65,7 +65,7 @@
       gap: 22px;
       height: 78px;
       padding: 0 30px;
-      font-size: 40px;
+      font-size: 37px;
       font-weight: 600;
       white-space: nowrap;
     }
@@ -108,7 +108,7 @@
             src="assets/footage/agent-annotate-footage.mp4"
             data-footage="annotations-1"
             data-footage-from="2"
-            data-footage-to="10.5"
+            data-footage-to="8.9"
             data-start="0"
             data-duration="2.9"
             data-track-index="2"
@@ -172,7 +172,7 @@
       </div>
     </div>
 
-    <div class="dh-note agent-note">Real recording, edited for length. The agent in this demo is Pi.</div>
+    <div class="dh-note agent-note">Real recording, edited for length. The agent in this demo is Codex.</div>
   </div>
 
   <script>
@@ -195,8 +195,9 @@
       );
       pop("#agent-step-click", 0.2);
       pop("#agent-step-describe", 1.75);
-      // "A coding agent edits your source": the agent's own terminal, then the line it changed.
-      tl.set("#agent-camera", { scale: 1 }, 2.9);
+      tl.to("#agent-camera", { scale: 1.3, transformOrigin: "100% 100%", duration: 0.5, ease: "expo.inOut" }, 1.45);
+      // "A coding agent edits your source": the agent's own chat, then the line it changed.
+      tl.set("#agent-camera", { scale: 1, transformOrigin: "100% 100%" }, 2.9);
       tl.to("#agent-camera", { scale: 1.06, duration: 2.2, ease: "none" }, 2.9);
       tl.to(["#agent-step-click", "#agent-step-describe"], { opacity: 0, duration: 0.14 }, 2.86);
       pop("#agent-step-edit", 3.08);

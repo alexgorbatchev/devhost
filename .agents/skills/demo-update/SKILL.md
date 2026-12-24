@@ -22,7 +22,7 @@ Re-record only the demos whose footage or narration the change made wrong. List 
 | What changed | Re-record |
 | --- | --- |
 | Toolbar, log minimap, Services panel, worktree picker | `just demo guides devtools` and the promo |
-| Native chat, selected page context, native tab sharing | `DEVHOST_DEMO_INTERACTIVE=1 just demo guides annotations` and the promo |
+| Native chat, selected page context, native tab sharing | `just demo guides annotations` and the promo |
 | TanStack Query devtools button or panel | `just demo guides devtools` and the promo |
 | React Highlight source-locator API | `just demo guides react-highlight` |
 | Output of `devhost start`, `devhost stop`, or a manifest key a terminal guide shows | That terminal guide; read its steps in `createGuideTerminalScene.ts` to see what is on screen |
@@ -38,14 +38,14 @@ To find out whether a feature has a demo at all, read the "Demo coverage" table 
 - To show a new feature, extend the scene's script (`recordOverview.ts`, `recordAnnotations.ts`, `recordQuery.ts`, `recordReactHighlight.ts`, or the guide's steps in `createGuideTerminalScene.ts`). Assert the state the film is meant to show, so a recording fails when the feature did not appear.
 - A browser scene is cut into clips at each `changeCaption` call. A guide needs exactly one narration line per clip in `guide/narration.json`. Change the steps, the lines, and the audio together.
 - For a source-only migration, leave published media, pins, and existing audio unchanged. Mark coverage **No demo** and report the pending narration/audio/film refresh. Before recording replacement films, update the affected lines and audio; do not render new footage with retired Pi/Vim narration.
-- Run annotation recording only with `DEVHOST_DEMO_INTERACTIVE=1` and an operator at headed Chromium. Wait for the operator to choose the current tab and review native permission requests. Do not fake capture, clear context to avoid sharing, automate approval, or override CLI authentication/settings.
+- Recordings run unattended and headless. The recording browser accepts the annotation scene's request to share its own tab. The recorder never answers an agent's permission request: one stops the recording, so record with a Codex configuration that does not ask. Do not fake capture, clear context to avoid sharing, automate approval, or override CLI authentication/settings.
 - Keep a line true of what is on screen while it is spoken. Reword the line when the footage no longer shows what it says.
 
 ## 3. Regenerate audio, record, render
 
 1. `just demo audio-guides <guide>` speaks only the lines whose request changed. Rewording one line also speaks the lines beside it, because they are sent as context.
 2. `just demo guides <guide>` records the guide, renders its film, and writes the docs media.
-3. `DEVHOST_DEMO_INTERACTIVE=1 just demo record` records the four scenes and renders the promo. It runs a real Codex request through native chat using the configured account and model default.
+3. `just demo record` records the four scenes and renders the promo. It runs a real Codex request through native chat using the configured account and model default.
 4. For the promo's own narration: `just demo audio` speaks every line again, so every take gets a new length. Re-time `promo/index.html` and the frames under `promo/compositions/frames/` to the new takes before rendering.
 
 On hosts that restrict unprivileged user namespaces, prefix recording commands with `VHS_NO_SANDBOX=1`.

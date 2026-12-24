@@ -45,7 +45,9 @@
     .hook-port {
       display: block;
       height: 190px;
-      overflow: hidden;
+      /* Only the reel's rows are cut: the glitch's colored shadows reach past the sides. */
+      overflow-x: visible;
+      overflow-y: clip;
       color: var(--dh-accent);
     }
     .hook-port-reel {

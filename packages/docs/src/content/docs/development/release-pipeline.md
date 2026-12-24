@@ -52,7 +52,7 @@ The diagram has three stages. The films are made and published by hand, and only
 
 Pushing a tag such as `v0.0.21` starts `.github/workflows/publish.yml`. The workflow fails unless the tag matches the version in `apps/devhost/metadata.json`.
 
-1. **Verification (`verify`)**: The hosted Linux runner installs Playwright Chromium, FFmpeg (including `ffprobe`), unzip, Xvfb, the pinned Rust toolchain, `cargo-llvm-cov`, and pinned Caddy and Chisel release binaries, then runs `just check` and `just devhost coverage` (formatting, strict Clippy, script tests, Rust tests, and 90% first-party line/function coverage).
+1. **Verification (`verify`)**: The hosted Linux runner installs Playwright Chromium, FFmpeg (including `ffprobe`), unzip, the pinned Rust toolchain, `cargo-llvm-cov`, and pinned Caddy and Chisel release binaries, then runs `just check` and `just devhost coverage` (formatting, strict Clippy, script tests, Rust tests, and 90% first-party line/function coverage).
 2. **Native packaging (`package`)**: A three-host matrix (`ubuntu-24.04`, `ubuntu-24.04-arm`, and `macos-15`) runs `just devhost build-release-artifacts` to produce all five archives (`darwin-arm64`, `linux-x64`, `linux-arm64`, `linux-x64-musl`, `linux-arm64-musl`) with Zig/glibc-2.28 and static-musl checks, `THIRD_PARTY_LICENSES.txt`, `SHA256SUMS`, provenance, and matching-host runtime smoke verification.
 3. **Publication (`publish`)**: The publish job downloads all five archives, merges and verifies `SHA256SUMS` (`sha256sum -c`), checks every archive's exact four-file layout (`devhost`, `README.md`, `LICENSE`, `THIRD_PARTY_LICENSES.txt`), creates the GitHub Release, and uploads all five archives and `SHA256SUMS`.
 
@@ -70,7 +70,7 @@ The videos are assets of a GitHub release named `media`, not files in the reposi
 
 A tag carries its pins. The site built for a release therefore shows the videos that were pinned in the tagged commit, and an asset is never replaced, so an earlier tag still builds with the videos it pinned.
 
-New videos need a Linux host with the recording tools, an operator to approve the coding agent's requests during recording, an ElevenLabs key, and a review of the result. For that reason they are made by hand before the release:
+New videos need a Linux host with the recording tools, a signed-in Codex CLI, an ElevenLabs key, and a review of the result. For that reason they are made by hand before the release:
 
 1. `just demo audio-guides` generates the narration of changed lines.
 2. `just demo guides` records each guide and renders its film. `just demo record` does the same for the promo.

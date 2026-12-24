@@ -10,6 +10,7 @@ import { createBrowserScenes } from "./createBrowserScenes";
 import { createDemoRuntime } from "./createDemoRuntime";
 import { createDemoPage } from "./createDemoPage";
 import { exportClip } from "./exportClip";
+import { installDemoCli } from "./installDemoCli";
 import { launchDemoBrowser } from "./launchDemoBrowser";
 import { prepareDemoCaddy } from "./prepareDemoCaddy";
 import { preparePromoRenderer } from "./preparePromoRenderer";
@@ -34,17 +35,10 @@ export async function recordDemo(signal: AbortSignal, selectedScene: string, gui
   // The full sequence becomes the promo: real scenes captured at twice the pixel density, composed by HyperFrames.
   const isPromo = selectedScene === "all";
   const captureScale = isPromo ? promoCaptureScale : guide ? guideCaptureScale : 1;
-  const dependencies = ["bun", "just", "git", "caddy", "ffmpeg", "ffprobe", "vhs", "ttyd", "bash", "ln"];
+  const dependencies = ["bun", "just", "git", "caddy", "ffmpeg", "ffprobe", "vhs", "ttyd", "bash"];
   // HyperFrames runs on Node.js; Bun starts it from the promo project's pinned script.
   if (isPromo || guide) dependencies.push("node");
-  if (isPromo || selectedScene === "annotations") {
-    dependencies.push("codex");
-    assert.equal(
-      process.env.DEVHOST_DEMO_INTERACTIVE,
-      "1",
-      "Annotation recording requires DEVHOST_DEMO_INTERACTIVE=1 and an operator to choose the current tab and review native permission requests",
-    );
-  }
+  if (isPromo || selectedScene === "annotations") dependencies.push("codex");
   for (const executable of dependencies) {
     if (!Bun.which(executable)) throw new Error(`Missing recording dependency: ${executable}`);
   }
@@ -59,7 +53,8 @@ export async function recordDemo(signal: AbortSignal, selectedScene: string, gui
     runCommand(["ffmpeg", "-version"]),
   ]);
   console.log("Building devhost and its embedded UI...");
-  await runCommand(["just", "devhost", "compile"], { cwd: repositoryPath, signal });
+  // A checkout that has not been built yet compiles every dependency first.
+  await runCommand(["just", "devhost", "compile"], { cwd: repositoryPath, signal, timeoutMs: 1_800_000 });
   const runtime = await createDemoRuntime(repositoryPath, process.env.DEVHOST_DEMO_HOST ?? "demo.localhost");
   if (selectedScene === "react-highlight") {
     const manifest = await Bun.file(runtime.manifestPath).text();
@@ -102,12 +97,7 @@ export async function recordDemo(signal: AbortSignal, selectedScene: string, gui
     // macOS) in deep worktrees.
     process.chdir(runtime.directoryPath);
     process.env.TMPDIR = ".tmp";
-    await runCommand([
-      "ln",
-      "-s",
-      join(repositoryPath, "apps/devhost/bin/devhost"),
-      join(runtime.directoryPath, "bin/devhost"),
-    ]);
+    await installDemoCli(runtime);
     await prepareDemoCaddy(runtime, signal);
     if (selectedScene === "all" || selectedScene === "startup") {
       console.log("Recording startup...");
@@ -141,6 +131,10 @@ export async function recordDemo(signal: AbortSignal, selectedScene: string, gui
       stack = await startDemoStack(runtime, signal);
       browser = await launchDemoBrowser(runtime.env, captureScale);
       const page = await createDemoPage(browser, runtime, captureScale);
+      // The playground's one-time hot reload notice covers the page's corner and belongs to no scene.
+      const notice = page.getByTestId("HotReloadNotice");
+      await notice.getByRole("button", { name: "Dismiss", exact: true }).click();
+      await notice.waitFor({ state: "detached" });
       for (const scene of selectedBrowserScenes) {
         signal.throwIfAborted();
         console.log(`Recording ${scene.id}...`);
