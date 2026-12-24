@@ -17,6 +17,9 @@ syncDocsSite();
 function syncDocsSite(): void {
   fs.mkdirSync(docsContentPath, { recursive: true });
   syncManifestReference();
+  // Earlier versions generated a landing page here. A checkout that still holds it would serve it in place of the
+  // home page, src/pages/index.astro.
+  fs.rmSync(path.join(docsContentPath, "index.mdx"), { force: true });
   fs.writeFileSync(faviconPath, createFaviconSvg(DESIGN_TOKENS));
 }
 

@@ -4,7 +4,8 @@ dist/
 # generated types
 .astro/
 
-# generated docs content
+# generated docs content; index.mdx is the landing page earlier versions generated, which sync.ts removes
+src/content/docs/index.mdx
 src/content/docs/reference/devhost-example.md
 
 # dependencies
