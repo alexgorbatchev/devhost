@@ -25,6 +25,14 @@ pub mod server;
 pub const PROTOCOL_VERSION: u32 = 1;
 const MAX_UNIX_SOCKET_PATH_BYTES: usize = 90;
 
+/// How long a restart waits for `stacks` stacks to stop together. Each one
+/// removes its routes under the shared routes lock and reloads Caddy, so stacks
+/// that stop at the same time finish one after another.
+pub(crate) fn restart_stop_timeout(stacks: usize) -> Duration {
+    let stacks = u32::try_from(stacks).unwrap_or(u32::MAX);
+    Duration::from_secs(60).saturating_add(Duration::from_secs(5).saturating_mul(stacks))
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DaemonRecord {

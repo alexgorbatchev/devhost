@@ -22,7 +22,7 @@ use cli_command_kit::Mode;
 use super::{
     DaemonRecord, PROTOCOL_VERSION, acquire_daemon_lock, daemon_socket_path,
     ensure_private_socket_dir, ensure_state_dir, exe_identity, execution_context_fingerprint,
-    remove_daemon_record_if_pid, verify_peer_uid, write_daemon_record,
+    remove_daemon_record_if_pid, restart_stop_timeout, verify_peer_uid, write_daemon_record,
 };
 use crate::{
     Failure, caddy,
@@ -49,8 +49,8 @@ use crate::{
 
 const ACCEPT_POLL_INTERVAL: Duration = Duration::from_millis(50);
 const IDLE_STARTUP_GRACE: Duration = Duration::from_secs(5);
-const REGISTRATION_TIMEOUT: Duration = Duration::from_secs(30);
-const DEFAULT_RESTART_STOP_TIMEOUT: Duration = Duration::from_secs(15);
+pub(super) const REGISTRATION_TIMEOUT: Duration = Duration::from_secs(30);
+const SHUTDOWN_STOP_TIMEOUT: Duration = Duration::from_secs(15);
 
 static DAEMON_SIGNAL: AtomicI32 = AtomicI32::new(0);
 
@@ -425,7 +425,7 @@ pub fn run_daemon(state_dir: &Path, version: &str) -> Result<(), String> {
         let sig = DAEMON_SIGNAL.swap(0, Ordering::SeqCst);
         if sig != 0 {
             state.shutting_down.store(true, Ordering::SeqCst);
-            state.cancel_all_and_wait(sig, DEFAULT_RESTART_STOP_TIMEOUT);
+            state.cancel_all_and_wait(sig, SHUTDOWN_STOP_TIMEOUT);
             break;
         }
 
@@ -1060,15 +1060,15 @@ fn handle_restart_stack(
     }
 
     existing.request_stop(libc::SIGTERM);
-    if existing
-        .wait_finished(DEFAULT_RESTART_STOP_TIMEOUT)
-        .is_none()
-    {
+    let timeout = restart_stop_timeout(1);
+    if existing.wait_finished(timeout).is_none() {
         let _ = write_frame(
             stream,
             &ServerEvent::Error {
-                message: "stack is still stopping after 15s; replacement was not started"
-                    .to_owned(),
+                message: format!(
+                    "stack is still stopping after {}s; replacement was not started",
+                    timeout.as_secs()
+                ),
                 draining: false,
             },
         );

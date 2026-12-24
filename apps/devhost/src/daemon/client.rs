@@ -24,6 +24,7 @@ use sha2::{Digest, Sha256};
 use super::{
     PROTOCOL_VERSION, acquire_daemon_lock, daemon_log_path, daemon_socket_path, ensure_state_dir,
     exe_identity, execution_context_fingerprint, read_live_daemon, remove_daemon_record_if_pid,
+    restart_stop_timeout, server::REGISTRATION_TIMEOUT,
 };
 use crate::{
     Failure,
@@ -1210,7 +1211,7 @@ pub fn restart_stack_in_daemon(
             output_log_path: output_log_path.to_path_buf(),
             record_log,
         },
-        Duration::from_secs(60),
+        restart_stop_timeout(1) + REGISTRATION_TIMEOUT + Duration::from_secs(10),
         "restart",
     )? {
         ServerEvent::Restarted {

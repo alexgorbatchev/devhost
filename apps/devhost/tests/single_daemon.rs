@@ -1327,6 +1327,39 @@ fn idle_exit_connect_race_retries_on_draining_daemon_and_succeeds() {
 }
 
 #[test]
+fn restart_replaces_a_stack_that_waits_for_other_route_changes() {
+    let env = IsolatedEnv::start();
+    let project = env.root_path.join("queued");
+    fs::create_dir(&project).unwrap();
+    fs::write(
+        project.join("devhost.toml"),
+        "name = 'queued'\n[services.web]\nserve = '.'\nhost = 'queued'\n",
+    )
+    .unwrap();
+    let start = env
+        .command()
+        .current_dir(&project)
+        .args(["start", "--detach"])
+        .output()
+        .unwrap();
+    assert!(start.status.success(), "{start:?}");
+
+    // Many stacks stopping together queue for this lock, each holding it for one Caddy reload.
+    let routes = fs::File::open(env.caddy_dir().join("routes.lock")).unwrap();
+    routes.lock().unwrap();
+    let release = thread::spawn(move || {
+        thread::sleep(Duration::from_secs(20));
+        routes.unlock().unwrap();
+    });
+    let output = env.command().arg("restart").output().unwrap();
+    release.join().unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let stacks = read_live_stacks(&env.caddy_dir()).unwrap();
+    assert_eq!(stacks.len(), 1, "{stacks:?}");
+    assert_eq!(stacks[0].name, "queued");
+}
+
+#[test]
 fn human_restart_lists_each_replacement_url_and_retirement_reason() {
     let env = IsolatedEnv::start();
     for (directory, name, hosts) in [

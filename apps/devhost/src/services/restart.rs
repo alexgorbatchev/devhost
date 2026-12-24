@@ -30,7 +30,6 @@ use crate::{
 use summary::RestartSummary;
 
 const POLL_INTERVAL: Duration = Duration::from_millis(100);
-const STOP_TIMEOUT: Duration = Duration::from_secs(15);
 
 struct RestartLock(File);
 
@@ -326,7 +325,7 @@ pub fn restart_stacks(
                     Path::new(&stack.daemon_socket),
                     stack.pid,
                     Vec::new(),
-                    STOP_TIMEOUT,
+                    daemon::restart_stop_timeout(1),
                 )
                 .and_then(|drain| {
                     if !drain.errors.is_empty() {
@@ -448,7 +447,7 @@ pub fn restart_stacks(
                 Path::new(&socket),
                 daemon_pid,
                 preserve_ids,
-                STOP_TIMEOUT,
+                daemon::restart_stop_timeout(retire_list.len() + replace_list.len()),
             ) {
                 Ok(drain) => {
                     let stopped: BTreeSet<String> = drain.stopped.into_iter().collect();
@@ -463,6 +462,11 @@ pub fn restart_stacks(
                     for item in replace_list {
                         if stopped.contains(&item.stack.stack_id) {
                             ready_to_start.push(item);
+                        } else if let Some(command) = start_command(&item.spec.kind) {
+                            errors.push(format!(
+                                "once {} has stopped, start it again with: {command}",
+                                item.stack.name
+                            ));
                         }
                     }
                 }
@@ -1083,14 +1087,53 @@ fn replace_stack(
     )
 }
 
+/// The command that starts a stack again with the options it was launched with.
+/// Serve sessions have none, because `devhost start` does not run them.
+fn start_command(kind: &LaunchKind) -> Option<String> {
+    let LaunchKind::Manifest {
+        manifest_path,
+        requested,
+        debug_caddy,
+        local,
+        remote,
+        idle_timeout_ms,
+    } = kind
+    else {
+        return None;
+    };
+    let mut command = format!(
+        "devhost start --detach --manifest {}",
+        cliout::shell_path(&manifest_path.to_string_lossy())
+    );
+    for (enabled, flag) in [
+        (*local, " --local"),
+        (*remote, " --remote"),
+        (*debug_caddy, " --debug"),
+    ] {
+        if enabled {
+            command.push_str(flag);
+        }
+    }
+    if let Some(milliseconds) = idle_timeout_ms {
+        command.push_str(&format!(" --idle-timeout {milliseconds}ms"));
+    }
+    for service in requested {
+        command.push(' ');
+        command.push_str(service);
+    }
+    Some(command)
+}
+
 fn stop_stack(stack: &LiveStack, caddy_dir: &Path) -> Result<(), String> {
     signal_live_stack(caddy_dir, stack)?;
-    let deadline = Instant::now() + STOP_TIMEOUT;
+    let timeout = daemon::restart_stop_timeout(1);
+    let deadline = Instant::now() + timeout;
     while stack.is_alive() {
         if Instant::now() >= deadline {
-            return Err(
-                "stack is still stopping after 15s; replacement was not started".to_owned(),
-            );
+            return Err(format!(
+                "stack is still stopping after {}s; replacement was not started",
+                timeout.as_secs()
+            ));
         }
         thread::sleep(POLL_INTERVAL);
     }
@@ -1415,6 +1458,37 @@ mod tests {
             capture_launch(&stack(lost.child.id() as i32), true)
                 .unwrap()
                 .is_none()
+        );
+    }
+
+    #[test]
+    fn a_stack_left_stopping_can_be_started_again_with_its_own_options() {
+        let manifest = |requested: &[&str], local, idle_timeout_ms| LaunchKind::Manifest {
+            manifest_path: PathBuf::from("/work/it's here/devhost.toml"),
+            requested: requested.iter().map(|&name| name.to_owned()).collect(),
+            debug_caddy: false,
+            local,
+            remote: false,
+            idle_timeout_ms,
+        };
+        let command = start_command(&manifest(&["web", "api"], true, Some(60_000))).unwrap();
+        assert_eq!(
+            command,
+            r#"devhost start --detach --manifest '/work/it'"'"'s here/devhost.toml' --local --idle-timeout 60000ms web api"#
+        );
+        assert!(crate::manifest::parse_idle_duration("60000ms").is_ok());
+        assert!(
+            start_command(&manifest(&[], false, None))
+                .unwrap()
+                .ends_with("devhost.toml'")
+        );
+        assert!(
+            start_command(&LaunchKind::Serve {
+                directory: PathBuf::from("/work"),
+                domain: "work".to_owned(),
+                port: None,
+            })
+            .is_none()
         );
     }
 
