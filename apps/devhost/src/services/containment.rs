@@ -948,13 +948,24 @@ mod tests {
 
     #[test]
     fn concurrent_services_reuse_one_process_snapshot() {
-        let first = shared_process_snapshot().unwrap();
-        let others: Vec<_> = (0..8)
-            .map(|_| thread::spawn(shared_process_snapshot))
-            .collect();
-        for other in others {
-            assert!(Arc::ptr_eq(&first, &other.join().unwrap().unwrap()));
+        // The shared snapshot may rightly expire during a round, above all on a busy machine. Without
+        // sharing, no round would ever agree.
+        for _ in 0..100 {
+            let readers: Vec<_> = (0..8)
+                .map(|_| thread::spawn(shared_process_snapshot))
+                .collect();
+            let snapshots: Vec<_> = readers
+                .into_iter()
+                .map(|reader| reader.join().unwrap().unwrap())
+                .collect();
+            if snapshots
+                .iter()
+                .all(|snapshot| Arc::ptr_eq(snapshot, &snapshots[0]))
+            {
+                return;
+            }
         }
+        panic!("concurrent services kept reading their own process snapshots");
     }
 
     #[test]
