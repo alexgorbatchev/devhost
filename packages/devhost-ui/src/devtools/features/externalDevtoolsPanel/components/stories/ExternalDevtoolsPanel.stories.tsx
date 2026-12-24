@@ -18,7 +18,7 @@ import { useExternalDevtoolsLaunchers } from "../../hooks/useExternalDevtoolsLau
 import { ReactHookFormHarness } from "../../../../../../.storybook/externalDevtools/ReactHookFormHarness";
 import { JotaiHarness } from "../../../../../../.storybook/externalDevtools/JotaiHarness";
 import { TanStackHarness } from "../../../../../../.storybook/externalDevtools/TanStackHarness";
-import { readScriptRequestsSince, resetJotaiDevtoolsStorage, resetTanStackDevtoolsStorage } from "./helpers";
+import { readScriptRequestsSince, resetJotaiDevtoolsStorage, isolateTanStackDevtools } from "./helpers";
 
 const queryClient = new QueryClient();
 
@@ -72,7 +72,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const TanStackNativePlugins: Story = {
-  beforeEach: resetTanStackDevtoolsStorage,
+  beforeEach: isolateTanStackDevtools,
   render: (_args, context) => <TanStackHarness globals={context.globals} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -109,7 +109,7 @@ export const TanStackNativePlugins: Story = {
 };
 
 export const TanStackLifecycle: Story = {
-  beforeEach: resetTanStackDevtoolsStorage,
+  beforeEach: isolateTanStackDevtools,
   render: (_args, context) => <TanStackHarness globals={context.globals} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -123,7 +123,7 @@ export const TanStackLifecycle: Story = {
     await waitFor(() => expect(launcher).toHaveAttribute("aria-pressed", "false"));
     await userEvent.click(canvas.getByRole("button", { name: "Toggle aggregation" }));
     await waitFor(() => expect(canvas.queryByRole("button", { name: "TanStack" })).toBeNull());
-    const nativeOpen = within(root).getByRole("button", { name: "Open TanStack Devtools" });
+    const nativeOpen = await within(root).findByRole("button", { name: "Open TanStack Devtools" });
     await waitFor(() => expect(nativeOpen).toBeVisible());
     await userEvent.click(nativeOpen);
     await waitFor(() => expect(body.getByTestId("tanstack-devtools-panel")).toHaveAttribute("data-open", "true"));
@@ -157,7 +157,7 @@ export const TanStackLifecycle: Story = {
 };
 
 export const TanStackSharedShells: Story = {
-  beforeEach: resetTanStackDevtoolsStorage,
+  beforeEach: isolateTanStackDevtools,
   render: (_args, context) => <TanStackHarness globals={context.globals} hasSecondShell />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -186,7 +186,7 @@ export const TanStackSharedShells: Story = {
 };
 
 export const TanStackEmbeddedPlugins: Story = {
-  beforeEach: resetTanStackDevtoolsStorage,
+  beforeEach: isolateTanStackDevtools,
   render: (_args, context) => <TanStackHarness globals={context.globals} hasEmbeddedTools />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -210,7 +210,7 @@ export const TanStackEmbeddedPlugins: Story = {
 };
 
 export const TanStackStandaloneCoexistence: Story = {
-  beforeEach: resetTanStackDevtoolsStorage,
+  beforeEach: isolateTanStackDevtools,
   render: (_args, context) => <TanStackHarness globals={context.globals} hasEmbeddedTools hasStandaloneTools />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -242,7 +242,7 @@ export const TanStackStandaloneCoexistence: Story = {
 };
 
 export const TanStackUrlGated: Story = {
-  beforeEach: resetTanStackDevtoolsStorage,
+  beforeEach: isolateTanStackDevtools,
   render: (_args, context) => <TanStackHarness globals={context.globals} shouldRequireUrlFlag />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -263,7 +263,7 @@ export const TanStackUrlGated: Story = {
 };
 
 export const TanStackHiddenTrigger: Story = {
-  beforeEach: resetTanStackDevtoolsStorage,
+  beforeEach: isolateTanStackDevtools,
   render: (_args, context) => <TanStackHarness globals={context.globals} shouldHideTrigger />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -303,7 +303,7 @@ export const TanStackHiddenTrigger: Story = {
 };
 
 export const TanStackUnrelatedMarkup: Story = {
-  beforeEach: resetTanStackDevtoolsStorage,
+  beforeEach: isolateTanStackDevtools,
   render: (_args, context) => <TanStackHarness globals={context.globals} hasUnrelatedMarkup />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -325,7 +325,7 @@ export const TanStackUnrelatedMarkup: Story = {
 };
 
 export const TanStackNativeCleanup: Story = {
-  beforeEach: resetTanStackDevtoolsStorage,
+  beforeEach: isolateTanStackDevtools,
   render: (_args, context) => <TanStackHarness globals={context.globals} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -364,7 +364,7 @@ export const TanStackNativeCleanup: Story = {
 };
 
 export const TanStackDetachedWindow: Story = {
-  beforeEach: resetTanStackDevtoolsStorage,
+  beforeEach: isolateTanStackDevtools,
   render: (_args, context) => <TanStackHarness globals={context.globals} />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
