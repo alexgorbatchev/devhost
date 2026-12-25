@@ -208,7 +208,6 @@ fn contended_state_lock_retries_in_short_growing_steps() {
     state::with_lock(dir, Instant::now() + Duration::from_secs(1), || Ok(())).unwrap();
     let holder = state::private_file(&dir.join("state.lock")).unwrap();
     holder.try_lock().unwrap();
-    let mut holder = Some(holder);
     let mut waits = Vec::new();
     let ran = state::with_lock_waiting(
         dir,
@@ -217,7 +216,8 @@ fn contended_state_lock_retries_in_short_growing_steps() {
             waits.push(wait);
             // The holder lets go once the waiter has backed off to its ceiling.
             if waits.len() == 12 {
-                holder.take();
+                // A concurrent fork can hold a copy of the descriptor until exec.
+                holder.unlock().unwrap();
             }
         },
         || Ok(true),
