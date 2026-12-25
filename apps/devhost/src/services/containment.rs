@@ -565,7 +565,7 @@ fn read_process_snapshot() -> Result<ProcessSnapshot, String> {
 #[cfg(target_os = "macos")]
 fn read_process_snapshot() -> Result<ProcessSnapshot, String> {
     use sysinfo::{ProcessRefreshKind, ProcessesToUpdate, System};
-    let mut system = System::new();
+    let mut system = System::new().map_err(|error| format!("read process table: {error}"))?;
     system.refresh_processes_specifics(
         ProcessesToUpdate::All,
         true,

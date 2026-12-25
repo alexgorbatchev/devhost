@@ -331,6 +331,7 @@ mod tests {
             subagent_id: None,
             pid: 17,
             parsed: Default::default(),
+            source: None,
         };
         event.parsed.event_type = "tool_result".into();
         event.parsed.timestamp = 123;
@@ -367,6 +368,7 @@ mod tests {
             subagent_id: None,
             pid: 9,
             parsed: Default::default(),
+            source: None,
         };
         event.parsed.event_type = event_type.into();
         event.parsed.data.tool_call_id = Some(id.into());

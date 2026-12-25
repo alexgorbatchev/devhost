@@ -23,13 +23,13 @@ export function PageAnnotationToolbar({
 }: IPageAnnotationToolbarProps): JSX.Element {
   const active = isSelecting ? "select" : tool;
   return (
-    <DensityProvider density="comfortable" touchOnMobile>
+    <DensityProvider density="desktop" touchOnMobile>
       <div
         role="toolbar"
         aria-label="Page Annotation Tools"
         data-devhost-capture-exclude=""
         data-devhost-annotation-controls=""
-        className="pointer-events-auto fixed top-2 left-1/2 z-(--devhost-z-annotation-controls) flex w-max max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-2 rounded-md border border-edge bg-card p-2 text-card-foreground shadow-frame [--ag-control-h:36px]"
+        className="pointer-events-auto fixed top-2 left-1/2 z-(--devhost-z-annotation-controls) flex w-max max-w-[calc(100vw-16px)] -translate-x-1/2 items-center gap-2 rounded-md border border-edge bg-card p-2 text-card-foreground shadow-frame"
       >
         <ToggleGroup
           value={active ? [active] : []}

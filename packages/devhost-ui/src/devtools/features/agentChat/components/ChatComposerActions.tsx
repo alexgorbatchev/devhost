@@ -17,7 +17,7 @@ export function ChatComposerActions(): JSX.Element {
       data-testid="ChatComposerActions"
       role="group"
       aria-label="Conversation actions"
-      className="flex items-center gap-1.5"
+      className="flex items-center gap-control-gap"
     >
       {chat.session ? (
         <TooltipIconButton

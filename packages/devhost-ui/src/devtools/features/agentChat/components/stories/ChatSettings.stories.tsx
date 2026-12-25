@@ -32,7 +32,7 @@ export const Default: Story = {
     await userEvent.click(model);
     const discovered = await canvas.findByRole("option", { name: "Discovered Codex model" });
     expect(discovered).toHaveAccessibleDescription("From installed harness");
-    expect(within(discovered).getByText("From installed harness")).toBeVisible();
+    await waitFor(() => expect(within(discovered).getByText("From installed harness")).toBeVisible());
     expect(canvas.getByRole("option", { name: "Configured default" })).not.toHaveAccessibleDescription();
     await userEvent.click(discovered);
     await waitFor(() => expect(canvas.queryByRole("listbox")).toBeNull());

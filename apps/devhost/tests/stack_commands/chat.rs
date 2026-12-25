@@ -582,8 +582,8 @@ fn native_chat_panel_state_uses_private_manifest_storage_and_recovers_corruption
     let endpoint = format!("{}/__devhost__/chat/panel", fixture.origin);
     let manifest = fixture.project.join("devhost.toml").canonicalize().unwrap();
     let path = fixture.runtime.state().join("chat-panels").join(format!(
-        "{:x}.json",
-        Sha256::digest(manifest.as_os_str().as_encoded_bytes())
+        "{}.json",
+        base16ct::lower::encode_string(&Sha256::digest(manifest.as_os_str().as_encoded_bytes()))
     ));
     let layout = json!({"position":{"left":12,"top":34}});
     let put = |body: String| {

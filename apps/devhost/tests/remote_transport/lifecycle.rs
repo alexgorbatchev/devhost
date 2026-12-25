@@ -208,7 +208,7 @@ impl Stack {
             // SAFETY: the live daemon belongs to this isolated fixture state directory.
             assert_eq!(unsafe { libc::kill(pid, libc::SIGSTOP) }, 0);
             let target = sysinfo::Pid::from_u32(pid as u32);
-            let mut system = sysinfo::System::new();
+            let mut system = sysinfo::System::new().expect("initialize fixture process inspector");
             wait(|| {
                 system.refresh_processes_specifics(
                     sysinfo::ProcessesToUpdate::Some(&[target]),
@@ -343,13 +343,16 @@ fn tls_request(machine: &Machine, host: &str) -> std::io::Result<String> {
     for certificate in CertificateDer::pem_slice_iter(&pem) {
         roots.add(certificate.unwrap()).unwrap();
     }
-    let config = rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(
-        rustls::crypto::ring::default_provider(),
-    ))
-    .with_protocol_versions(&[&rustls::version::TLS13, &rustls::version::TLS12])
-    .unwrap()
-    .with_root_certificates(roots)
-    .with_no_client_auth();
+    #[expect(
+        deprecated,
+        reason = "Verify the proxy with the configured release TLS provider"
+    )]
+    let provider = rustls::crypto::ring::default_provider();
+    let config = rustls::ClientConfig::builder_with_provider(std::sync::Arc::new(provider))
+        .with_protocol_versions(&[&rustls::version::TLS13, &rustls::version::TLS12])
+        .unwrap()
+        .with_root_certificates(roots)
+        .with_no_client_auth();
     let connection = rustls::ClientConnection::new(
         std::sync::Arc::new(config),
         ServerName::try_from(host.to_owned()).unwrap(),

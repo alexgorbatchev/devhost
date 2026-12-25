@@ -20,16 +20,17 @@ name = "devhost"
 path = "src/main.rs"
 
 [dependencies]
-agent-watcher = { git = "https://github.com/alexgorbatchev/agent-watcher.git", rev = "fd796ca17e5bdb70d9749347b39d2bd2eadec57e" }
-async-tungstenite = { version = "0.34.1", features = ["tokio-rustls-native-certs"] }
+agent-watcher = { git = "https://github.com/alexgorbatchev/agent-watcher.git", rev = "c83de7240ee293c949f04dff85dc9a6ba002711b" }
+async-tungstenite = { version = "0.35.0", features = ["tokio-rustls-native-certs"] }
 axum = { version = "0.8", features = ["ws"] }
-base64 = "0.22"
+base16ct = { version = "1", features = ["alloc"] }
+base64 = "0.23"
 cap-std = "4.0.3"
 clap = { version = "4.6.7", features = ["env"] }
 clap_complete = "4.6.11"
-cli-command-kit = { git = "https://github.com/alexgorbatchev/cli-command-kit-rust.git", rev = "8f4941c04d0b34f94c000dad61c11c307380ea93" }
+cli-command-kit = { git = "https://github.com/alexgorbatchev/cli-command-kit-rust.git", rev = "775644e5995526d56377c695bb55904b4fafdc0b" }
 glob = "0.3"
-getrandom = "0.3"
+getrandom = "0.4"
 http = "1"
 http-body = "1"
 http-body-util = "0.1"
@@ -40,7 +41,7 @@ flate2 = "1"
 httpdate = "1"
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
 hyper = "1"
-hyper-rustls = { version = "0.27.10", default-features = false, features = [
+hyper-rustls = { version = "0.27.11", default-features = false, features = [
   "http1",
   "http2",
   "native-tokio",
@@ -61,7 +62,7 @@ rustls-pki-types = "1"
 rustls-webpki = "0.103"
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["arbitrary_precision"] }
-sha2 = "0.10"
+sha2 = "0.11"
 socket2 = "0.6.5"
 tempfile = "3"
 tokio = { version = "1", features = ["full"] }
@@ -74,4 +75,4 @@ url = "2"
 jiff = { version = "1.0.2", default-features = false, features = ["std"] }
 anstyle-parse = "1"
 unicode-width = "0.2"
-sysinfo = { version = "0.39.6", default-features = false, features = ["system", "disk"] }
+sysinfo = { version = "0.40.5", default-features = false, features = ["system", "disk"] }

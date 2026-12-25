@@ -131,7 +131,7 @@ export function CompactChat({
               </ComposerPrimitive.Input>
               <div className="flex items-center justify-between gap-1.5">
                 <ComposerAddAttachment />
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-control-gap">
                   <ChatComposerActions />
                   <AuiIf condition={(state) => !state.composer.canCancel}>
                     <ComposerPrimitive.Send asChild>

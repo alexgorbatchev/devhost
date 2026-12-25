@@ -19,18 +19,18 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
 
       - name: Setup Just
-        uses: extractions/setup-just@v4
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
 
       - name: Cache Rust toolchains
-        uses: actions/cache@v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.rustup/toolchains
           key: rust-toolchain-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('apps/devhost/rust-toolchain.toml') }}-publish
@@ -44,17 +44,17 @@ jobs:
           rustup default "$channel"
 
       - name: Cache Rust dependencies and test objects
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/devhost -> target
           key: publish-verify-${{ hashFiles('apps/devhost/rust-toolchain.toml') }}
 
       - name: Cache native verification tools
         id: tools
-        uses: actions/cache@v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.local/share/devhost-publish-verify-tools
-          key: publish-verify-tools-${{ runner.os }}-${{ runner.arch }}-caddy2.11.9-chisel1.12.0-cov0.9.1
+          key: publish-verify-tools-${{ runner.os }}-${{ runner.arch }}-caddy2.11.9-chisel1.13.1-cov0.9.4
 
       - name: Install native verification tools
         if: steps.tools.outputs.cache-hit != 'true'
@@ -68,19 +68,19 @@ jobs:
           printf '%s  %s\n' '5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb' "$RUNNER_TEMP/$caddy_archive" | shasum -a 256 --check
           tar -xzf "$RUNNER_TEMP/$caddy_archive" -C "$tool_root/bin" caddy
           chmod +x "$tool_root/bin/caddy"
-          chisel_archive="chisel_1.12.0_linux_amd64.gz"
-          curl --fail --location --retry 3 "https://github.com/jpillora/chisel/releases/download/v1.12.0/$chisel_archive" --output "$RUNNER_TEMP/$chisel_archive"
-          printf '%s  %s\n' 'f3f180f1d93aa72cce4e6386f98cc06569a0146fbd65eb4423cf83e6434bcfe6' "$RUNNER_TEMP/$chisel_archive" | shasum -a 256 --check
+          chisel_archive="chisel_1.13.1_linux_amd64.gz"
+          curl --fail --location --retry 3 "https://github.com/jpillora/chisel/releases/download/v1.13.1/$chisel_archive" --output "$RUNNER_TEMP/$chisel_archive"
+          printf '%s  %s\n' '7bf37f8e577d702eecf8c479d56a8aef14f75a34e46d0c91f5072dca47be4c61' "$RUNNER_TEMP/$chisel_archive" | shasum -a 256 --check
           gzip -dc "$RUNNER_TEMP/$chisel_archive" > "$tool_root/bin/chisel"
           chmod +x "$tool_root/bin/chisel"
-          cargo install --locked cargo-llvm-cov --version 0.9.1 --root "$tool_root"
+          cargo install --locked cargo-llvm-cov --version 0.9.4 --root "$tool_root"
 
       - name: Add native tools to PATH
         shell: bash
         run: |
           echo "$HOME/.local/share/devhost-publish-verify-tools/bin" >> "$GITHUB_PATH"
           mkdir -p .cache/test-dependencies
-          cp "$HOME/.local/share/devhost-publish-verify-tools/bin/chisel" .cache/test-dependencies/chisel-v1.12.0
+          cp "$HOME/.local/share/devhost-publish-verify-tools/bin/chisel" .cache/test-dependencies/chisel-v1.13.1
 
       - name: Derive release version from tag
         run: |
@@ -148,15 +148,15 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Bun
-        uses: oven-sh/setup-bun@v2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: package.json
 
       - name: Setup Just
-        uses: extractions/setup-just@v4
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
 
       - name: Setup Rust
         shell: bash
@@ -168,23 +168,23 @@ jobs:
           rustup target add ${{ matrix.rust-targets }}
 
       - name: Cache Rust dependencies and release objects
-        uses: Swatinem/rust-cache@v2
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: apps/devhost -> target
           key: publish-package-${{ matrix.platform }}
 
       - name: Setup Zig
         if: runner.os == 'Linux'
-        uses: mlugg/setup-zig@v2
+        uses: mlugg/setup-zig@d1434d08867e3ee9daa34448df10607b98908d29 # v2.2.1
         with:
-          version: 0.16.0
+          version: 0.17.1
 
       - name: Cache packaging tools
         id: tools
-        uses: actions/cache@v5
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.local/share/devhost-publish-package-tools
-          key: publish-package-tools-${{ runner.os }}-${{ runner.arch }}-rust1.99.1-zigbuild0.24.1-caddy2.11.9
+          key: publish-package-tools-${{ runner.os }}-${{ runner.arch }}-rust1.101.0-zigbuild0.25.1-caddy2.11.9
 
       - name: Install packaging tools
         if: steps.tools.outputs.cache-hit != 'true'
@@ -198,7 +198,7 @@ jobs:
           tar -xzf "$RUNNER_TEMP/${{ matrix.caddy-archive }}" -C "$tool_root/bin" caddy
           chmod +x "$tool_root/bin/caddy"
           if [[ "$RUNNER_OS" == Linux ]]; then
-            cargo install --locked cargo-zigbuild --version 0.24.1 --root "$tool_root"
+            cargo install --locked cargo-zigbuild --version 0.25.1 --root "$tool_root"
           fi
 
       - name: Add packaging tools to PATH
@@ -212,7 +212,7 @@ jobs:
         run: just devhost build-release-artifacts --targets=${{ matrix.targets }} --output=apps/devhost/dist/release-${{ matrix.platform }}
 
       - name: Upload packaged release artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: release-${{ matrix.platform }}
           path: apps/devhost/dist/release-${{ matrix.platform }}/
@@ -226,10 +226,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Download packaged release artifacts
-        uses: actions/download-artifact@v5
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: release-*
           path: dist-parts

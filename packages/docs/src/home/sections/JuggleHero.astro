@@ -19,25 +19,33 @@ const services = [
       rest keep running.
     </p>
     <div class="actions">
-      <a class="button button-primary" href="#install"><HomeIcon name="download" />Install devhost</a>
-      <a class="button" href={`${base}/start/how-it-works/`}><HomeIcon name="book" />How it works</a>
+      <a class="button button-primary" href="#install">
+        <HomeIcon name="download" />
+        Install devhost
+      </a>
+      <a class="button" href={`${base}/start/how-it-works/`}>
+        <HomeIcon name="book" />
+        How it works
+      </a>
     </div>
   </div>
   <div class="hero-act">
     <div class="juggle-stage" data-juggle-stage>
-      <svg class="juggle-trace" aria-hidden="true"><path data-juggle-trace></path></svg>
+      <svg class="juggle-trace" aria-hidden="true">
+        <path data-juggle-trace></path>
+      </svg>
       <ul aria-label="Services">
-        {
-          services.map(({ port, host }) => (
-            <li class="juggle-ball" data-port={port} data-host={host}>
-              <span data-juggle-label>{`https://${host}.localhost`}</span>
-            </li>
-          ))
-        }
+        {services.map(({ port, host }) => (
+          <li class="juggle-ball" data-port={port} data-host={host}>
+            <span data-juggle-label>{`https://${host}.localhost`}</span>
+          </li>
+        ))}
       </ul>
     </div>
     <button class="juggle-toggle" type="button" data-juggle-toggle>
-      <span aria-hidden="true">$</span><span data-juggle-command>devhost start</span><kbd aria-hidden="true">Run ↵</kbd>
+      <span aria-hidden="true">$</span>
+      <span data-juggle-command>devhost start</span>
+      <kbd aria-hidden="true">Run ↵</kbd>
     </button>
     <p class="visually-hidden" role="status" data-juggle-status></p>
   </div>

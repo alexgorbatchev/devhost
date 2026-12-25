@@ -6,31 +6,52 @@ const base = import.meta.env.BASE_URL.replace(/\/$/, "");
 
 <section class="point" id="chat" data-annotation-introduction>
   <div class="point-pitch">
-    <h2><span>Point at it.</span> <span>Say what’s wrong.</span></h2>
+    <h2>
+      <span>Point at it.</span> <span>Say what’s wrong.</span>
+    </h2>
     <p>
       Choose <strong>Select elements</strong>, or hold <kbd>Alt</kbd> (<kbd>Option</kbd> on a Mac), and click anything
-      on this page. In your own app, Codex or Claude Code gets the element, its
-      styles, and its React source when it can be found, then edits your project. Here a script stands in for the agent.
+      on this page. In your own app, Codex or Claude Code gets the element, its styles, and its React source when it can
+      be found, then edits your project. Here a script stands in for the agent.
     </p>
     <div class="actions">
       <button class="button button-ink" type="button" data-select-elements>
-        <HomeIcon name="pointer" /><span data-label>Select elements</span>
+        <HomeIcon name="pointer" />
+        <span data-label>Select elements</span>
       </button>
-      <a class="button button-on-mark" href={`${base}/guides/annotations/`}><HomeIcon name="book" />Chat guide</a>
+      <a class="button button-on-mark" href={`${base}/guides/annotations/`}>
+        <HomeIcon name="book" />
+        Chat guide
+      </a>
     </div>
   </div>
   <div class="point-target">
-    <p>Mark the ugly button, then the good one, and send <strong>Make #1 match #2</strong>.</p>
+    <p>
+      Mark the ugly button, then the good one, and send <strong>Make #1 match #2</strong>.
+    </p>
     <div class="checkout">
       <h3>Your order</h3>
       <dl>
-        <div><dt>The Senior</dt><dd>$19</dd></div>
-        <div><dt>Shipping, by pond</dt><dd>$3</dd></div>
-        <div class="checkout-total"><dt>Total</dt><dd>$22</dd></div>
+        <div>
+          <dt>The Senior</dt>
+          <dd>$19</dd>
+        </div>
+        <div>
+          <dt>Shipping, by pond</dt>
+          <dd>$3</dd>
+        </div>
+        <div class="checkout-total">
+          <dt>Total</dt>
+          <dd>$22</dd>
+        </div>
       </dl>
       <div class="checkout-actions">
-        <button class="checkout-wonky" type="button">pay LATER??</button>
-        <button class="checkout-good" type="button">Pay now</button>
+        <button class="checkout-wonky" type="button">
+          pay LATER??
+        </button>
+        <button class="checkout-good" type="button">
+          Pay now
+        </button>
       </div>
     </div>
   </div>

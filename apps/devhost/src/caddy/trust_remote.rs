@@ -87,8 +87,8 @@ fn install(
     log(
         output,
         &format!(
-            "managed caddy remote root sha256 from {target}: {:x}",
-            Sha256::digest(&fetched.stdout)
+            "managed caddy remote root sha256 from {target}: {}",
+            base16ct::lower::encode_string(&Sha256::digest(&fetched.stdout))
         ),
         "remote certificate fingerprint",
     )?;
@@ -177,7 +177,11 @@ mod tests {
                 assert_eq!(result.is_ok(), success);
                 assert!(!path.parent().unwrap().exists());
                 let output = buffer.text();
-                assert!(output.contains(&format!("{:x}", Sha256::digest(b"certificate\n"))));
+                assert!(
+                    output.contains(&base16ct::lower::encode_string(&Sha256::digest(
+                        b"certificate\n"
+                    )))
+                );
                 assert_eq!(output.contains("trusted."), success);
             }
         }

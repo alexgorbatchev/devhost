@@ -1,0 +1,13 @@
+diff --git a/dist/chunk-XL463KU3.js b/dist/chunk-XL463KU3.js
+--- a/dist/chunk-XL463KU3.js
++++ b/dist/chunk-XL463KU3.js
+@@ -2676,9 +2676,6 @@
+ };
+ var InternalDevTools = (props) => {
+   if (process.env.NODE_ENV !== "production") {
+-    console.warn(
+-      "[jotai-devtools]: automatic tree-shaking in development mode is being deprecated. Make sure to tree-shake it out in your applications if you don't want it in production.\n\nFor more information, see https://github.com/jotaijs/jotai-devtools"
+-    );
+     return /* @__PURE__ */ React38.createElement(DevToolsProvider, null, /* @__PURE__ */ React38.createElement(DevToolsMain, { ...props }));
+   }
+   return /* @__PURE__ */ React38.createElement(React38.Fragment, null);

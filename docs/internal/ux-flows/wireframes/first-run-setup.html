@@ -100,8 +100,7 @@ curl -fsSL "https://github.com/alexgorbatchev/devhost/releases/download/$tag/dev
 mkdir -p ~/.local/bin
 install "devhost-$tag-$platform/devhost" ~/.local/bin/devhost
 echo 'export PATH="$HOME/.local/bin:$PATH"' &gt;&gt; ~/.zprofile  # macOS only
-devhost --version</pre
-              >
+devhost --version</pre>
               <p>
                 Any directory on your <code>PATH</code> works in place of ~/.local/bin; <code>devhost upgrade</code> can
                 replace it only in a folder you can write without sudo. <span class="muted">…</span>
@@ -114,8 +113,7 @@ devhost --version</pre
               <pre class="term">
 devhost caddy download          # skip if `caddy` is already on your PATH
 devhost caddy privileged-ports  # Linux only: lets Caddy use port 443 without root
-devhost caddy start</pre
-              >
+devhost caddy start</pre>
               <p>
                 The first start installs Caddy's local certificate authority into your system trust store and can ask
                 for your password. <span class="muted">…</span>

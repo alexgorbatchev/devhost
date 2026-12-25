@@ -1,6 +1,6 @@
 {
   "A01": {
-    "src/devtools/features/agentChat/components/PageAnnotationToolbar.tsx": "fa0e096c7a6f"
+    "src/devtools/features/agentChat/components/PageAnnotationToolbar.tsx": "3b3cd0d3b685"
   },
   "A02": {
     "src/devtools/features/annotationComposer/components/AnnotationSelectionHint.tsx": "89f1730e34d2"
@@ -31,16 +31,16 @@
   },
   "C01": {
     "src/devtools/features/agentChat/components/AgentChatPanel.tsx#<aside": "0c814d1711ea",
-    "src/devtools/features/agentChat/components/CompactChat.tsx": "39d2e6b6b65f"
+    "src/devtools/features/agentChat/components/CompactChat.tsx": "61cef2d1c13a"
   },
   "C02": {
     "src/devtools/features/agentChat/components/AgentChatPanel.tsx#<header": "9e0f631571f2"
   },
   "C03": {
-    "src/devtools/features/agentChat/components/CompactChat.tsx#<ComposerPrimitive.Root": "67070cc9ccf3"
+    "src/devtools/features/agentChat/components/CompactChat.tsx#<ComposerPrimitive.Root": "c32bab33fe28"
   },
   "C04": {
-    "src/devtools/features/agentChat/components/ChatComposerActions.tsx": "06146eaa552a"
+    "src/devtools/features/agentChat/components/ChatComposerActions.tsx": "1b22931f1086"
   },
   "C05": {
     "src/devtools/features/agentChat/components/AgentChatPanel.tsx#<aside": "0c814d1711ea"
@@ -84,11 +84,11 @@
   },
   "E02": {
     "src/devtools/features/configEditor/readConfigDiagnostics.ts": "24a56baa8a2f",
-    "src/devtools/features/configEditor/createConfigEditorView.ts": "442b0c9c8df0"
+    "src/devtools/features/configEditor/createConfigEditorView.ts": "17bb801a671a"
   },
   "E03": {
     "src/devtools/features/configEditor/readConfigCompletions.ts": "58d64d32835c",
-    "src/devtools/features/configEditor/createConfigEditorView.ts": "442b0c9c8df0"
+    "src/devtools/features/configEditor/createConfigEditorView.ts": "17bb801a671a"
   },
   "E04": {
     "src/devtools/features/configEditor/components/ConfigEditorPanel.tsx#case \"conflict\":": "7583ce25b0c2"

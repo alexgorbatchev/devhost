@@ -422,7 +422,8 @@ fn probe_http_cancelable(
     runtime.block_on(async {
         let response = async {
             let response = if https {
-                let Ok(connector) = hyper_rustls::HttpsConnectorBuilder::new().with_native_roots()
+                let Ok(connector) = hyper_rustls::HttpsConnectorBuilder::new()
+                    .with_provider_and_native_roots(crate::tls_provider())
                 else {
                     return Err(HttpProbeFailure::NoResponse);
                 };

@@ -34,7 +34,7 @@ To start the container from another service of the stack, add that service to `d
 
 ```toml
 [services.infra]
-command = ["bun", "run", "dev:infra"]   # starts the containers
+command = ["bun", "run", "dev:infra"] # starts the containers
 health = { process = true }
 
 [services.preview]

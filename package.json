@@ -6,7 +6,7 @@
     "packages/playground/frontend"
   ],
   "type": "module",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "postinstall": "just ui install-browser",
     "prepare": "husky"
@@ -15,16 +15,16 @@
     "*": "bun --bun oxfmt --write --no-error-on-unmatched-pattern"
   },
   "devDependencies": {
-    "@alexgorbatchev/typescript-ai-policy": "github:alexgorbatchev/typescript-ai-policy#a3bacb2f3967dccaf6e09427df77023f381cdb10",
+    "@alexgorbatchev/typescript-ai-policy": "github:alexgorbatchev/typescript-ai-policy#38c4b9138f57c0dcd3ebd7119cb38dc4d5c4e78c",
     "bun-plugin-tailwind": "^0.1.2",
     "husky": "^9.1.7",
     "nano-staged": "^1.0.2",
-    "oxfmt": "^0.53.0",
-    "oxlint": "^1.68.0",
-    "ts-unused": "github:alexgorbatchev/ts-unused#014dbdaab477317559db126babf891a22e75daaf"
+    "oxfmt": "^0.84.0",
+    "oxlint": "^1.99.0",
+    "ts-unused": "github:alexgorbatchev/ts-unused#a1a920fc1ba8cdc77656dc187b84445ca8e392fb"
   },
   "patchedDependencies": {
-    "jotai-devtools@0.14.0": "patches/jotai-devtools@0.14.0.patch",
-    "@assistant-ui/react@0.15.30": "patches/@assistant-ui%2Freact@0.15.30.patch"
+    "@assistant-ui/react@0.16.0": "patches/@assistant-ui%2Freact@0.16.0.patch",
+    "jotai-devtools@0.15.1": "patches/jotai-devtools@0.15.1.patch"
   }
 }

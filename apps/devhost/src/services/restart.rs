@@ -978,7 +978,8 @@ fn capture_launch(
         );
     }
     let pid = Pid::from_u32(stack.pid as u32);
-    let mut system = System::new();
+    let mut system =
+        System::new().map_err(|error| format!("read launch working directory: {error}"))?;
     system.refresh_processes_specifics(
         ProcessesToUpdate::Some(&[pid]),
         true,

@@ -14,20 +14,16 @@ const { accessory } = Astro.props;
   <path d="M76 25c7-3 14-2 17 1-1 6-9 9-17 7z" fill="#f4702c"></path>
   <circle cx="67" cy="22" r="3.4" fill="#10222e"></circle>
   <circle cx="68.2" cy="20.8" r="1.1" fill="#fff"></circle>
-  {
-    accessory === "glasses" && (
-      <g fill="none" stroke="#10222e" stroke-width="2.6">
-        <circle cx="67" cy="22.500" r="7.500" />
-        <path d="M59.500 21.500 43 18" />
-      </g>
-    )
-  }
-  {
-    accessory === "cap" && (
-      <g>
-        <path d="M44 16C46 4 74 2 78 14z" fill="#2563eb" />
-        <path d="M74 12c8-1 14 1 17 4l-14 1z" fill="#1d4ed8" />
-      </g>
-    )
-  }
+  {accessory === "glasses" && (
+    <g fill="none" stroke="#10222e" stroke-width="2.6">
+      <circle cx="67" cy="22.500" r="7.500" />
+      <path d="M59.500 21.500 43 18" />
+    </g>
+  )}
+  {accessory === "cap" && (
+    <g>
+      <path d="M44 16C46 4 74 2 78 14z" fill="#2563eb" />
+      <path d="M74 12c8-1 14 1 17 4l-14 1z" fill="#1d4ed8" />
+    </g>
+  )}
 </svg>

@@ -373,7 +373,10 @@ fn embedded_assets_obey_version_compression_condition_and_method_contracts() {
         "public, max-age=31536000, immutable"
     );
     let payload = bytes(&mut response);
-    assert_eq!(format!("{:x}", Sha256::digest(&payload)), version);
+    assert_eq!(
+        base16ct::lower::encode_string(&Sha256::digest(&payload)),
+        version
+    );
     let mut response = client()
         .get(&url)
         .header("Accept-Encoding", "gzip")

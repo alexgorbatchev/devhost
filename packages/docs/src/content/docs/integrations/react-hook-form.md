@@ -9,7 +9,7 @@ Inspect your forms from the devhost toolbar without a separate floating launcher
 | Package              | Tested version |
 | -------------------- | -------------- |
 | `@hookform/devtools` | 4.4.0          |
-| `react-hook-form`    | 7.89.0         |
+| `react-hook-form`    | 7.94.0         |
 
 Other versions are untested, and the React Hook Form browser extension is not supported.
 

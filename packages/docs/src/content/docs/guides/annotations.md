@@ -120,10 +120,10 @@ Changing the directory clears current selections and drawings, and the choice is
 
 ```toml
 [devtools.chat]
-enabled = false   # removes chat and its routes
+enabled = false # removes chat and its routes
 
 [devtools.annotations]
-enabled = false   # keeps chat, removes selection and drawing
+enabled = false # keeps chat, removes selection and drawing
 ```
 
 Both default to `true` and apply without a restart. Conversations already running keep running while chat is off.

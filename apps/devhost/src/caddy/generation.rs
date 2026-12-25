@@ -87,7 +87,8 @@ pub(super) fn needs_restart(directory: &Path) -> Result<bool, String> {
 
 fn verify_legacy_process(directory: &Path, owner: &ManagedProcess) -> Result<(), String> {
     let pid = Pid::from_u32(owner.pid as u32);
-    let mut system = System::new();
+    let mut system =
+        System::new().map_err(|error| format!("inspect managed Caddy process: {error}"))?;
     system.refresh_processes_specifics(
         ProcessesToUpdate::Some(&[pid]),
         true,

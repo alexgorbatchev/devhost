@@ -1,5 +1,6 @@
 // @ts-check
 import { defineConfig } from "astro/config";
+import { unified } from "@astrojs/markdown-remark";
 import react from "@astrojs/react";
 import starlight from "@astrojs/starlight";
 import rehypeMermaid from "rehype-mermaid";
@@ -17,7 +18,9 @@ export default defineConfig({
   site: "https://alexgorbatchev.github.io",
   base: "/devhost",
   markdown: {
-    rehypePlugins: [[rehypeMermaid, MERMAID_RENDER_OPTIONS], rehypeWrapMermaidDiagrams],
+    processor: unified({
+      rehypePlugins: [[rehypeMermaid, MERMAID_RENDER_OPTIONS], rehypeWrapMermaidDiagrams],
+    }),
   },
   server: {
     allowedHosts: true,

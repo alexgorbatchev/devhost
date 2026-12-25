@@ -50,35 +50,35 @@ fn relay_binary() -> &'static PathBuf {
             .truncate(false)
             .read(true)
             .write(true)
-            .open(cache.join("chisel-v1.12.0.lock"))
+            .open(cache.join("chisel-v1.13.1.lock"))
             .unwrap();
         lock.lock().unwrap();
-        let binary = cache.join("chisel-v1.12.0");
+        let binary = cache.join("chisel-v1.13.1");
         if !binary.exists() {
             use sha2::{Digest, Sha256};
             use std::os::unix::fs::PermissionsExt;
 
             let (asset, expected_sha256) = match (std::env::consts::OS, std::env::consts::ARCH) {
                 ("linux", "x86_64") => (
-                    "chisel_1.12.0_linux_amd64.gz",
-                    "f3f180f1d93aa72cce4e6386f98cc06569a0146fbd65eb4423cf83e6434bcfe6",
+                    "chisel_1.13.1_linux_amd64.gz",
+                    "7bf37f8e577d702eecf8c479d56a8aef14f75a34e46d0c91f5072dca47be4c61",
                 ),
                 ("linux", "aarch64") => (
-                    "chisel_1.12.0_linux_arm64.gz",
-                    "2ec6152cd2c74fe0146d4d79e4e7aa174521368c56e433d55e023a92ea404ec3",
+                    "chisel_1.13.1_linux_arm64.gz",
+                    "6b820301588e7ba20929d9305a687cd8a960ba6fd087dcdf4c9616d2c995bc6b",
                 ),
                 ("macos", "aarch64") => (
-                    "chisel_1.12.0_darwin_arm64.gz",
-                    "707a4b932eea214765146504a0df246cefc415b4297af65a80dd67cf69ba85a9",
+                    "chisel_1.13.1_darwin_arm64.gz",
+                    "83bb6be45b741cc6e392731fd84a73100cdfcea8f9bab4e8677195b965f441e8",
                 ),
                 ("macos", "x86_64") => (
-                    "chisel_1.12.0_darwin_amd64.gz",
-                    "4aeae36c867f11c8e8c3f2b913a0e063ea3c6d29e1c14a52ed2e6eef8cfc4395",
+                    "chisel_1.13.1_darwin_amd64.gz",
+                    "88f5bc1907629a2e001596ded6885802bda1904fbfdd6ab84503f9c702219c6e",
                 ),
-                (os, arch) => panic!("unsupported platform for Chisel v1.12.0: {os}/{arch}"),
+                (os, arch) => panic!("unsupported platform for Chisel v1.13.1: {os}/{arch}"),
             };
             let url =
-                format!("https://github.com/jpillora/chisel/releases/download/v1.12.0/{asset}");
+                format!("https://github.com/jpillora/chisel/releases/download/v1.13.1/{asset}");
             let mut response = ureq::get(&url)
                 .call()
                 .unwrap_or_else(|error| panic!("download {url}: {error}"));
@@ -88,7 +88,7 @@ fn relay_binary() -> &'static PathBuf {
                 .as_reader()
                 .read_to_end(&mut compressed)
                 .unwrap();
-            let actual_sha256 = format!("{:x}", Sha256::digest(&compressed));
+            let actual_sha256 = base16ct::lower::encode_string(&Sha256::digest(&compressed));
             assert_eq!(
                 actual_sha256, expected_sha256,
                 "checksum mismatch for {asset}"

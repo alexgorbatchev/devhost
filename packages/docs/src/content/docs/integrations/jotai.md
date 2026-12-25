@@ -8,17 +8,15 @@ Inspect atoms and time-travel through state changes from the same toolbar you us
 
 | Package              | Tested version |
 | -------------------- | -------------- |
-| `jotai-devtools`     | 0.14.0         |
-| `jotai`              | 2.20.3         |
+| `jotai-devtools`     | 0.15.1         |
+| `jotai`              | 3.1.1          |
 | `react`, `react-dom` | 19.3.1         |
 
-Other versions are untested. `jotai-devtools` 0.15.0 fails TypeScript checks (TS7016) because its package points at a type file it does not ship.
-
-`jotai-devtools` depends on `react-json-tree` 0.18.0, which declares React peers only up to 18, so your package manager may warn about React 19 or refuse to install without allowing it.
+Other versions are untested.
 
 ## Set up
 
-1. Install `jotai@2.20.3` and `jotai-devtools@0.14.0` in your app.
+1. Install `jotai@3.1.1` and `jotai-devtools@0.15.1` in your app.
 2. Keep `[devtools.externalToolbars].enabled = true` (the default) in `devhost.toml`.
 3. Import `jotai-devtools` before you create a custom store, import its stylesheet, and give `Provider` and `DevTools` the same store:
 
@@ -63,5 +61,5 @@ Setting `[devtools.externalToolbars].enabled = false` brings back the native lau
 - Reordering panels keeps their numbers. A removed or remounted panel gets a new number, and numbering starts over when the page reloads.
 - All panels share Jotai's saved preferences, so a remounted panel can open in the last saved state.
 - Open panels can overlap; close one from the toolbar to reach another. devhost does not reposition panels.
-- `jotai-devtools` 0.14.0 logs a tree-shaking deprecation warning in development, even with the recommended setup.
+- `jotai-devtools` 0.15.1 logs a tree-shaking deprecation warning in development, even with the recommended setup.
 - devhost does not create or instrument stores or collect atom data.

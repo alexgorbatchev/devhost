@@ -159,7 +159,6 @@ enabled = true
 # - `"webstorm"`: open WebStorm via its browser URL handler.
 ide = "vscode"
 
-
 [devtools.externalToolbars]
 # `enabled` controls whether devhost aggregates detected third-party devtools launcher buttons.
 # - `true` (default): hide supported native launcher buttons and re-render them inside the devhost overlay.

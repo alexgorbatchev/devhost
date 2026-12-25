@@ -104,7 +104,7 @@ sys.exit(4)
     assert!(emitted.contains(&"40"), "{console}");
     let manifest = fs::canonicalize(project.join("devhost.toml")).unwrap();
     let digest = Sha256::digest(manifest.to_string_lossy().as_bytes());
-    let stem = format!("stack-{digest:x}");
+    let stem = format!("stack-{}", base16ct::lower::encode_string(&digest));
     let retained = runtime.state().join("logs").join(format!("{stem}.log"));
     assert!(console.contains(retained.to_str().unwrap()), "{console}");
     let log = fs::read_to_string(retained).unwrap();

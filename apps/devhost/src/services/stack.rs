@@ -2412,10 +2412,9 @@ fn stack_access_log_name(manifest: &ResolvedManifest) -> String {
     if manifest.manifest_path.as_os_str().is_empty() {
         return manifest.name.clone();
     }
-    let key = format!(
-        "{:x}",
-        Sha256::digest(manifest.manifest_path.as_os_str().as_encoded_bytes())
-    );
+    let key = base16ct::lower::encode_string(&Sha256::digest(
+        manifest.manifest_path.as_os_str().as_encoded_bytes(),
+    ));
     format!("stack-{}", &key[..12])
 }
 

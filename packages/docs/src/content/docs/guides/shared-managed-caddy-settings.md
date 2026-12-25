@@ -41,14 +41,14 @@ A dotfiles manager can own this file and link it into the selected config direct
 
 ```toml
 [caddy]
-http = true          # also serve every route over plain HTTP
+http = true # also serve every route over plain HTTP
 httpPort = 8080
 httpsPort = 4443
 stackDirectoryHost = "stacks.localhost"
 stackDirectoryAllowRemote = false
 bindHost = "0.0.0.0"
 adminAddress = "127.0.0.1:22000"
-cdnCache = false     # keep CDNs from storing responses
+cdnCache = false # keep CDNs from storing responses
 ```
 
 | Key                         | Default               | Meaning                                                                             |

@@ -3,7 +3,8 @@ use std::path::Path;
 use sysinfo::{DiskRefreshKind, Disks};
 
 pub(super) fn read() -> Result<Value, String> {
-    let disks = Disks::new_with_refreshed_list_specifics(DiskRefreshKind::nothing().with_storage());
+    let disks = Disks::new_with_refreshed_list_specifics(DiskRefreshKind::nothing().with_storage())
+        .map_err(|error| format!("listing disks: {error}"))?;
     #[cfg(target_os = "linux")]
     {
         // sysinfo includes virtual mounts such as Docker overlays; filter to
@@ -13,7 +14,7 @@ pub(super) fn read() -> Result<Value, String> {
         let supported = storage_filesystems(&supported);
         let mut seen = std::collections::BTreeSet::new();
         let mut mounts = Vec::new();
-        for disk in disks.list() {
+        for disk in &disks {
             if disk.name() == "none"
                 || !disk
                     .file_system()
@@ -55,7 +56,6 @@ pub(super) fn read() -> Result<Value, String> {
     #[cfg(not(target_os = "linux"))]
     {
         let disk = disks
-            .list()
             .iter()
             .find(|disk| disk.mount_point() == Path::new("/"))
             .ok_or("root filesystem is unavailable")?;

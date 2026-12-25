@@ -171,9 +171,11 @@ function readCompletionResult(options: IConfigEditorViewOptions, context: Comple
 
   return {
     from: completions.from,
-    options: completions.options.map(
-      (option): Completion => ({ apply: option.apply, label: option.label, type: completionTypes[option.kind] }),
-    ),
+    options: completions.options.map((option): Completion => ({
+      apply: option.apply,
+      label: option.label,
+      type: completionTypes[option.kind],
+    })),
     validFor: typedWordPattern,
   };
 }

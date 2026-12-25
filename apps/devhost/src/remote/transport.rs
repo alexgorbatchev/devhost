@@ -348,7 +348,7 @@ pub(super) fn tunnel_connector() -> io::Result<hyper_rustls::HttpsConnector<Http
     tcp.enforce_http(false);
     tcp.set_nodelay(true);
     Ok(hyper_rustls::HttpsConnectorBuilder::new()
-        .with_native_roots()?
+        .with_provider_and_native_roots(crate::tls_provider())?
         .https_or_http()
         .enable_http1()
         .wrap_connector(tcp))

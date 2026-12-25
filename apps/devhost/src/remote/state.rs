@@ -211,8 +211,10 @@ pub(super) fn lease_path(dir: &Path, record: &LeaseRecord) -> PathBuf {
         "\n{}\n{}",
         record.owner.pid, record.owner.start_identity
     ));
-    dir.join("leases")
-        .join(format!("{:x}.json", hash.finalize()))
+    dir.join("leases").join(format!(
+        "{}.json",
+        base16ct::lower::encode_string(&hash.finalize())
+    ))
 }
 
 pub(super) fn remove_file(path: &Path) -> io::Result<()> {

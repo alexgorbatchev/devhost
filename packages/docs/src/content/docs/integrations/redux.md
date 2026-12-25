@@ -8,9 +8,9 @@ The **Redux** toolbar entry opens the full Redux DevTools inspector in a popup f
 
 | Package                                     | Tested version |
 | ------------------------------------------- | -------------- |
-| `@reduxjs/toolkit`                          | 2.13.0         |
-| `@redux-devtools/instrument`                | 3.0.0          |
-| `zustand`                                   | 5.0.15         |
+| `@reduxjs/toolkit`                          | 2.17.0         |
+| `@redux-devtools/instrument`                | 3.0.1          |
+| `zustand`                                   | 5.1.1          |
 | Redux DevTools browser extension (optional) | 3.2.10         |
 
 Other versions are untested. The browser must allow popups from your app's origin.
@@ -23,7 +23,7 @@ Other versions are untested. The browser must allow popups from your app's origi
 
 ### Redux Toolkit
 
-If the store has no Redux DevTools instrumentation yet, install `@redux-devtools/instrument@3.0.0` and add it once. This example targets a Vite app:
+If the store has no Redux DevTools instrumentation yet, install `@redux-devtools/instrument@3.0.1` and add it once. This example targets a Vite app:
 
 ```js
 import { configureStore, createSlice } from "@reduxjs/toolkit";

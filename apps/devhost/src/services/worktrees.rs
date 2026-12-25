@@ -39,7 +39,7 @@ struct Group {
 }
 
 pub(super) fn key(path: &Path) -> String {
-    format!("{:x}", Sha256::digest(path.as_os_str().as_encoded_bytes()))
+    base16ct::lower::encode_string(&Sha256::digest(path.as_os_str().as_encoded_bytes()))
 }
 
 fn path_text(path: &Path) -> Result<String, String> {
@@ -538,5 +538,5 @@ fn occupant_id(owner: &LiveStack) -> String {
         owner.started_at,
         owner.manifest_files.join("\0")
     );
-    format!("{:x}", Sha256::digest(value.as_bytes()))
+    base16ct::lower::encode_string(&Sha256::digest(value.as_bytes()))
 }

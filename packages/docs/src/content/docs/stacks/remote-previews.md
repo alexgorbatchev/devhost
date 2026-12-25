@@ -59,7 +59,7 @@ Save this as `compose.yaml`:
 ```yaml
 services:
   relay:
-    image: ghcr.io/jpillora/chisel:1.12.0
+    image: ghcr.io/jpillora/chisel:1.13.1
     restart: unless-stopped
     user: "${RELAY_UID:?Set RELAY_UID in .env}:${RELAY_GID:?Set RELAY_GID in .env}"
     read_only: true
@@ -116,7 +116,7 @@ Run `openssl rand -hex 32` twice to generate **two different passwords**, one fo
 }
 ```
 
-These [Chisel authorization rules](https://github.com/jpillora/chisel/tree/v1.12.0#authentication) let the laptop open only `0.0.0.0:18081` and the devbox only `0.0.0.0:18082` inside the relay container. Keep the anchors and JSON escaping. Do not use an empty auth file, a wildcard rule, or the same credential on both machines.
+These [Chisel authorization rules](https://github.com/jpillora/chisel/tree/v1.13.1#authentication) let the laptop open only `0.0.0.0:18081` and the devbox only `0.0.0.0:18082` inside the relay container. Keep the anchors and JSON escaping. Do not use an empty auth file, a wildcard rule, or the same credential on both machines.
 
 ```bash
 chmod 600 relay/users.json
@@ -290,7 +290,7 @@ Stop affected stacks before changing machine routing settings (`domainSuffix` or
 
 The gateway terminates public HTTPS and sends preview requests, preserving the original hostname, to the machine's assigned reverse listener. The Chisel endpoint uses machine authentication; preview hostnames use browser authentication at the gateway. With Cloudflare Tunnel, both endpoints can be reached through outbound connections from the lab.
 
-- Run a compatible Chisel server with reverse forwarding enabled and a persistent server key. devhost embeds Chisel 1.12.0.
+- Run a compatible Chisel server with reverse forwarding enabled and a persistent server key. devhost includes a connector that speaks the Chisel 1.12 protocol.
 - Restrict each machine credential to its exact reverse listener, for example the anchored auth-file rule `^R:0\.0\.0\.0:18081$`. The listener binds to all interfaces inside the relay's network namespace so the gateway proxy can reach it. Keep it on a private network rather than publishing the port on the host.
 - Route that machine's public hostname suffix to its assigned listener. Point DNS at the public gateway and supply a certificate covering the resulting names.
 - Support WebSocket upgrades on the connector endpoint and preview routes. Apply browser login to the preview routes; an interactive login page on the connector endpoint prevents connection.

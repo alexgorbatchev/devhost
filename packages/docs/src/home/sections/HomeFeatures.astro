@@ -37,13 +37,11 @@ const features = [
 <section class="features">
   <h2>The rest of it.</h2>
   <ul>
-    {
-      features.map(({ title, text, path }) => (
-        <li>
-          <a href={`${base}/${path}`}>{title}</a>
-          <p>{text}</p>
-        </li>
-      ))
-    }
+    {features.map(({ title, text, path }) => (
+      <li>
+        <a href={`${base}/${path}`}>{title}</a>
+        <p>{text}</p>
+      </li>
+    ))}
   </ul>
 </section>

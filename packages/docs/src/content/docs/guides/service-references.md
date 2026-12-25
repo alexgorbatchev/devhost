@@ -60,7 +60,7 @@ To wait for an HTTP response instead, give `http` a path. It is a shorthand for 
 
 ```toml
 [services.api.health]
-http = "/health?ready=1"   # same as "{{ services.api.url }}/health?ready=1"
+http = "/health?ready=1" # same as "{{ services.api.url }}/health?ready=1"
 timeout = 60000
 ```
 

@@ -28,25 +28,32 @@ const ducksJson = JSON.stringify(
     <div class="pane manifest-pane">
       <div class="pane-bar">
         <span class="pane-title">devhost.toml</span>
-        <span class="pane-note" data-stack-saved>saved</span>
+        <span class="pane-note" data-stack-saved>
+          saved
+        </span>
         <button class="pane-action" type="button" data-stack-typo>
-          <HomeIcon name="zap" /><span data-label>Make a typo</span>
+          <HomeIcon name="zap" />
+          <span data-label>Make a typo</span>
         </button>
       </div>
       <div class="manifest">
-        <div><i>name</i> = <b>"shop"</b></div>
-        {
-          SERVICES.map(({ name, port, dependsOn }) => (
-            <div class="manifest-table" data-source={name}>
-              <div class="manifest-heading">[services.{name}]</div>
-              <div>
-                <i>command</i> = <b>["bun", "run", "{name}"]</b>
-              </div>
-              <div>
-                <i>port</i> = {port}
-              </div>
-              <div>
-                <i>host</i> = <span class="manifest-host"><b>"</b><input
+        <div>
+          <i>name</i> = <b>"shop"</b>
+        </div>
+        {SERVICES.map(({ name, port, dependsOn }) => (
+          <div class="manifest-table" data-source={name}>
+            <div class="manifest-heading">[services.{name}]</div>
+            <div>
+              <i>command</i> = <b>["bun", "run", "{name}"]</b>
+            </div>
+            <div>
+              <i>port</i> = {port}
+            </div>
+            <div>
+              <i>host</i> ={" "}
+              <span class="manifest-host">
+                <b>"</b>
+                <input
                   data-host={name}
                   value={INITIAL_HOSTS[name]}
                   aria-label={`Host of the ${name} service`}
@@ -54,41 +61,48 @@ const ducksJson = JSON.stringify(
                   autocapitalize="none"
                   spellcheck="false"
                   maxlength="24"
-                /><b>"</b></span>
-              </div>
-              {dependsOn.length > 0 && (
-                <div>
-                  <i>dependsOn</i> = <b>{JSON.stringify(dependsOn)}</b>
-                </div>
-              )}
+                />
+                <b>"</b>
+              </span>
             </div>
-          ))
-        }
+            {dependsOn.length > 0 && (
+              <div>
+                <i>dependsOn</i> = <b>{JSON.stringify(dependsOn)}</b>
+              </div>
+            )}
+          </div>
+        ))}
       </div>
       <p class="manifest-rejection" role="alert" data-stack-rejection hidden></p>
     </div>
 
     <div class="pane browser-pane">
       <div class="pane-bar">
-        <span class="browser-address"><HomeIcon name="lock" /><span data-stack-address>shop.localhost</span></span>
+        <span class="browser-address">
+          <HomeIcon name="lock" />
+          <span data-stack-address>shop.localhost</span>
+        </span>
       </div>
       <div class="browser-page">
         <div class="shop" data-app="web">
-          <div class="shop-bar"><strong>Quack &amp; Co.</strong><span>Cart (<span data-shop-cart>0</span>)</span></div>
+          <div class="shop-bar">
+            <strong>Quack &amp; Co.</strong>
+            <span>
+              Cart (<span data-shop-cart>0</span>)
+            </span>
+          </div>
           <p class="shop-title">Debugging partners who never interrupt.</p>
           <ul>
-            {
-              ducks.map(({ id, name, price, accessory }) => (
-                <li>
-                  <DuckPicture accessory={accessory} />
-                  <strong>{name}</strong>
-                  <span>{price}</span>
-                  <button type="button" data-shop-add={id} aria-label={`Add ${name} to the cart`}>
-                    Add to cart
-                  </button>
-                </li>
-              ))
-            }
+            {ducks.map(({ id, name, price, accessory }) => (
+              <li>
+                <DuckPicture accessory={accessory} />
+                <strong>{name}</strong>
+                <span>{price}</span>
+                <button type="button" data-shop-add={id} aria-label={`Add ${name} to the cart`}>
+                  Add to cart
+                </button>
+              </li>
+            ))}
           </ul>
         </div>
         <div class="api-app" data-app="api" hidden>
@@ -98,17 +112,21 @@ const ducksJson = JSON.stringify(
         <div class="admin-app" data-app="admin" hidden>
           <table>
             <caption>Duck inventory</caption>
-            <thead><tr><th scope="col">Duck</th><th scope="col">Price</th><th scope="col">In stock</th></tr></thead>
+            <thead>
+              <tr>
+                <th scope="col">Duck</th>
+                <th scope="col">Price</th>
+                <th scope="col">In stock</th>
+              </tr>
+            </thead>
             <tbody>
-              {
-                ducks.map(({ name, price, stock }) => (
-                  <tr>
-                    <td>{name}</td>
-                    <td>{price}</td>
-                    <td>{stock}</td>
-                  </tr>
-                ))
-              }
+              {ducks.map(({ name, price, stock }) => (
+                <tr>
+                  <td>{name}</td>
+                  <td>{price}</td>
+                  <td>{stock}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>
@@ -116,37 +134,37 @@ const ducksJson = JSON.stringify(
           <p class="status-title" data-status-title></p>
           <p data-status-message></p>
           <button class="button button-primary" type="button" data-status-restart>
-            <HomeIcon name="restart" /><span data-label>Restart</span>
+            <HomeIcon name="restart" />
+            <span data-label>Restart</span>
           </button>
           <pre data-status-log></pre>
         </div>
       </div>
       <ul class="services" aria-label="Services in this stack">
-        {
-          SERVICES.map(({ name }) => (
-            <li data-service={name} data-phase="ready">
-              <button class="service-open" type="button" data-service-open aria-pressed={name === "web"}>
-                <span class="service-name">
-                  {name} <span class="service-phase" data-service-phase>
-                    ready
-                  </span>
+        {SERVICES.map(({ name }) => (
+          <li data-service={name} data-phase="ready">
+            <button class="service-open" type="button" data-service-open aria-pressed={name === "web"}>
+              <span class="service-name">
+                {name}{" "}
+                <span class="service-phase" data-service-phase>
+                  ready
                 </span>
-                <span class="service-host" data-service-host>
-                  {INITIAL_HOSTS[name]}.localhost
-                </span>
-              </button>
-              <button class="service-action" type="button" data-service-action data-action="crash">
-                <span class="action-crash">
-                  <HomeIcon name="zap" />
-                </span>
-                <span class="action-restart">
-                  <HomeIcon name="restart" />
-                </span>
-                <span data-label>Crash {name}</span>
-              </button>
-            </li>
-          ))
-        }
+              </span>
+              <span class="service-host" data-service-host>
+                {INITIAL_HOSTS[name]}.localhost
+              </span>
+            </button>
+            <button class="service-action" type="button" data-service-action data-action="crash">
+              <span class="action-crash">
+                <HomeIcon name="zap" />
+              </span>
+              <span class="action-restart">
+                <HomeIcon name="restart" />
+              </span>
+              <span data-label>Crash {name}</span>
+            </button>
+          </li>
+        ))}
       </ul>
     </div>
 
@@ -154,11 +172,14 @@ const ducksJson = JSON.stringify(
       <div class="pane-bar">
         <span class="pane-title">Terminal</span>
         <button class="pane-action" type="button" data-stack-power>
-          <HomeIcon name="power" /><span data-label>devhost stop</span>
+          <HomeIcon name="power" />
+          <span data-label>devhost stop</span>
         </button>
       </div>
       <div class="terminal" role="log" aria-label="Stack output" tabindex="0" data-stack-log>
-        <div class="terminal-line"><span class="terminal-prompt">$ </span>devhost start</div>
+        <div class="terminal-line">
+          <span class="terminal-prompt">$ </span>devhost start
+        </div>
       </div>
     </div>
   </div>

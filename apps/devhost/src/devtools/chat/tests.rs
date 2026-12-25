@@ -324,8 +324,10 @@ fn panel_recovers_corrupt_state_and_reports_unwritable_storage() {
         .join("chat-panels");
     fs::create_dir_all(&directory).unwrap();
     let path = directory.join(format!(
-        "{:x}.json",
-        Sha256::digest(manifest.manifest_path.as_os_str().as_encoded_bytes())
+        "{}.json",
+        base16ct::lower::encode_string(&Sha256::digest(
+            manifest.manifest_path.as_os_str().as_encoded_bytes()
+        ))
     ));
     // Verify the panel store directory, manifest SHA-256 filename, and JSON shape.
     fs::write(&path, r#"{"position":{"left":123,"top":45}}"#).unwrap();

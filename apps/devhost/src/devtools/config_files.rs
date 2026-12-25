@@ -47,7 +47,7 @@ struct SaveRequest {
 }
 
 fn version(content: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(content))
+    base16ct::lower::encode_string(&Sha256::digest(content))
 }
 
 pub(super) fn read_file(path: PathBuf, kind: &'static str) -> Result<ConfigFile, String> {

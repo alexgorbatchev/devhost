@@ -94,17 +94,14 @@ fn sample(handle: &RuntimeHandle, stopped: &AtomicBool, signal: &Signal) {
             values = [None, None, None];
             next = [Instant::now(); 3];
             failing = [false; 3];
-            system = selected
-                .iter()
-                .any(|interval| !interval.is_zero())
-                .then(System::new);
+            system = None;
         }
         for index in 0..3 {
             if selected[index].is_zero() || Instant::now() < next[index] {
                 continue;
             }
             next[index] = Instant::now() + selected[index];
-            let result = read(index, system.as_mut().expect("enabled sampler"));
+            let result = read(index, &mut system);
             if let Err(error) = &result
                 && !failing[index]
             {
@@ -159,7 +156,15 @@ fn sample(handle: &RuntimeHandle, stopped: &AtomicBool, signal: &Signal) {
     }
 }
 
-fn read(index: usize, system: &mut System) -> Result<Value, String> {
+fn read(index: usize, system: &mut Option<System>) -> Result<Value, String> {
+    if index == 2 {
+        return super::resource_disk::read();
+    }
+    if system.is_none() {
+        *system =
+            Some(System::new().map_err(|error| format!("initialize system sampler: {error}"))?);
+    }
+    let system = system.as_mut().expect("initialized system sampler");
     match index {
         0 => {
             system.refresh_cpu_usage();
@@ -173,7 +178,7 @@ fn read(index: usize, system: &mut System) -> Result<Value, String> {
             system.refresh_memory_specifics(MemoryRefreshKind::nothing().with_ram());
             space(system.used_memory(), system.total_memory())
         }
-        _ => super::resource_disk::read(),
+        _ => unreachable!("unknown resource sampler"),
     }
 }
 

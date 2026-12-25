@@ -94,7 +94,14 @@ fn verify_https_health(trusted_certificate: bool) {
         );
         cert.clone()
     };
-    let mut tls = rustls::ServerConfig::builder()
+    #[expect(
+        deprecated,
+        reason = "Verify health checks using the configured release TLS provider"
+    )]
+    let provider = rustls::crypto::ring::default_provider();
+    let mut tls = rustls::ServerConfig::builder_with_provider(Arc::new(provider))
+        .with_safe_default_protocol_versions()
+        .unwrap()
         .with_no_client_auth()
         .with_single_cert(
             vec![rustls_pki_types::CertificateDer::from_pem_file(&cert).unwrap()],

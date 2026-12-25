@@ -44,10 +44,9 @@ pub(in crate::devtools) async fn serve(
     if manifest.manifest_path.as_os_str().is_empty() {
         return diagnostic(StatusCode::NOT_FOUND, "404 page not found");
     }
-    let key = format!(
-        "{:x}",
-        Sha256::digest(manifest.manifest_path.as_os_str().as_encoded_bytes())
-    );
+    let key = base16ct::lower::encode_string(&Sha256::digest(
+        manifest.manifest_path.as_os_str().as_encoded_bytes(),
+    ));
     let caddy_dir = handle.live.caddy_dir();
     let state_dir = caddy_dir.parent().unwrap_or(&caddy_dir);
     let path = state_dir.join("chat-panels").join(format!("{key}.json"));

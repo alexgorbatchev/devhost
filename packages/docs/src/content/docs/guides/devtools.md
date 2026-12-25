@@ -121,13 +121,13 @@ Change what is shown and how often:
 
 ```toml
 [devtools.resources]
-pollInterval = "5s"      # all three readouts
+pollInterval = "5s" # all three readouts
 
 [devtools.resources.cpu]
-pollInterval = "1s"      # just this one
+pollInterval = "1s" # just this one
 
 [devtools.resources.memory]
-enabled = false          # hide one readout
+enabled = false # hide one readout
 ```
 
 `pollInterval` is a duration of at least `"250ms"`, such as `"500ms"`, `"5s"`, or `"1m"`. A readout uses its own value, then the shared one, then its default. `[devtools.resources].enabled = false` hides all three and stops sampling.
@@ -167,7 +167,7 @@ When a save of a manifest or `config.toml` is rejected, from the editor or any o
 
 ```toml
 [devtools.editor]
-ide = "vscode"   # or "vscode-insiders", "cursor", "webstorm"
+ide = "vscode" # or "vscode-insiders", "cursor", "webstorm"
 ```
 
 devhost opens the editor through its URL handler. To highlight the element under your editor's cursor instead, see [Highlight source locations](../react-highlight/).

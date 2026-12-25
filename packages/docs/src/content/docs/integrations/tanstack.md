@@ -6,14 +6,14 @@ Inspect queries, routes, and other TanStack state from the devhost toolbar. **Qu
 
 ## Requirements
 
-| Tool                | Host library                          | Devtools package                                                                  |
-| ------------------- | ------------------------------------- | --------------------------------------------------------------------------------- |
-| Query (standalone)  | `@tanstack/react-query` **5.99.0**    | `@tanstack/react-query-devtools` **5.99.0**                                       |
-| Router (standalone) | `@tanstack/react-router` **1.168.21** | `@tanstack/react-router-devtools` **1.166.13**                                    |
-| Unified shell       | —                                     | `@tanstack/react-devtools` **0.10.13** (`@tanstack/devtools` **0.15.0**)          |
-| Form plugin         | `@tanstack/react-form` **1.33.5**     | `@tanstack/react-form-devtools` **0.2.34**                                        |
-| Table plugin        | `@tanstack/react-table` **9.2.6**     | `@tanstack/react-table-devtools` **9.2.5**                                        |
-| Pacer plugin        | `@tanstack/pacer` **0.23.1**          | `@tanstack/react-pacer-devtools` **0.9.1** (`@tanstack/pacer-devtools` **1.6.0**) |
+| Tool                | Host library                         | Devtools package                                                                  |
+| ------------------- | ------------------------------------ | --------------------------------------------------------------------------------- |
+| Query (standalone)  | `@tanstack/react-query` **5.108.10** | `@tanstack/react-query-devtools` **5.108.10**                                     |
+| Router (standalone) | `@tanstack/react-router` **1.172.1** | `@tanstack/react-router-devtools` **1.167.7**                                     |
+| Unified shell       | —                                    | `@tanstack/react-devtools` **0.10.17** (`@tanstack/devtools` **0.17.2**)          |
+| Form plugin         | `@tanstack/react-form` **1.33.6**    | `@tanstack/react-form-devtools` **0.2.35**                                        |
+| Table plugin        | `@tanstack/react-table` **9.3.8**    | `@tanstack/react-table-devtools` **9.3.3**                                        |
+| Pacer plugin        | `@tanstack/pacer` **0.23.2**         | `@tanstack/react-pacer-devtools` **0.9.2** (`@tanstack/pacer-devtools` **1.6.1**) |
 
 Tested with React 19 in development builds (`NODE_ENV=development`); other versions are untested. [TanStack Devtools is alpha](https://tanstack.com/devtools/latest/docs/overview), so its behavior can change between releases.
 

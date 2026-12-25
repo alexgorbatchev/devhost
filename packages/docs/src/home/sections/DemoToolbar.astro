@@ -4,12 +4,17 @@ import HomeIcon from "./HomeIcon.astro";
 
 <div class="demo-toolbar" data-annotations>
   <div class="annotation-layer" data-annotation-layer>
-    <div class="annotation-hover" data-annotation-hover hidden><span data-annotation-hover-label></span></div>
+    <div class="annotation-hover" data-annotation-hover hidden>
+      <span data-annotation-hover-label></span>
+    </div>
   </div>
   <div class="chat-panel" role="region" aria-label="Chat demo" id="chat-panel" data-chat-panel hidden>
     <div class="chat-bar">
-      <strong>Chat</strong><span>scripted, no agent runs</span>
-      <button type="button" aria-label="Close chat" data-chat-close><HomeIcon name="close" /></button>
+      <strong>Chat</strong>
+      <span>scripted, no agent runs</span>
+      <button type="button" aria-label="Close chat" data-chat-close>
+        <HomeIcon name="close" />
+      </button>
     </div>
     <div class="chat-body">
       <p class="chat-hint" data-chat-hint>
@@ -22,16 +27,23 @@ import HomeIcon from "./HomeIcon.astro";
         <pre tabindex="0"></pre>
       </details>
       <div class="chat-requests" data-chat-requests></div>
-      <button class="chat-undo" type="button" data-chat-undo hidden><HomeIcon name="undo" />Undo last edit</button>
+      <button class="chat-undo" type="button" data-chat-undo hidden>
+        <HomeIcon name="undo" />
+        Undo last edit
+      </button>
     </div>
   </div>
   <div class="toolbar">
-    <span class="toolbar-name"><span aria-hidden="true">dh</span>demo</span>
+    <span class="toolbar-name">
+      <span aria-hidden="true">dh</span>demo
+    </span>
     <button type="button" data-select-elements>
-      <HomeIcon name="pointer" /><span data-label>Select elements</span>
+      <HomeIcon name="pointer" />
+      <span data-label>Select elements</span>
     </button>
     <button type="button" aria-expanded="false" aria-controls="chat-panel" data-chat-toggle>
-      <HomeIcon name="chat" />Chat
+      <HomeIcon name="chat" />
+      Chat
     </button>
   </div>
 </div>

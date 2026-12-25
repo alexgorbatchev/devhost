@@ -14,6 +14,14 @@ pub mod services;
 mod sockets;
 pub mod statuspage;
 
+#[expect(
+    deprecated,
+    reason = "Ring is the configured TLS provider on all release targets"
+)]
+fn tls_provider() -> rustls::crypto::CryptoProvider {
+    rustls::crypto::ring::default_provider()
+}
+
 pub const VERSION: &str = match option_env!("DEVHOST_BUILD_VERSION") {
     Some(version) => version,
     None => "dev",

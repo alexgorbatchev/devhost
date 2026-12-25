@@ -29,27 +29,31 @@ const jars = [
       signing in to one signs you out of the other. Try it.
     </p>
     <div class="actions">
-      <button class="button" type="button" data-sign-in="shop"><HomeIcon name="key" />Sign in to shop</button>
-      <button class="button" type="button" data-sign-in="admin"><HomeIcon name="key" />Sign in to admin</button>
+      <button class="button" type="button" data-sign-in="shop">
+        <HomeIcon name="key" />
+        Sign in to shop
+      </button>
+      <button class="button" type="button" data-sign-in="admin">
+        <HomeIcon name="key" />
+        Sign in to admin
+      </button>
     </div>
   </div>
   <div class="cookies-jars" aria-live="polite">
-    {
-      jars.map(({ address, title, sessions }) => (
-        <div class="cookies-jar">
-          <h3>{title}</h3>
-          <ul>
-            {sessions.map(({ app, url }) => (
-              <li data-session={`${address}-${app}`}>
-                <span class="session-url">{url}</span>
-                <span class="session-state" data-session-state>
-                  signed out
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      ))
-    }
+    {jars.map(({ address, title, sessions }) => (
+      <div class="cookies-jar">
+        <h3>{title}</h3>
+        <ul>
+          {sessions.map(({ app, url }) => (
+            <li data-session={`${address}-${app}`}>
+              <span class="session-url">{url}</span>
+              <span class="session-state" data-session-state>
+                signed out
+              </span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    ))}
   </div>
 </section>

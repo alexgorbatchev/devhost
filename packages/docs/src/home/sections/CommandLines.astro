@@ -7,12 +7,10 @@ interface Props {
 const lines = Astro.props.text.split("\n").map((line) => `${line}\n`.split(/(?<= )/));
 ---
 
-{
-  lines.map((words) => (
-    <span class="command-line">
-      {words.map((word) => (
-        <span class="command-word" set:text={word} />
-      ))}
-    </span>
-  ))
-}
+{lines.map((words) => (
+  <span class="command-line">
+    {words.map((word) => (
+      <span class="command-word" set:text={word} />
+    ))}
+  </span>
+))}

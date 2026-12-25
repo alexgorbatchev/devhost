@@ -80,14 +80,12 @@ function readAnnotationBounds(options: IAnnotatedTabCaptureOptions): IRectSnapsh
     const rectangle = target.candidate.readRect();
     return rectangle === null ? [] : [rectangle];
   });
-  const shapes = (options.shapes ?? []).map(
-    (shape): IRectSnapshot => ({
-      x: Math.min(shape.start.x, shape.end.x) - window.scrollX - annotationStrokePadding,
-      y: Math.min(shape.start.y, shape.end.y) - window.scrollY - annotationStrokePadding,
-      width: Math.abs(shape.end.x - shape.start.x) + annotationStrokePadding * 2,
-      height: Math.abs(shape.end.y - shape.start.y) + annotationStrokePadding * 2,
-    }),
-  );
+  const shapes = (options.shapes ?? []).map((shape): IRectSnapshot => ({
+    x: Math.min(shape.start.x, shape.end.x) - window.scrollX - annotationStrokePadding,
+    y: Math.min(shape.start.y, shape.end.y) - window.scrollY - annotationStrokePadding,
+    width: Math.abs(shape.end.x - shape.start.x) + annotationStrokePadding * 2,
+    height: Math.abs(shape.end.y - shape.start.y) + annotationStrokePadding * 2,
+  }));
   return [...elements, ...shapes];
 }
 

@@ -28,7 +28,7 @@ export async function recordReactHighlight(
       const index = sourceLines.findIndex((line) => line.includes(needle));
       const line = sourceLines[index];
       assert(index >= 0 && line);
-      const locator = `${sourcePath}:${index + 1}:${line.indexOf("<") + 1}`;
+      const locator: string = `${sourcePath}:${index + 1}:${line.indexOf("<") + 1}`;
       const response = await page.request.post(`${runtime.url}/__devhost__/react-highlight/cursor`, {
         data: { locator },
         headers: { Origin: runtime.url },
