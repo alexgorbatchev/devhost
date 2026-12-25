@@ -1,13 +1,28 @@
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { build } from "astro";
 import { chromium } from "playwright";
 import type { Browser, Page } from "playwright";
 
 import { createOwnedBrowserEnvironment } from "../../../../../test-support/createOwnedBrowserEnvironment";
 
 type Cleanup = () => Promise<void>;
+
+// Astro stages prerendered assets under the working directory and renames them into outDir.
+// Run the build inside the fixture so that rename never crosses filesystems.
+if (import.meta.main && process.argv[2] === "build") {
+  const { build } = await import("astro");
+  await build({
+    configFile: false,
+    root: resolve(import.meta.dir, "../../.."),
+    site: "https://alexgorbatchev.github.io",
+    base: "/devhost",
+    outDir: resolve("dist"),
+    cacheDir: resolve("cache"),
+    publicDir: resolve("public"),
+    logLevel: "error",
+  });
+}
 
 export interface IHomePageFixture {
   browser: Browser;
@@ -26,16 +41,7 @@ export async function createHomePageFixture(): Promise<IHomePageFixture> {
     for (const cleanup of cleanups.toReversed()) await cleanup();
   };
   try {
-    await build({
-      configFile: false,
-      root: resolve(import.meta.dir, "../../.."),
-      site: "https://alexgorbatchev.github.io",
-      base: "/devhost",
-      outDir: outputPath,
-      cacheDir: join(directoryPath, "cache"),
-      publicDir: join(directoryPath, "public"),
-      logLevel: "error",
-    });
+    await Bun.$`${process.execPath} ${import.meta.path} build`.cwd(directoryPath);
     const server = Bun.serve({
       hostname: "127.0.0.1",
       port: 0,
