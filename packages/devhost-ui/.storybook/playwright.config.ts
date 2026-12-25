@@ -20,7 +20,7 @@ export default defineConfig({
   use: { baseURL: url },
   webServer: {
     cwd: resolve(import.meta.dirname, ".."),
-    command: `bun ./node_modules/.bin/storybook dev --ci --no-open --host 127.0.0.1 --port ${port} --exact-port`,
+    command: `bun ./node_modules/.bin/storybook dev --ci --host 127.0.0.1 --port ${port} --exact-port`,
     url: `${url}/index.json`,
     timeout: 120_000,
     reuseExistingServer: false,
