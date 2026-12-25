@@ -1190,6 +1190,207 @@ fn document_injection_and_recovery_proxy() {
 }
 
 #[test]
+fn document_injection_rewrites_chunked_html_and_strips_hop_headers() {
+    use std::io::Write;
+
+    let mut gzip_html = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::default());
+    gzip_html
+        .write_all(b"<!doctype html><html><body>gzipped</body></html>")
+        .unwrap();
+    let gzip_html = gzip_html.finish().unwrap();
+
+    let chunked_body = |chunks: Vec<Vec<u8>>| {
+        Body::from_stream(futures_util::stream::iter(
+            chunks.into_iter().map(Ok::<Vec<u8>, std::io::Error>),
+        ))
+    };
+
+    let upstream_requests = Arc::new(Mutex::new(Vec::<HeaderMap>::new()));
+    let upstream_requests_ref = upstream_requests.clone();
+    let upstream = TestHttpServer::start(Router::new().fallback(any(move |req: Request<Body>| {
+        let captured = upstream_requests_ref.clone();
+        let gzip = gzip_html.clone();
+        async move {
+            captured.lock().unwrap().push(req.headers().clone());
+            match req.uri().path() {
+                "/chunked-html" => Response::builder()
+                    .status(StatusCode::OK)
+                    .header(header::CONTENT_TYPE, "text/html")
+                    .header(header::CONNECTION, "keep-alive, x-upstream-hop")
+                    .header("keep-alive", "timeout=5")
+                    .header("x-upstream-hop", "drop-me")
+                    .header("x-app-header", "keep-me")
+                    .body(chunked_body(vec![
+                        b"<!doctype html><html>".to_vec(),
+                        b"<body>hello</body></html>".to_vec(),
+                    ]))
+                    .unwrap(),
+                "/chunked-gzip-html" => {
+                    let mid = gzip.len() / 2;
+                    Response::builder()
+                        .status(StatusCode::OK)
+                        .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
+                        .header(header::CONTENT_ENCODING, "gzip")
+                        .body(chunked_body(vec![
+                            gzip[..mid].to_vec(),
+                            gzip[mid..].to_vec(),
+                        ]))
+                        .unwrap()
+                }
+                "/chunked-br-html" => Response::builder()
+                    .status(StatusCode::OK)
+                    .header(header::CONTENT_TYPE, "text/html")
+                    .header(header::CONTENT_ENCODING, "br")
+                    .body(chunked_body(vec![
+                        b"<html><body>".to_vec(),
+                        b"brotli</body></html>".to_vec(),
+                    ]))
+                    .unwrap(),
+                "/chunked-text" => Response::builder()
+                    .status(StatusCode::OK)
+                    .header(header::CONTENT_TYPE, "text/plain")
+                    .header(header::CONNECTION, "keep-alive, x-upstream-hop")
+                    .header("keep-alive", "timeout=5")
+                    .header("x-upstream-hop", "drop-me")
+                    .body(chunked_body(vec![b"plain ".to_vec(), b"text".to_vec()]))
+                    .unwrap(),
+                "/not-modified" => Response::builder()
+                    .status(StatusCode::NOT_MODIFIED)
+                    .header(header::CONTENT_TYPE, "text/html")
+                    .body(Body::empty())
+                    .unwrap(),
+                _ => (StatusCode::NOT_FOUND, "missing").into_response(),
+            }
+        }
+    })));
+
+    let inject_flag = Arc::new(AtomicBool::new(true));
+    let inject_flag_ref = inject_flag.clone();
+    let mut proxy = DocumentInjectionServer::start(DocumentInjectionOptions {
+        backend_host: "127.0.0.1".to_owned(),
+        backend_port: upstream.port,
+        should_inject: Some(Arc::new(move || inject_flag_ref.load(Ordering::SeqCst))),
+        get_recovery: None,
+        restart: None,
+        worktrees: None,
+    })
+    .expect("start DocumentInjectionServer");
+
+    let agent = test_agent();
+    let proxy_url = |path: &str| format!("http://127.0.0.1:{}{path}", proxy.port());
+
+    // Chunked HTML with toolbar injection enabled must succeed over HTTP/1.1 without conflicting framing headers.
+    let (status, headers, body) = read_response_bytes(
+        agent
+            .get(proxy_url("/chunked-html"))
+            .header("Sec-Fetch-Dest", "document")
+            .header("Connection", "keep-alive, x-request-hop")
+            .header("x-request-hop", "drop-request-hop")
+            .call()
+            .expect("chunked HTML request should succeed over HTTP/1.1"),
+    );
+    assert_eq!(status, StatusCode::OK);
+    let expected = format!(
+        r#"<!doctype html><html><body>hello<script type="module" src="{INJECTED_SCRIPT_PATH}"></script></body></html>"#
+    );
+    assert_eq!(String::from_utf8_lossy(&body), expected);
+    assert!(!headers.contains_key(header::TRANSFER_ENCODING));
+    assert_eq!(
+        headers
+            .get(header::CONTENT_LENGTH)
+            .and_then(|value| value.to_str().ok()),
+        Some(expected.len().to_string().as_str())
+    );
+    assert!(!headers.contains_key("keep-alive"));
+    assert!(!headers.contains_key("x-upstream-hop"));
+    assert_eq!(header_str(&headers, "x-app-header"), "keep-me");
+    {
+        let requests = upstream_requests.lock().unwrap();
+        assert!(!requests[0].contains_key("x-request-hop"));
+    }
+
+    // Chunked gzip-compressed HTML must decode, inject, and return a fixed-length HTTP/1.1 response.
+    let (status, headers, body) = read_response_bytes(
+        agent
+            .get(proxy_url("/chunked-gzip-html"))
+            .header("Sec-Fetch-Dest", "document")
+            .call()
+            .expect("chunked gzip HTML request"),
+    );
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(
+        String::from_utf8_lossy(&body),
+        format!(
+            r#"<!doctype html><html><body>gzipped<script type="module" src="{INJECTED_SCRIPT_PATH}"></script></body></html>"#
+        )
+    );
+    assert!(!headers.contains_key(header::TRANSFER_ENCODING));
+    assert!(!headers.contains_key(header::CONTENT_ENCODING));
+
+    // Chunked non-HTML and unsupported-encoding pass-through must stay intact and strip upstream hop headers.
+    let (status, headers, body) = read_response_bytes(
+        agent
+            .get(proxy_url("/chunked-text"))
+            .header("Sec-Fetch-Dest", "document")
+            .call()
+            .expect("chunked text passthrough"),
+    );
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, b"plain text");
+    assert!(!headers.contains_key("keep-alive"));
+    assert!(!headers.contains_key("x-upstream-hop"));
+
+    let (status, headers, body) = read_response_bytes(
+        agent
+            .get(proxy_url("/chunked-br-html"))
+            .header("Sec-Fetch-Dest", "document")
+            .call()
+            .expect("chunked brotli HTML passthrough"),
+    );
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(header_str(&headers, "content-encoding"), "br");
+    assert_eq!(body, b"<html><body>brotli</body></html>");
+
+    // Chunked HTML with injection disabled passes through untouched.
+    inject_flag.store(false, Ordering::SeqCst);
+    let (status, headers, body) = read_response_bytes(
+        agent
+            .get(proxy_url("/chunked-html"))
+            .header("Sec-Fetch-Dest", "document")
+            .call()
+            .expect("chunked HTML passthrough when disabled"),
+    );
+    assert_eq!(status, StatusCode::OK);
+    assert_eq!(body, b"<!doctype html><html><body>hello</body></html>");
+    assert!(!headers.contains_key("keep-alive"));
+    assert!(!headers.contains_key("x-upstream-hop"));
+    inject_flag.store(true, Ordering::SeqCst);
+
+    // Bodyless HTML responses (HEAD and 304) must not have a script tag injected.
+    let (status, _, body) = read_response_bytes(
+        agent
+            .head(proxy_url("/chunked-html"))
+            .header("Sec-Fetch-Dest", "document")
+            .call()
+            .expect("HEAD chunked HTML"),
+    );
+    assert_eq!(status, StatusCode::OK);
+    assert!(body.is_empty());
+
+    let (status, _, body) = read_response_bytes(
+        agent
+            .get(proxy_url("/not-modified"))
+            .header("Sec-Fetch-Dest", "document")
+            .call()
+            .expect("304 HTML"),
+    );
+    assert_eq!(status, StatusCode::NOT_MODIFIED);
+    assert!(body.is_empty());
+
+    proxy.stop();
+}
+
+#[test]
 fn request_guard_and_devtools_origin() {
     let mut ws_headers = HeaderMap::new();
     ws_headers.insert(header::UPGRADE, HeaderValue::from_static("websocket"));

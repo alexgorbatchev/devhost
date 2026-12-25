@@ -293,6 +293,7 @@ fn proxy_request<'a>(
         let (mut parts, body) = req.into_parts();
         parts.uri = target_uri;
         parts.version = Version::HTTP_11;
+        remove_hop_headers(&mut parts.headers);
         parts.headers.remove(header::ACCEPT_ENCODING);
         parts.headers.remove(header::HOST);
         parts
@@ -356,7 +357,11 @@ fn proxy_request<'a>(
             .is_some_and(|ct| ct.contains("text/html"));
 
         let (mut resp_parts, resp_body) = upstream_resp.into_parts();
-        if !state.options.inject_enabled() || !is_html {
+        remove_hop_headers(&mut resp_parts.headers);
+        let bodyless = method == Method::HEAD
+            || matches!(status, StatusCode::NO_CONTENT | StatusCode::NOT_MODIFIED)
+            || status.is_informational();
+        if !state.options.inject_enabled() || !is_html || bodyless {
             return Response::from_parts(resp_parts, Body::new(resp_body));
         }
         let encoding = resp_parts
@@ -458,6 +463,34 @@ fn inject_script_bytes(document: &[u8]) -> Vec<u8> {
 pub fn inject_devtools_script(document: &str) -> String {
     // Both the source string and the ASCII tag are valid UTF-8.
     String::from_utf8(inject_script_bytes(document.as_bytes())).expect("injection preserves UTF-8")
+}
+
+fn remove_hop_headers(headers: &mut HeaderMap) {
+    let names = headers
+        .get_all(header::CONNECTION)
+        .iter()
+        .filter_map(|value| value.to_str().ok())
+        .flat_map(|value| value.split(','))
+        .map(str::trim)
+        .filter(|name| !name.is_empty())
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
+    for name in names {
+        headers.remove(name);
+    }
+    for name in [
+        header::CONNECTION,
+        HeaderName::from_static("proxy-connection"),
+        HeaderName::from_static("keep-alive"),
+        header::PROXY_AUTHENTICATE,
+        header::PROXY_AUTHORIZATION,
+        header::TE,
+        header::TRAILER,
+        header::TRANSFER_ENCODING,
+        header::UPGRADE,
+    ] {
+        headers.remove(name);
+    }
 }
 
 fn format_host_port(host: &str, port: u16) -> String {

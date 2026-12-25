@@ -50,6 +50,18 @@ impl Backend {
                     let mut response = Response::builder()
                         .header("Content-Security-Policy", "script-src 'none'")
                         .header("Content-Security-Policy-Report-Only", "script-src 'none'");
+                    if request.uri().path() == "/chunked" {
+                        let chunks = vec![
+                            b"<html><body>".to_vec(),
+                            b"caf\xe9</body></html>".to_vec(),
+                        ];
+                        return response
+                            .header("Content-Type", "text/html; charset=iso-8859-1")
+                            .body(Body::from_stream(futures_util::stream::iter(
+                                chunks.into_iter().map(Ok::<Vec<u8>, std::io::Error>),
+                            )))
+                            .unwrap();
+                    }
                     let bytes = match request.uri().path() {
                         "/gzip" => {
                             let mut encoder = flate2::write::GzEncoder::new(
@@ -212,7 +224,7 @@ fn external_proxy_preserves_document_bytes_headers_recovery_and_backend_ownershi
     let mut process = start(&runtime, &backend);
     let script = br#"<script type="module" src="/__devhost__/inject.js"></script>"#;
     let expected = [b"<html><body>caf\xe9".as_slice(), script, b"</body></html>"].concat();
-    for path in ["/legacy", "/gzip"] {
+    for path in ["/legacy", "/gzip", "/chunked"] {
         let mut response = request(&runtime, path);
         assert_eq!(
             response.status(),
