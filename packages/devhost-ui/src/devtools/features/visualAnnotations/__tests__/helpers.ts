@@ -64,6 +64,32 @@ export function createSharedTabFixture() {
   return { document, mediaDevices: { getDisplayMedia: async () => stream }, stream, track, canvas, context };
 }
 
+export function createAnimatedToolbarFixture() {
+  const fixture = createSharedTabFixture();
+  const readPixels = CanvasRenderingContext2D.prototype.getImageData;
+  const frames = vi.spyOn(CanvasRenderingContext2D.prototype, "getImageData");
+  const prepare = async () => {
+    fixture.context.fillStyle = "blue";
+    fixture.context.fillRect(0, 0, 8, 8);
+    // Deliver the hidden page only after the reader sees the blue toolbar icon in a queued frame.
+    frames.mockImplementation(function (this: CanvasRenderingContext2D, ...args) {
+      const pixels = readPixels.apply(this, args);
+      const iconBlue = readPixels.call(this, 4, 4, 1, 1).data[2];
+      if (iconBlue === 255) {
+        fixture.context.fillStyle = "lime";
+        fixture.context.fillRect(0, 0, fixture.canvas.width, fixture.canvas.height);
+      }
+      return pixels;
+    });
+    return [new DOMRect(0, 0, innerWidth, innerHeight)];
+  };
+  const dispose = (): void => {
+    frames.mockRestore();
+    fixture.track.stop();
+  };
+  return { ...fixture, prepare, dispose };
+}
+
 export function createResizingChatCaptureFixture() {
   const fixture = createChatCaptureFixture();
   fixture.observer.disconnect();

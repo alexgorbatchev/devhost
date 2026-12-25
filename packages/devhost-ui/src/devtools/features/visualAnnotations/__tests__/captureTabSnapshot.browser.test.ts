@@ -1,7 +1,7 @@
 import { describe, expect, test, vi } from "vitest";
 
 import { captureTabSnapshot } from "../captureTabSnapshot";
-import { createSharedTabFixture, resizeSharedTab } from "./helpers";
+import { createAnimatedToolbarFixture, createSharedTabFixture, resizeSharedTab } from "./helpers";
 
 describe("captureTabSnapshot", () => {
   test("recaptures after the shared tab resizes during preparation", async () => {
@@ -65,6 +65,22 @@ describe("captureTabSnapshot", () => {
       expect(Array.from(fixture.context.getImageData(32, 12, 1, 1).data)).toEqual([0, 255, 0, 255]);
     } finally {
       bitmap.close();
+    }
+  });
+
+  test("rejects an animated toolbar in the first frame after the video reader restarts", async () => {
+    const fixture = createAnimatedToolbarFixture();
+    try {
+      const snapshot = await captureTabSnapshot(fixture);
+      const bitmap = await createImageBitmap(await (await fetch(snapshot.dataUrl)).blob());
+      try {
+        fixture.context.drawImage(bitmap, 0, 0);
+        expect(Array.from(fixture.context.getImageData(32, 12, 1, 1).data)).toEqual([0, 255, 0, 255]);
+      } finally {
+        bitmap.close();
+      }
+    } finally {
+      fixture.dispose();
     }
   });
 

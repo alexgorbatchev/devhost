@@ -25,11 +25,12 @@ export async function readSharedTabFrame(
     const constraints = readerTrack.getConstraints();
     const frameRate: ConstrainDoubleRange =
       typeof constraints.frameRate === "object" ? constraints.frameRate : { ideal: constraints.frameRate };
-    // A static display may stop delivering frames. Constrain only this reader's clone so there is always a fresh
-    // frame after snapshot preparation, without changing or stopping an explicitly opened share.
+    // Static tabs may stop delivering frames. Request prompt confirmation frames only on this reader's
+    // clone, within the share's negotiated frame rate, without changing an explicitly opened share.
+    const confirmationRate = prepare ? Math.min(10, readerTrack.getSettings().frameRate ?? 1) : 1;
     await readerTrack.applyConstraints({
       ...constraints,
-      frameRate: { ...frameRate, min: Math.max(1, frameRate.min ?? 0) },
+      frameRate: { ...frameRate, min: Math.max(1, confirmationRate, frameRate.min ?? 0) },
     });
     cancellation.throwIfAborted();
     video.srcObject = readerStream;
@@ -59,7 +60,7 @@ export async function readSharedTabFrame(
         video.srcObject = null;
         video.srcObject = readerStream;
         let hasResized = false;
-        await waitForFrame(video, readerStream, cancellation, minimumFrameTime, () => {
+        const checkFrame = (): boolean => {
           hasResized =
             video.videoWidth !== canvas.width ||
             video.videoHeight !== canvas.height ||
@@ -69,7 +70,13 @@ export async function readSharedTabFrame(
           if (hasResized) return true;
           context.drawImage(video, 0, 0);
           return hasChanged();
-        });
+        };
+        await waitForFrame(video, readerStream, cancellation, minimumFrameTime, checkFrame);
+        if (!hasResized && regions?.length) {
+          // Reattaching can retimestamp a queued frame. A spinner or tooltip can change enough pixels to pass
+          // the region check while the controls are still visible. Confirm on a frame captured after that read.
+          await waitForFrame(video, readerStream, cancellation, performance.now(), checkFrame);
+        }
         if (hasResized) {
           // A sharing infobar can change both viewport and capture dimensions. Rebuild a visible baseline and
           // prepare again; resizing the old image would make its hidden-region comparison unreliable.
