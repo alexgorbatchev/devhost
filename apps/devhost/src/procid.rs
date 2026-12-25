@@ -38,6 +38,33 @@ pub(crate) fn macos_info_identity(info: &libc::proc_bsdinfo) -> String {
 }
 
 #[cfg(target_os = "macos")]
+pub(crate) fn macos_parent_pid(pid: i32) -> io::Result<i32> {
+    let mut info = std::mem::MaybeUninit::<libc::proc_bsdshortinfo>::uninit();
+    let size = std::mem::size_of::<libc::proc_bsdshortinfo>();
+    // Short BSD info exposes the parent PID even for a root-owned SSH ancestor.
+    // SAFETY: the buffer has the size and alignment required by PROC_PIDT_SHORTBSDINFO.
+    let read = unsafe {
+        libc::proc_pidinfo(
+            pid,
+            libc::PROC_PIDT_SHORTBSDINFO,
+            0,
+            info.as_mut_ptr().cast(),
+            size as i32,
+        )
+    };
+    if read != size as i32 {
+        let error = if read > 0 {
+            io::Error::new(io::ErrorKind::InvalidData, "incomplete process information")
+        } else {
+            io::Error::last_os_error()
+        };
+        return Err(error);
+    }
+    // SAFETY: a full successful read initialized the complete buffer.
+    Ok(unsafe { info.assume_init() }.pbsi_ppid as i32)
+}
+
+#[cfg(target_os = "macos")]
 pub(crate) fn read_macos_info(pid: i32) -> io::Result<libc::proc_bsdinfo> {
     if pid <= 0 {
         return Err(io::Error::new(

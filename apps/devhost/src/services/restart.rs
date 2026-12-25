@@ -580,9 +580,7 @@ fn is_ancestor_pid(target_pid: i32) -> Result<bool, String> {
         if ancestor == target_pid {
             return Ok(true);
         }
-        ancestor = crate::procid::read_macos_info(ancestor)
-            .map_err(|error| error.to_string())?
-            .pbi_ppid as i32;
+        ancestor = crate::procid::macos_parent_pid(ancestor).map_err(|error| error.to_string())?;
     }
     Ok(false)
 }
@@ -973,17 +971,11 @@ fn capture_launch(
 ) -> Result<Option<CapturedLaunch>, String> {
     use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
-    let mut ancestor = std::process::id() as i32;
-    while ancestor > 1 {
-        if ancestor == stack.pid {
-            return Err(
-                "cannot restart an ancestor of this command; run it from a separate terminal"
-                    .to_owned(),
-            );
-        }
-        ancestor = crate::procid::read_macos_info(ancestor)
-            .map_err(|error| error.to_string())?
-            .pbi_ppid as i32;
+    if is_ancestor_pid(stack.pid)? {
+        return Err(
+            "cannot restart an ancestor of this command; run it from a separate terminal"
+                .to_owned(),
+        );
     }
     let pid = Pid::from_u32(stack.pid as u32);
     let mut system = System::new();
@@ -1154,6 +1146,15 @@ mod tests {
         os::unix::process::CommandExt,
         process::{Child, Command, Stdio},
     };
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn restart_ancestry_checks_the_full_chain_from_an_ssh_session() {
+        // SAFETY: getppid has no arguments or process side effects.
+        let parent = unsafe { libc::getppid() };
+        assert!(is_ancestor_pid(parent).unwrap());
+        assert!(!is_ancestor_pid(i32::MAX).unwrap());
+    }
 
     #[test]
     fn restart_preflight_uses_serve_arguments_and_opens_only_file_roots() {
