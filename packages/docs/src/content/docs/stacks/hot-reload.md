@@ -33,7 +33,7 @@ flowchart TD
     restore --> rejected
 ```
 
-A successful reload prints `configuration reloaded:` followed by the root manifest and every included manifest it read, relative to the root manifest's directory. Saves from editors that replace the file work the same way, and so do files that start or stop matching an `includes` pattern.
+A successful reload prints `configuration reloaded:` followed by the root manifest and every included manifest it read, relative to the root manifest's directory. Saves from editors that replace the file work the same way, and so do files that start or stop matching an `includes` pattern. If you add a matching file after a reload has read its inputs, devhost picks it up in another reload.
 
 ## When an edit is rejected
 

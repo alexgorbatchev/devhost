@@ -298,13 +298,16 @@ impl InputWatch {
 
     pub fn update(&mut self, inputs: Inputs) -> Result<(), String> {
         let mut current = InputSnapshot::take(&inputs)?;
-        // A file the last reload already covered keeps the state it had then, so a change made since then, even
-        // one made while the reload read it, still differs. New inputs start from what they are now.
-        for (path, stamp) in &mut current.files {
+        // Keep the last reload's stamp for known files. A new glob match can appear
+        // after the manifest reader returned, so only baseline new files it reported.
+        current.files.retain(|path, stamp| {
             if let Some(applied) = self.applied.files.get(path) {
                 stamp.clone_from(applied);
+                true
+            } else {
+                inputs.files.contains(path)
             }
-        }
+        });
         let directories = current.directories.clone();
         let previous: BTreeSet<_> = self
             .watcher
@@ -517,6 +520,29 @@ mod tests {
         fs::write(&path, "saved during the reload").unwrap();
         watch.update(inputs).unwrap();
         changed(&mut watch);
+    }
+
+    #[test]
+    fn manifest_watch_reloads_new_include_matches_created_during_reload() {
+        let root = tempfile::tempdir().unwrap();
+        let first = root.path().join("first.toml");
+        fs::write(&first, "initial").unwrap();
+        let inputs = Inputs {
+            files: vec![first.clone()],
+            patterns: vec![root.path().join("*.toml").display().to_string()],
+        };
+        let mut watch = InputWatch::new(inputs.clone()).unwrap();
+        let (_sender, events) = mpsc::channel();
+        watch.events = events;
+        watch.scan_interval = Duration::from_millis(20);
+
+        fs::write(&first, "edited").unwrap();
+        changed(&mut watch);
+        let second = root.path().join("second.toml");
+        fs::write(&second, "created after the reload read its inputs").unwrap();
+        watch.update(inputs).unwrap();
+        changed(&mut watch);
+        assert!(watch.applied.files.contains_key(&second));
     }
 
     #[test]
