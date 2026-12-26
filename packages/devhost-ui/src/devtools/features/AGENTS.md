@@ -36,4 +36,6 @@ This directory contains isolated, feature-specific modules for the injected devt
 
 - `../shared/` — Global styling theme, primitive UI components, and websocket clients.
 - `../AGENTS.md` — Shadow DOM CSS encapsulation rules and token usage.
-- `../../../docs/external-devtools.md` — Internal design notes for selector-based third-party devtools launcher aggregation.
+- `agentChat/AGENTS.md` — Native agent chat, assistant-ui slots/scroll, store scoping, and tab capture rules (load before editing `agentChat/`).
+- `configEditor/AGENTS.md` — CodeMirror 6 TOML editor chunk, versioned saves, and shadow-root typing rules (load before editing `configEditor/`).
+- `../../../../../docs/internal/references/external-devtools-internals.md` — Internal design notes for selector-based third-party devtools launcher aggregation and Redux integration.
