@@ -110,7 +110,7 @@ Every running stack watches the config file. The Caddy settings below reload liv
 
 If the file is invalid, or Caddy rejects the settings (for example, a port another program holds), Caddy keeps its current settings. Each stack prints `shared Caddy settings rejected` with the reason, and applies the file again on its next save.
 
-`devhost caddy start` and every stack that starts apply the file's settings. `devhost caddy stop` and `devhost caddy trust` find Caddy at the admin address it is running with, so they keep working after you change `adminAddress`.
+`devhost caddy start` and every stack that starts apply the file's settings. `devhost caddy stop` and `devhost caddy trust` find Caddy at the admin address it is running with, so they keep working after you change `adminAddress`. Neither rewrites Caddy's configuration, so both also work while another process holds `stackDirectoryHost`.
 
 ## When the last stack stops
 

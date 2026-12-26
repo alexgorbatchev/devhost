@@ -1084,9 +1084,11 @@ fn caddy_trust_and_start_error_paths_match_cli_contracts() {
         String::from_utf8_lossy(&trust_stopped.stderr)
             .contains("Managed Caddy is not running. Run 'devhost caddy start' first.")
     );
+    assert!(!root.join("state").exists());
 
     // Fake managed caddy binary failing with :443 permission denied
     let caddy_bin = root.join("state/caddy/caddy");
+    fs::create_dir_all(root.join("state/caddy")).unwrap();
     fs::write(
         &caddy_bin,
         "#!/bin/sh\necho 'listen tcp :443: bind: permission denied' >&2\nexit 1\n",

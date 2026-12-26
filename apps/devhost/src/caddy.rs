@@ -207,7 +207,7 @@ pub fn stop_in_directory(
     settings: &CaddySettings,
     output: &ServiceOutput,
 ) -> Result<(), Failure> {
-    let (_lock, running) = prepare_lifecycle(directory, settings)?;
+    let (_lock, running) = read_lifecycle(directory, settings)?;
     stop_locked(directory, &running, output)
 }
 
@@ -267,7 +267,7 @@ pub fn trust_in_directory(
     settings: &CaddySettings,
     output: &ServiceOutput,
 ) -> Result<(), Failure> {
-    let (lock, running) = prepare_lifecycle(directory, settings)?;
+    let (lock, running) = read_lifecycle(directory, settings)?;
     drop(lock);
     let address = resolve_admin_address(&running.admin_address);
     if !is_running(address) {
@@ -515,6 +515,22 @@ fn prepare_lifecycle(
     let lock = route_lock(directory)?;
     let running = files::read_running_settings(directory, settings)?;
     files::write_config(directory, &running)?;
+    Ok((lock, running))
+}
+
+/// Reads the settings Caddy runs with, creating and rendering nothing: stop and trust act on a Caddy that already
+/// runs. Every start creates the lock file, so without one there is no start to wait for.
+fn read_lifecycle(
+    directory: &Path,
+    settings: &CaddySettings,
+) -> Result<(Option<File>, CaddySettings), String> {
+    let lock = if directory.join("routes.lock").exists() {
+        Some(route_lock(directory)?)
+    } else {
+        generation::check(directory)?;
+        None
+    };
+    let running = files::read_running_settings(directory, settings)?;
     Ok((lock, running))
 }
 

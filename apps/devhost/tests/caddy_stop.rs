@@ -2,10 +2,13 @@ use std::{
     fs,
     io::{Read, Write},
     net::TcpListener,
+    os::unix::fs::PermissionsExt,
     path::Path,
-    process::Command,
+    process::{Command, Output},
     thread,
 };
+
+use devhost::{caddy, config::CaddySettings};
 
 fn command(root: &Path, args: &[&str]) -> Command {
     let mut cmd = Command::new(env!("CARGO_BIN_EXE_devhost"));
@@ -36,6 +39,21 @@ fn spawn_admin_server(requests: usize) -> (String, thread::JoinHandle<()>) {
     (address, handle)
 }
 
+/// Runs `caddy start` against a Caddy that refuses to start, which leaves the rendered configuration behind.
+fn start_with_failing_caddy(root: &Path) -> Output {
+    let launcher = root.join("state/caddy/caddy");
+    fs::create_dir_all(launcher.parent().unwrap()).unwrap();
+    fs::write(&launcher, "#!/bin/sh\nexit 1\n").unwrap();
+    fs::set_permissions(&launcher, fs::Permissions::from_mode(0o755)).unwrap();
+    let output = command(root, &["caddy", "start"])
+        .env("DEVHOST_STATE_DIR", "state")
+        .env("DEVHOST_CONFIG_DIR", "config")
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    output
+}
+
 #[test]
 fn caddy_stop_handles_not_running_stale_pid_and_applied_settings() {
     let fixture = tempfile::tempdir().unwrap();
@@ -57,6 +75,11 @@ fn caddy_stop_handles_not_running_stale_pid_and_applied_settings() {
         String::from_utf8(output.stdout).unwrap(),
         "[devhost] INFO managed caddy is not running.\n"
     );
+    assert!(!root.join("state").exists());
+
+    // A start renders the machine settings.
+    let output = start_with_failing_caddy(root);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Caddy start failed."));
     let caddyfile = fs::read_to_string(root.join("state/caddy/Caddyfile")).unwrap();
     assert!(caddyfile.contains("admin 127.0.0.1:0"));
     assert!(caddyfile.contains("http://:8080"));
@@ -75,13 +98,19 @@ fn caddy_stop_handles_not_running_stale_pid_and_applied_settings() {
             .exists()
     );
 
-    // Stale PID + applied.json removes both and renders with applied settings.
+    // Stale PID + applied.json removes both and leaves the rendered configuration alone.
     fs::write(root.join("state/caddy/caddy.pid"), "99999999").unwrap();
     fs::write(
         root.join("state/caddy/applied.json"),
         r#"{"adminAddress":"127.0.0.1:0","bindHost":"::1","httpsPort":9443}"#,
     )
     .unwrap();
+    caddy::ensure_managed_caddy_config(&root.join("state/caddy"), &CaddySettings::default())
+        .unwrap();
+    let caddyfile = fs::read_to_string(root.join("state/caddy/Caddyfile")).unwrap();
+    assert!(caddyfile.contains("default_bind [::1]"));
+    assert!(caddyfile.contains("https://:9443"));
+    fs::remove_dir_all(root.join("state/caddy/route-not-found")).unwrap();
     let output = command(root, &["caddy", "stop"])
         .env("DEVHOST_STATE_DIR", "state")
         .env("DEVHOST_CONFIG_DIR", "config")
@@ -95,9 +124,11 @@ fn caddy_stop_handles_not_running_stale_pid_and_applied_settings() {
     );
     assert!(!root.join("state/caddy/caddy.pid").exists());
     assert!(!root.join("state/caddy/applied.json").exists());
-    let caddyfile = fs::read_to_string(root.join("state/caddy/Caddyfile")).unwrap();
-    assert!(caddyfile.contains("default_bind [::1]"));
-    assert!(caddyfile.contains("https://:9443"));
+    assert_eq!(
+        fs::read_to_string(root.join("state/caddy/Caddyfile")).unwrap(),
+        caddyfile
+    );
+    assert!(!root.join("state/caddy/route-not-found").exists());
 
     // Invalid applied.json reports a parse error.
     fs::write(root.join("state/caddy/applied.json"), "{not-json").unwrap();
@@ -141,6 +172,8 @@ fn caddy_stop_rejects_foreign_instance_and_stops_managed_instance() {
 
     // With a failing fake managed caddy binary, diagnostics are forwarded.
     let caddy_dir = root.join("state/caddy");
+    assert!(!caddy_dir.exists());
+    fs::create_dir_all(&caddy_dir).unwrap();
     let fake_caddy = caddy_dir.join("caddy");
     fs::write(caddy_dir.join("caddy.pid"), "12345").unwrap();
     fs::write(
@@ -148,11 +181,7 @@ fn caddy_stop_rejects_foreign_instance_and_stops_managed_instance() {
         "#!/bin/sh\necho 'stop boom' >&2\necho 'extra detail'\nexit 1\n",
     )
     .unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&fake_caddy, fs::Permissions::from_mode(0o755)).unwrap();
-    }
+    fs::set_permissions(&fake_caddy, fs::Permissions::from_mode(0o755)).unwrap();
     let output = command(root, &["caddy", "stop"])
         .env("DEVHOST_STATE_DIR", "state")
         .env("DEVHOST_CONFIG_DIR", "config")
@@ -186,8 +215,28 @@ fn caddy_stop_rejects_foreign_instance_and_stops_managed_instance() {
     server.join().unwrap();
 }
 
+fn assert_stop_and_trust_ignore_the_stack_directory_host(root: &Path) {
+    for (action, code, message) in [
+        ("stop", 0, "managed caddy is not running."),
+        ("trust", 1, "Managed Caddy is not running."),
+    ] {
+        let output = command(root, &["caddy", action])
+            .env("DEVHOST_STATE_DIR", "state")
+            .env("DEVHOST_CONFIG_DIR", "config")
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(code), "{action}: {output:?}");
+        let text = [output.stdout, output.stderr].concat();
+        assert!(
+            String::from_utf8_lossy(&text).contains(message),
+            "{action}: {}",
+            String::from_utf8_lossy(&text)
+        );
+    }
+}
+
 #[test]
-fn caddy_stop_rejects_invalid_config_and_active_stack_directory_host_claim() {
+fn caddy_stop_rejects_invalid_config_and_only_start_rejects_a_taken_stack_directory_host() {
     let fixture = tempfile::tempdir().unwrap();
     let root = fixture.path();
     fs::create_dir_all(root.join("config")).unwrap();
@@ -276,19 +325,14 @@ fn caddy_stop_rejects_invalid_config_and_active_stack_directory_host_claim() {
         ),
     )
     .unwrap();
-    let output = command(root, &["caddy", "stop"])
-        .env("DEVHOST_STATE_DIR", "state")
-        .env("DEVHOST_CONFIG_DIR", "config")
-        .output()
-        .unwrap();
-    assert!(output.status.success(), "{:?}", output.stderr);
+    start_with_failing_caddy(root);
     let stack_dir = fs::read_to_string(state.join("stack-directory.caddy")).unwrap();
     assert!(stack_dir.contains("reverse_proxy 127.0.0.1:45123"));
     let not_found = fs::read_to_string(state.join("route-not-found/index.html")).unwrap();
     assert!(not_found.contains("https://web.localhost/app"));
     assert!(!not_found.contains("orphan.localhost"));
 
-    // Active route on stackDirectoryHost causes an error.
+    // Active route on stackDirectoryHost fails a start, not a stop or trust.
     fs::write(
         state.join("routes/.registrations/devhost.localhost.json"),
         format!(
@@ -296,20 +340,16 @@ fn caddy_stop_rejects_invalid_config_and_active_stack_directory_host_claim() {
         ),
     )
     .unwrap();
-    let output = command(root, &["caddy", "stop"])
-        .env("DEVHOST_STATE_DIR", "state")
-        .env("DEVHOST_CONFIG_DIR", "config")
-        .output()
-        .unwrap();
-    assert_eq!(output.status.code(), Some(1));
+    let output = start_with_failing_caddy(root);
     assert!(
         String::from_utf8(output.stderr)
             .unwrap()
             .contains("stack directory hostname devhost.localhost is already routed")
     );
+    assert_stop_and_trust_ignore_the_stack_directory_host(root);
     fs::remove_file(state.join("routes/.registrations/devhost.localhost.json")).unwrap();
 
-    // Active host claim on stackDirectoryHost causes an error.
+    // Active host claim on stackDirectoryHost fails a start, not a stop or trust.
     fs::create_dir_all(state.join("routes/.host-claims")).unwrap();
     fs::write(
         state.join("routes/.host-claims/devhost.localhost.json"),
@@ -318,15 +358,11 @@ fn caddy_stop_rejects_invalid_config_and_active_stack_directory_host_claim() {
         ),
     )
     .unwrap();
-    let output = command(root, &["caddy", "stop"])
-        .env("DEVHOST_STATE_DIR", "state")
-        .env("DEVHOST_CONFIG_DIR", "config")
-        .output()
-        .unwrap();
-    assert_eq!(output.status.code(), Some(1));
+    let output = start_with_failing_caddy(root);
     assert!(
         String::from_utf8(output.stderr)
             .unwrap()
             .contains("stack directory hostname devhost.localhost is already claimed")
     );
+    assert_stop_and_trust_ignore_the_stack_directory_host(root);
 }

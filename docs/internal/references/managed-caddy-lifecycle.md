@@ -17,6 +17,7 @@ Maintained internal reference for `apps/devhost/src/caddy/`. Covers shared liste
   - Route changes render for `applied.json` and reload through its admin address.
   - Only `caddy::routes::apply_managed_settings` (stack startup and a saved config file) or a managed Caddy start changes `applied.json`; `stop` removes it.
   - Without `applied.json`, no managed Caddy for that state directory is running: route changes record and render without reloading, and stack directory sync does nothing. Reloading without a record would reach whatever Caddy answers on the default admin address; the next start renders every route for its own settings.
+- `devhost caddy stop` and `devhost caddy trust` read the running settings and check for a running Caddy without creating the state directory, rendering configuration, or checking the stack directory hostname; only a start or a stack does those. They still take an existing `routes.lock` and refuse a newer restart generation.
 - Removing the last route must retain that Caddy instance's `adminAddress`, `bindHost`, and HTTP/HTTPS ports. Shutdown must not reset to default listeners or reload another instance. Keep regressions in `tests/caddy_stop.rs` and `tests/caddy_lifecycle.rs`, and exercise the real recording workflow when changing this lifecycle.
 
 ## Locking and atomic claims

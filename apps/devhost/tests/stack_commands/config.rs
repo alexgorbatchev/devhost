@@ -1,11 +1,15 @@
 use super::*;
 
 fn configured_stop(root: &Path, content: &str) -> Output {
+    configured_caddy(root, content, "stop")
+}
+
+fn configured_caddy(root: &Path, content: &str, action: &str) -> Output {
     fs::create_dir_all(root.join("config")).unwrap();
     fs::write(root.join("config/config.toml"), content).unwrap();
     Command::new(binary())
         .current_dir(root)
-        .args(["caddy", "stop"])
+        .args(["caddy", action])
         .env("AGENT", "1")
         .env("HOME", root.join("home"))
         .env_remove("USERPROFILE")
@@ -248,13 +252,11 @@ fn machine_suffix_and_listener_validation_preserves_boundaries_before_mutation()
                 "{content}"
             );
             assert!(error.is_empty(), "{content}\n{error}");
-            assert!(fixture.path().join("state/caddy/Caddyfile").exists());
-            assert!(!fixture.path().join("state/caddy/caddy.pid").exists());
         } else {
             assert!(stdout.is_empty(), "{content}\n{stdout}");
             assert!(error.contains(field), "{content}\n{error}");
-            assert!(!fixture.path().join("state").exists(), "{content}");
         }
+        assert!(!fixture.path().join("state").exists(), "{content}");
     }
 }
 
@@ -267,8 +269,17 @@ fn effective_machine_defaults_and_ordered_errors_match_the_cli_contract() {
             "[caddy]\nadminAddress = '127.0.0.1:0'\n{}",
             if http { "http = true\n" } else { "" }
         );
-        let output = configured_stop(root, &content);
-        assert!(output.status.success(), "{output:?}");
+        // A Caddy that refuses to start leaves the configuration rendered for it.
+        let launcher = root.join("state/caddy/caddy");
+        fs::create_dir_all(launcher.parent().unwrap()).unwrap();
+        fs::write(&launcher, "#!/bin/sh\nexit 1\n").unwrap();
+        fs::set_permissions(&launcher, fs::Permissions::from_mode(0o700)).unwrap();
+        let output = configured_caddy(root, &content, "start");
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stderr).contains("Caddy start failed."),
+            "{output:?}"
+        );
         let caddyfile = fs::read_to_string(root.join("state/caddy/Caddyfile")).unwrap();
         assert!(
             caddyfile.contains("default_bind 0.0.0.0 [::]"),
