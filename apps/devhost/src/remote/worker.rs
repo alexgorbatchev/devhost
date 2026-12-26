@@ -6,10 +6,12 @@ use std::{
 };
 
 use super::{
-    Settings, proxy,
+    Settings,
+    header_timeout::limit_header_time,
+    proxy,
     settings::read_credentials,
     state::{self, Owner, STARTUP_TIMEOUT, WorkerRecord},
-    transport::Connector,
+    transport::{Connector, RELAYED_CONNECTIONS_MAX},
 };
 use axum::body::Body;
 use http::{Request, Response, StatusCode};
@@ -21,6 +23,14 @@ use tokio::{
     task::JoinSet,
 };
 
+/// How long a gateway may take to send one request header.
+const HEADER_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Descriptors the worker needs at the connection limit: each relayed
+/// connection holds up to three, and the rest covers the relay connection, the
+/// listeners, and the lease and certificate files read for each request.
+const DESCRIPTORS_NEEDED: libc::rlim_t = RELAYED_CONNECTIONS_MAX as libc::rlim_t * 4;
+
 /// Serves the machine-wide connector; stack leases determine its lifetime.
 pub async fn run(state_directory: &Path) -> io::Result<()> {
     let dir = state_directory.join("remote");
@@ -28,6 +38,9 @@ pub async fn run(state_directory: &Path) -> io::Result<()> {
     lock.try_lock().map_err(|e| {
         io::Error::other(format!("another remote connector owns this machine: {e}"))
     })?;
+    if let Err(error) = raise_descriptor_limit() {
+        log_warning(&format!("could not raise the open file limit: {error}"));
+    }
     let owner = Owner::current()?;
     let result = serve(dir.clone(), owner.clone()).await;
     let cleanup = tokio::task::spawn_blocking(move || {
@@ -72,7 +85,7 @@ async fn serve(dir: PathBuf, owner: Owner) -> io::Result<()> {
     let mut connector_finished = false;
     let mut connections = JoinSet::new();
     let mut admin_connections = JoinSet::new();
-    let (upgrade_tx, mut upgrades) = mpsc::channel::<proxy::Upgrade>(128);
+    let (upgrade_tx, mut upgrades) = mpsc::channel::<proxy::Upgrade>(RELAYED_CONNECTIONS_MAX);
     let mut ticker = tokio::time::interval(Duration::from_millis(250));
     let publish_dir = dir.clone();
     let publish_record = record.clone();
@@ -89,13 +102,14 @@ async fn serve(dir: PathBuf, owner: Owner) -> io::Result<()> {
         tokio::select! {
             _ = &mut signal => break Ok(()),
             result = &mut connector => {connector_finished = true; break result;},
-            accepted = accept_preview(&proxy_listener), if connections.len() < 128 => match accepted {
+            accepted = accept_preview(&proxy_listener), if connections.len() < RELAYED_CONNECTIONS_MAX => match accepted {
                 Ok(socket) => {
                     let dir = dir.clone();
                     let upgrades = upgrade_tx.clone();
                     connections.spawn(async move {
                         let service = service_fn(move |request| proxy::serve(dir.clone(), request, upgrades.clone()));
-                        let _ = http1::Builder::new().timer(TokioTimer::new()).header_read_timeout(Duration::from_secs(10)).serve_connection(TokioIo::new(socket), service).with_upgrades().await;
+                        let (timer, socket) = limit_header_time(socket, HEADER_TIMEOUT);
+                        let _ = http1::Builder::new().timer(timer).header_read_timeout(HEADER_TIMEOUT).serve_connection(TokioIo::new(socket), service).with_upgrades().await;
                     });
                 },
                 Err(error) => break Err(error),
@@ -144,6 +158,28 @@ async fn serve(dir: PathBuf, owner: Owner) -> io::Result<()> {
     connections.shutdown().await;
     admin_connections.shutdown().await;
     result
+}
+
+/// Raises the soft open file limit to what the connection limit needs. macOS
+/// starts processes with 256, and a listener that runs out ends the worker.
+fn raise_descriptor_limit() -> io::Result<()> {
+    let mut limit = libc::rlimit {
+        rlim_cur: 0,
+        rlim_max: 0,
+    };
+    // SAFETY: limit is writable for the duration of the call.
+    if unsafe { libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    if limit.rlim_cur >= DESCRIPTORS_NEEDED {
+        return Ok(());
+    }
+    limit.rlim_cur = DESCRIPTORS_NEEDED.min(limit.rlim_max);
+    // SAFETY: limit is initialized, and its soft value is within the hard one.
+    if unsafe { libc::setrlimit(libc::RLIMIT_NOFILE, &limit) } != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
 }
 
 /// Accepts a relayed connection on the preview proxy listener, with Nagle's

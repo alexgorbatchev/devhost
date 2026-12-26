@@ -49,7 +49,7 @@ The Cargo crate lives directly in `apps/devhost/` (`Cargo.toml`, `Cargo.lock`, `
 - `src/manifest/`, `src/manifest.rs`, `src/config.rs` — manifest discovery/validation/defaults and shared machine `config.toml`
 - `src/files/`, `src/files.rs` — confined static serving and safe GFM rendering
 - `src/services/`, `src/daemon/`, `src/caddy/`, `src/procid.rs`, `src/devtools/`, `src/statuspage.rs` — core runtime subsystems (see **Subsystem instructions**)
-- `src/remote/` — remote preview relay transport (vendored `vendor/makiko`) and enrollment. Keep every WebSocket message well below Chisel's 512 KiB read limit (exceeding it closes the entire session and all open preview requests).
+- `src/remote/` — remote preview relay transport (vendored `vendor/makiko`) and enrollment. Keep every WebSocket message well below Chisel's 512 KiB read limit (exceeding it closes the entire session and all open preview requests). Time request headers from their first byte (`header_timeout.rs`), because Hyper's own header timer also closes idle keep-alive connections. Make channels past `RELAYED_CONNECTIONS_MAX` wait for a slot; a declined channel becomes a gateway `502`. Raising that limit also raises the worker's open file limit.
 - `tests/` — native integration and behavioral test suites (`tests/AGENTS.md`)
 - `scripts/buildDevtoolsBundle.ts` — embedded browser asset builder
 - Root `skills/devhost/` — the single copy of the distributed `devhost` skill (`name: devhost`, installed via `npx skills add alexgorbatchev/devhost --skill devhost`)

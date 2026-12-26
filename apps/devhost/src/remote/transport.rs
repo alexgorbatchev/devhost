@@ -3,6 +3,7 @@ use std::{
     io,
     net::SocketAddr,
     pin::Pin,
+    sync::Arc,
     task::{Context, Poll},
     time::Duration,
 };
@@ -20,13 +21,20 @@ use sha2::{Digest, Sha256};
 use tokio::{
     io::{AsyncReadExt, AsyncWrite, AsyncWriteExt},
     net::TcpStream,
-    sync::oneshot,
+    sync::{Semaphore, oneshot},
     task::JoinSet,
     time,
 };
 
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(45);
 const KEEPALIVE: Duration = Duration::from_secs(25);
+
+/// The most gateway connections served at once. Further ones wait for a slot.
+///
+/// HTTP connections, idle ones included, and WebSockets share this limit. It is
+/// above the 200 idle connections Traefik keeps to one backend by default.
+/// Raising it costs up to three file descriptors for each connection.
+pub const RELAYED_CONNECTIONS_MAX: usize = 256;
 
 /// The most bytes one WebSocket message to the relay carries.
 ///
@@ -258,6 +266,7 @@ impl Connector {
 
     pub async fn run(mut self, mut stop: oneshot::Receiver<()>) -> io::Result<()> {
         let mut connections = JoinSet::new();
+        let slots = Arc::new(Semaphore::new(RELAYED_CONNECTIONS_MAX));
         let mut keepalive = time::interval_at(time::Instant::now() + KEEPALIVE, KEEPALIVE);
         let mut ping = None;
         let result = loop {
@@ -265,9 +274,16 @@ impl Connector {
                 _ = &mut stop => break Ok(()),
                 result = &mut self.driver => break result.map_err(io::Error::other),
                 event = self.events.recv() => match event {
-                    Ok(Some(ClientEvent::Channel(channel))) if channel.channel_type == "chisel" && connections.len() < 128 => {
+                    Ok(Some(ClientEvent::Channel(channel))) if channel.channel_type == "chisel" => {
                         let destination = self.destination;
-                        connections.spawn(forward(channel, destination));
+                        let slots = slots.clone();
+                        // Declining a channel makes the gateway answer 502, so
+                        // one past the limit waits for a slot, in order.
+                        connections.spawn(async move {
+                            if let Ok(_slot) = slots.acquire().await {
+                                forward(channel, destination).await;
+                            }
+                        });
                     }
                     Ok(Some(event)) => if let Err(error) = self.verify(event) { break Err(error); },
                     Ok(None) => break Err(io::Error::other("remote connection closed")),

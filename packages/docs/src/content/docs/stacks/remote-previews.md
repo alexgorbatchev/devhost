@@ -299,6 +299,8 @@ The gateway terminates public HTTPS and sends preview requests, preserving the o
 
 The connector preserves the incoming hostname when proxying to local Caddy and verifies Caddy's certificate with its local root certificate. This lets the gateway's trusted certificate serve the browser while local TLS remains verified.
 
+The connector keeps idle gateway connections open until the gateway closes them, so a request after a pause reuses its connection. It serves up to 256 gateway connections per machine at once, counting idle connections and WebSockets; further connections wait until one closes. Keep the gateway's idle connection limit for each machine below that number.
+
 ## Troubleshooting
 
 If startup fails, read the printed stack log and the connector log under `<state>/remote/`. Check the credential file permissions, full fingerprint, assigned port, gateway reverse-forwarding permission, and WebSocket support. A browser login response on the connector endpoint is a routing error.

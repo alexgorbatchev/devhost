@@ -1,6 +1,6 @@
 use super::*;
 use cli_command_kit::Mode;
-use devhost::{caddy, config::CaddySettings, procid};
+use devhost::{caddy, config::CaddySettings, procid, remote::transport::RELAYED_CONNECTIONS_MAX};
 use std::{net::TcpStream, os::unix::fs::PermissionsExt, path::Path};
 
 struct Machine {
@@ -374,6 +374,88 @@ fn tls_request(machine: &Machine, host: &str) -> std::io::Result<String> {
     }
 }
 
+fn connect(port: u16) -> TcpStream {
+    let socket = TcpStream::connect(("127.0.0.1", port)).unwrap();
+    socket
+        .set_read_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    socket
+        .set_write_timeout(Some(Duration::from_secs(3)))
+        .unwrap();
+    socket
+}
+
+fn send_request(socket: &mut TcpStream, host: &str) {
+    write!(
+        socket,
+        "GET /note.txt HTTP/1.1\r\nHost: {host}\r\nConnection: keep-alive\r\n\r\n"
+    )
+    .unwrap();
+}
+
+/// Reads one response and leaves the connection usable for the next request.
+fn read_response(socket: &mut TcpStream) -> std::io::Result<String> {
+    let mut head = Vec::new();
+    let mut byte = [0];
+    while !head.ends_with(b"\r\n\r\n") {
+        socket.read_exact(&mut byte)?;
+        head.push(byte[0]);
+    }
+    let head = String::from_utf8(head).unwrap();
+    let length = head
+        .lines()
+        .filter_map(|line| line.split_once(':'))
+        .find(|(name, _)| name.eq_ignore_ascii_case("content-length"))
+        .map_or(0, |(_, value)| value.trim().parse().unwrap());
+    let mut body = vec![0; length];
+    socket.read_exact(&mut body)?;
+    Ok(head + &String::from_utf8(body).unwrap())
+}
+
+#[test]
+fn header_timeout_closes_partial_requests_and_spares_idle_connections() {
+    const HEADER_TIMEOUT: Duration = Duration::from_secs(10);
+
+    let relay = Relay::start();
+    let machine = Machine::new(&relay);
+    let mut stack = machine.start("idle", false);
+    let host = "idle.preview.example.test";
+    wait(|| request(relay.reverse_port, "GET", host, "/note.txt").contains("idle content"));
+
+    let mut idle = connect(relay.reverse_port);
+    let mut partial_later = connect(relay.reverse_port);
+    for socket in [&mut idle, &mut partial_later] {
+        send_request(socket, host);
+        assert!(read_response(socket).unwrap().ends_with("idle content"));
+    }
+    let started = Instant::now();
+    let silent = connect(relay.reverse_port);
+    let mut partial_first = connect(relay.reverse_port);
+    for socket in [&mut partial_first, &mut partial_later] {
+        write!(socket, "GET /note.txt HTTP/1.1\r\nHost: ").unwrap();
+    }
+    for mut socket in [silent, partial_first, partial_later] {
+        socket
+            .set_read_timeout(Some(HEADER_TIMEOUT + Duration::from_secs(5)))
+            .unwrap();
+        assert_eq!(socket.read(&mut [0]).unwrap(), 0);
+        assert!(started.elapsed() >= HEADER_TIMEOUT - Duration::from_secs(1));
+    }
+
+    // Stay idle clearly past the limit, not only up to it.
+    std::thread::sleep((HEADER_TIMEOUT + Duration::from_secs(3)).saturating_sub(started.elapsed()));
+    // The idle time does not count against a header that arrives in pieces.
+    write!(idle, "GET /note.txt HTTP/1.1\r\n").unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    write!(idle, "Host: {host}\r\n\r\n").unwrap();
+    let response = read_response(&mut idle).unwrap();
+    assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+    assert!(response.ends_with("idle content"), "{response}");
+    drop(idle);
+    stack.stop();
+    machine.wait_stopped();
+}
+
 #[test]
 fn saturated_preview_connections_leave_readiness_and_new_leases_available() {
     let relay = Relay::start();
@@ -390,33 +472,25 @@ fn saturated_preview_connections_leave_readiness_and_new_leases_available() {
         )
         .starts_with("HTTP/1.1 200")
     });
+    let host = "capacity-alpha.preview.example.test";
     let mut connections = Vec::new();
-    for _ in 0..128 {
-        let mut socket = TcpStream::connect(("127.0.0.1", relay.reverse_port)).unwrap();
-        socket
-            .set_read_timeout(Some(Duration::from_secs(3)))
-            .unwrap();
-        socket
-            .set_write_timeout(Some(Duration::from_secs(3)))
-            .unwrap();
-        write!(socket, "GET /note.txt HTTP/1.1\r\nHost: capacity-alpha.preview.example.test\r\nConnection: keep-alive\r\n\r\n").unwrap();
-        let mut response = Vec::new();
-        let mut byte = [0];
-        while !response.ends_with(b"\r\n\r\n") {
-            socket.read_exact(&mut byte).unwrap();
-            response.push(byte[0]);
-        }
-        assert!(
-            response.starts_with(b"HTTP/1.1 200"),
-            "preview response with {} held connections: {}\n{}",
-            connections.len(),
-            String::from_utf8_lossy(&response),
-            alpha.logs()
-        );
-        let mut body = vec![0; "capacity-alpha content".len()];
-        socket.read_exact(&mut body).unwrap();
-        assert_eq!(body, b"capacity-alpha content");
+    for held in 0..RELAYED_CONNECTIONS_MAX {
+        let mut socket = connect(relay.reverse_port);
+        send_request(&mut socket, host);
+        let response = read_response(&mut socket).unwrap_or_else(|error| {
+            panic!(
+                "preview response with {held} held connections: {error}\n{}",
+                alpha.logs()
+            )
+        });
+        assert!(response.starts_with("HTTP/1.1 200"), "{response}");
         connections.push(socket);
+    }
+    let mut waiting = Vec::new();
+    for _ in 0..3 {
+        let mut socket = connect(relay.reverse_port);
+        send_request(&mut socket, host);
+        waiting.push(socket);
     }
     let admin: SocketAddr = worker["adminAddress"].as_str().unwrap().parse().unwrap();
     let started = Instant::now();
@@ -424,6 +498,21 @@ fn saturated_preview_connections_leave_readiness_and_new_leases_available() {
     let mut beta = machine.start("capacity-beta", false);
     assert_eq!(machine.worker()["owner"], worker["owner"]);
     assert!(started.elapsed() < Duration::from_secs(5));
+    // Connections past the limit are neither answered nor closed meanwhile.
+    for socket in &mut waiting {
+        socket.set_nonblocking(true).unwrap();
+        let error = socket.read(&mut [0]).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::WouldBlock, "{error}");
+        socket.set_nonblocking(false).unwrap();
+    }
+    // The relay opens channels concurrently, so which one gets a freed slot
+    // first is not fixed. Free one for each before reading.
+    connections.truncate(RELAYED_CONNECTIONS_MAX - waiting.len());
+    for socket in &mut waiting {
+        let response = read_response(socket).unwrap();
+        assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+    }
+    drop(waiting);
     drop(connections);
     beta.stop();
     alpha.stop();
