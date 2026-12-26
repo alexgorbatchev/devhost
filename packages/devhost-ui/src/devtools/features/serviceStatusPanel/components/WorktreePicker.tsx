@@ -56,7 +56,7 @@ export function WorktreePicker({
     !isLoading &&
     !isBusy &&
     !hasRestartingService &&
-    repository.blockedReason === undefined &&
+    (repository.blockedReason === undefined || path === repository.configuredPath) &&
     choice?.available === true &&
     (path !== repository.selectedPath || repository.error !== undefined);
 
@@ -229,7 +229,6 @@ export function WorktreePicker({
                 isLoading ||
                 !isLoaded ||
                 hasRestartingService ||
-                repository.blockedReason !== undefined ||
                 !repository.worktrees.some((entry) => entry.path === repository.configuredPath && entry.available)
               }
               onClick={(): void => {

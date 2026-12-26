@@ -20,6 +20,15 @@ interface IRecoveryRepositoryProps {
 
 export function RecoveryRepository({ repository, isDisabled, onSelect }: IRecoveryRepositoryProps): ReactElement {
   const id = useId();
+  const isBlocked = !!repository.blockedReason;
+  // A blocked repository can still return to its configured checkout, but to no other one.
+  const isSwitchDisabled =
+    isDisabled ||
+    repository.switching ||
+    (isBlocked && repository.selectedPath === repository.configuredPath && !repository.error);
+  const canSelect = (entry: Repository["worktrees"][number]): boolean =>
+    entry.available && (!isBlocked || entry.path === repository.configuredPath);
+  const defaultPath = isBlocked ? repository.configuredPath : repository.selectedPath;
   return (
     <section data-testid="RecoveryRepository" className="flex min-w-0 flex-col gap-4">
       <form
@@ -29,28 +38,28 @@ export function RecoveryRepository({ repository, isDisabled, onSelect }: IRecove
           const path = new FormData(event.currentTarget).get("path");
           if (
             typeof path === "string" &&
-            repository.worktrees.some((entry) => entry.path === path && entry.available)
+            repository.worktrees.some((entry) => entry.path === path && canSelect(entry))
           ) {
             void onSelect({ repositoryId: repository.id, path });
           }
         }}
       >
-        <FieldSet disabled={isDisabled || repository.switching || !!repository.blockedReason}>
+        <FieldSet disabled={isSwitchDisabled}>
           <FieldLegend>{repository.name}</FieldLegend>
           <FieldGroup>
             <Field>
               <FieldLabel htmlFor={id}>Checkout</FieldLabel>
               <OptionSelect
-                key={repository.selectedPath}
+                key={defaultPath}
                 id={id}
                 name="path"
                 width="full"
-                defaultValue={repository.selectedPath}
-                disabled={isDisabled || repository.switching || Boolean(repository.blockedReason)}
+                defaultValue={defaultPath}
+                disabled={isSwitchDisabled}
                 options={repository.worktrees.map((entry) => ({
                   value: entry.path,
                   label: `${entry.branch || `Detached ${entry.head}`} · ${entry.path}${entry.reason ? ` · ${entry.reason}` : ""}`,
-                  disabled: !entry.available,
+                  disabled: !canSelect(entry),
                 }))}
               />
               {repository.blockedReason && <FieldDescription>{repository.blockedReason}</FieldDescription>}

@@ -62,7 +62,9 @@ test("serializes mutations, shows failure, and allows retry without replaying ac
 
 test("refreshes checkout ownership, posts selections, and reloads only on success", async () => {
   const { state, client } = createRecoveryFixture();
-  const repositories = [{ id: "repo", name: "shop", selectedPath: "/main", switching: false, worktrees: [] }];
+  const repositories = [
+    { id: "repo", name: "shop", configuredPath: "/main", selectedPath: "/main", switching: false, worktrees: [] },
+  ];
   state.repositories = repositories;
   client.readWorktrees.mockResolvedValue(repositories);
   const hook = renderHook(() => useRecovery(state, client));

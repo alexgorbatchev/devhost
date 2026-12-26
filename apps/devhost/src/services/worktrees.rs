@@ -205,9 +205,6 @@ impl Worktrees {
         let stack_id = self.stack_id.clone();
         let environment = self.environment.clone();
         let group = self.group_mut(id)?;
-        if !group.view.blocked_reason.is_empty() {
-            return Err(group.view.blocked_reason.clone());
-        }
         group.refresh(&caddy_dir, &stack_id, &environment)?;
         group.validate_selection(path, &environment)
     }

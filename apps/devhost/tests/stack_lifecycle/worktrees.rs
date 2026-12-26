@@ -387,6 +387,56 @@ fn unavailable_saved_checkout_starts_stopped_and_can_return_to_the_configured_ch
 }
 
 #[test]
+fn saved_checkout_blocked_by_an_external_service_can_return_to_the_configured_checkout() {
+    let fixture = tempfile::tempdir().unwrap();
+    let root = fixture.path();
+    let caddy = LiveCaddyGuard::start(root);
+    let (project, linked, body) = repository(root);
+    let mut stack = Stack::start(root, &caddy, None);
+    let id = snapshot(&caddy)["id"].clone();
+    assert_switch_ok(&caddy, &id, &linked);
+    stack.stop();
+
+    let external = TcpListener::bind("127.0.0.1:0").unwrap();
+    fs::write(
+        project.join("devhost.toml"),
+        format!(
+            "{body}[services.ext]\nmanaged = false\nport = {}\nhost = 'ext.localhost'\n",
+            external.local_addr().unwrap().port()
+        ),
+    )
+    .unwrap();
+    let mut restored = Stack::start(root, &caddy, None);
+    assert_stopped(&caddy);
+    let (status, refused) = switch(&caddy, &id, &linked);
+    assert_eq!(status, 500, "{refused}");
+    assert!(
+        refused.to_string().contains("Service ext is external"),
+        "{refused}"
+    );
+    assert_stopped(&caddy);
+
+    assert_switch_ok(&caddy, &id, &project);
+    assert_running_configured(&caddy, &project);
+    restored.stop();
+
+    let mut next = Stack::start(root, &caddy, None);
+    assert_running_configured(&caddy, &project);
+    next.stop();
+}
+
+fn assert_running_configured(caddy: &LiveCaddyGuard, project: &Path) {
+    assert_content(caddy, "main");
+    let running = snapshot(caddy);
+    assert_eq!(running["selectedPath"], project.to_str().unwrap());
+    assert_eq!(running["runningPath"], project.to_str().unwrap());
+    assert!(
+        running["error"].as_str().unwrap_or_default().is_empty(),
+        "{running}"
+    );
+}
+
+#[test]
 fn saved_checkout_blocked_by_an_invalid_manifest_starts_on_retry_and_not_on_refresh() {
     let fixture = tempfile::tempdir().unwrap();
     let root = fixture.path();

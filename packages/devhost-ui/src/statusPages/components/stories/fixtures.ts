@@ -90,6 +90,7 @@ export const fixture_owner: RecoveryOwner = {
 export const fixture_repository: RecoveryRepository = {
   id: "repo",
   name: "shop",
+  configuredPath: "/main",
   selectedPath: "/main",
   switching: false,
   worktrees: [

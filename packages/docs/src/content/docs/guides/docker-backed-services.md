@@ -28,7 +28,7 @@ devhost claims the hostname and port, waits until the port accepts connections, 
 - An external service cannot have a `command`, `injectPort`, or `port = "auto"`; routing it takes a fixed `port`.
 - Its health check can be the default TCP check, an explicit `tcp` port, or an `http` URL, but not `process`, since devhost owns no process for it.
 - The Services panel tags it `external` and offers no restart; recover it outside devhost.
-- A repository that contains an external service cannot [switch worktrees](../../stacks/worktrees/).
+- A repository that contains an external service cannot [switch to a linked worktree](../../stacks/worktrees/#checkouts-you-cannot-pick), only back to its configured checkout.
 
 To start the container from another service of the stack, add that service to `dependsOn`:
 

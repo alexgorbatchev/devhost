@@ -38,7 +38,7 @@ Keep every service of one repository pointing into the same checkout: its `cwd` 
 
 - **unavailable**: the checkout's manifest is missing or invalid, or a service directory is missing. Click the badge for the reason. The checkout the stack runs is never unavailable for these reasons: [hot reload](../hot-reload/#when-an-edit-is-rejected) checks its manifest, and an edit it rejects leaves the services running.
 - **in use**: another running stack uses that checkout's manifest. Click the badge to see that stack's name, PID, and manifest. **Open stack** opens one of its pages on Caddy's current HTTPS port, and **Stop stack** stops it so you can switch.
-- Repositories with an external service (`managed = false`) cannot switch at all, and say why.
+- Repositories with an external service (`managed = false`) cannot switch to a linked worktree, and say why. If you add one while a worktree is saved, the next start leaves the repository's services stopped. Bring them back with **Return to configured checkout** in the picker, or with **Switch worktree** on a recovery page. devhost then uses the configured checkout on later starts.
 
 The fork icon on **Worktrees** turns red when the selected checkout is unavailable or a repository reports an error. Open the panel for details.
 

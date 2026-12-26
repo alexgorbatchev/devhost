@@ -3105,7 +3105,7 @@
         const hasRestartingService = services.some((service) => service.restarting);
         const canApply =
           !isBusy &&
-          !hasExternalService &&
+          (!hasExternalService || picker.path === repository.configuredPath) &&
           !hasRestartingService &&
           (picker.path !== repository.selectedPath || repository.error !== null) &&
           repository.worktrees.some((worktree) => worktree.path === picker.path && worktree.available);

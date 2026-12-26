@@ -24,16 +24,35 @@ export const Blocked: Story = {
   args: {
     repository: {
       ...fixture_repository,
-      blockedReason: "The current checkout was deleted",
-      error: "Select an available checkout",
+      blockedReason: "Service api is external",
     },
   },
   play: async ({ args, canvasElement }): Promise<void> => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("combobox")).toBeDisabled();
-    await expect(canvas.getByText("The current checkout was deleted")).toBeVisible();
+    await expect(canvas.getByText("Service api is external")).toBeVisible();
     await expect(canvas.getByRole("button", { name: "Switch worktree" })).toBeDisabled();
     await expect(args.onSelect).not.toHaveBeenCalled();
+  },
+};
+export const BlockedSavedWorktree: Story = {
+  args: {
+    repository: {
+      ...fixture_repository,
+      selectedPath: "/feature",
+      blockedReason: "Service api is external",
+      error: "Repository services are stopped",
+    },
+  },
+  play: async ({ args, canvasElement }): Promise<void> => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByText("Service api is external")).toBeVisible();
+    await userEvent.click(canvas.getByRole("combobox", { name: "Checkout" }));
+    const body = within(canvasElement.ownerDocument.body);
+    await expect(await body.findByRole("option", { name: /\/feature$/ })).toHaveAttribute("aria-disabled", "true");
+    await userEvent.click(body.getByRole("option", { name: /\/main$/ }));
+    await userEvent.click(canvas.getByRole("button", { name: "Switch worktree" }));
+    await expect(args.onSelect).toHaveBeenCalledWith({ repositoryId: "repo", path: "/main" });
   },
 };
 export const UnavailableCheckout: Story = {

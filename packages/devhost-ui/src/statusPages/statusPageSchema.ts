@@ -13,6 +13,7 @@ const ownerSchema = z.object({
 const repositorySchema = z.object({
   id: z.string(),
   name: z.string(),
+  configuredPath: z.string(),
   selectedPath: z.string(),
   switching: z.boolean(),
   blockedReason: z.string().optional(),

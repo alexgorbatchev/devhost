@@ -135,7 +135,7 @@
     "src/statusPages/components/LogScrollArea.tsx": "1429d7ba6090"
   },
   "P04": {
-    "src/statusPages/components/RecoveryRepository.tsx": "afe74e6b33fd"
+    "src/statusPages/components/RecoveryRepository.tsx": "e929e28bdcea"
   },
   "P05": {
     "src/statusPages/components/StatusPage.tsx#{data.kind === \"not-found\" && (": "bc19f3062bf2",
@@ -268,7 +268,7 @@
     "src/devtools/components/App.tsx#<ToolbarSegment ariaLabel=\"Chat\">": "0df7c36fee4a"
   },
   "W01": {
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#export function WorktreePicker({": "359b2a59c222",
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#export function WorktreePicker({": "3597ec04faac",
     "src/devtools/features/serviceStatusPanel/components/WorktreeStatusPanel.tsx#<ToolbarPopover": "65523d6a6de1"
   },
   "W02": {
@@ -282,7 +282,7 @@
   },
   "W05": {
     "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{repository.error !== undefined || errorMessage !== null ? (": "68c0a56bd060",
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<footer className=\"flex flex-col": "2c48a51c4a97"
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<footer className=\"flex flex-col": "6cf30f457172"
   },
   "shared": {
     "src/devtools/shared/devtools.css": "ba4e56da6833",

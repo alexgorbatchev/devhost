@@ -296,6 +296,33 @@ export const ExternalService: Story = {
   },
 };
 
+export const ExternalServiceWithSavedWorktree: Story = {
+  args: {
+    repository: {
+      ...factory_worktreeRepository(),
+      selectedPath: "/worktrees/cart",
+      runningPath: "",
+      error: "Service api is external; devhost cannot switch every service in this repository.",
+      blockedReason: "Service api is external; devhost cannot switch every service in this repository.",
+    },
+  },
+  play: async ({ args, canvasElement }): Promise<void> => {
+    const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
+    const back = canvas.getByRole("button", { name: "Return to configured checkout" });
+    await waitFor(() => expect(back).toBeEnabled());
+    await expect(canvas.getByRole("button", { name: "Retry" })).toBeDisabled();
+    await userEvent.click(canvas.getByRole("radio", { name: "Detached deadbee /worktrees/experiment" }));
+    await expect(canvas.getByRole("button", { name: "Switch and restart stack" })).toBeDisabled();
+    await userEvent.click(canvas.getByRole("radio", { name: "main /projects/shop" }));
+    await userEvent.click(canvas.getByRole("button", { name: "Switch and restart stack" }));
+    await expect(args.onSwitch).toHaveBeenCalledWith("shop", "/projects/shop");
+    await userEvent.click(back);
+    await expect(args.onSwitch).toHaveBeenCalledTimes(2);
+    await expect(args.onSwitch).toHaveBeenLastCalledWith("shop", "/projects/shop");
+  },
+};
+
 export const Switching: Story = {
   args: { repository: { ...factory_worktreeRepository(), selectedPath: "/worktrees/cart", switching: true } },
   play: async ({ args, canvasElement }): Promise<void> => {
