@@ -11,6 +11,7 @@ pub mod paths;
 pub mod procid;
 pub mod remote;
 pub mod services;
+mod session;
 mod sockets;
 pub mod statuspage;
 

@@ -15,6 +15,7 @@ Owned by `src/daemon/{mod.rs,protocol.rs,server.rs,client.rs}`:
 - All manifest stacks and standalone `devhost serve` sessions in one state directory share a single on-demand supervisor daemon (`devhost _daemon --state-dir <dir>`).
 - Startup and discovery are serialized by `<state>/daemon.lock`, advertised via atomic `0600` `<state>/daemon.json`, and served over a `0600` Unix socket inside a `0700` owner-verified directory (`<state>/run/daemon-<pid>.sock`, falling back to `<tmp>/dh-<euid>-<hash12>/d-<pid>.sock` when the path exceeds 90 bytes).
 - Daemon startup calls `chdir("/")` with deterministic `umask(0o022)`.
+- Before binding its socket, the daemon calls `session::outlive_session` for itself and for a managed Caddy that already runs (`src/session.rs`). `setsid` does not leave a systemd control group, so a daemon started in a unit of `user@<uid>.service` (a terminal, editor, or agent scope) would be killed with that unit, taking every project's stacks along. The call moves the process to a transient `devhost-<role>-<pid>-<time>.scope` through `busctl`, with `OOMPolicy=continue`. Processes in a login session (`session-<n>.scope`) stay there: they survive a logout by default, while the user's service manager may not. A failed move is logged and never blocks startup.
 - Peer and context verification:
   - On `accept`, verify peer UID (`SO_PEERCRED` / `getpeereid`).
   - On `Hello`, verify `PROTOCOL_VERSION` and the execution-context fingerprint (UID plus Linux namespaces, seccomp, and `NoNewPrivs`).

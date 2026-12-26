@@ -1455,6 +1455,71 @@ fn idle_exit_connect_race_retries_on_draining_daemon_and_succeeds() {
     assert_eq!(code, 0);
 }
 
+/// Ending an agent or terminal session stops its systemd unit, and with it every process still in the unit.
+#[cfg(target_os = "linux")]
+#[test]
+fn stacks_keep_running_after_the_session_that_started_them_ends() {
+    let env = IsolatedEnv::start();
+    let project = env.root_path.join("outlives");
+    fs::create_dir(&project).unwrap();
+    fs::write(project.join("page.txt"), "still served").unwrap();
+    fs::write(
+        project.join("devhost.toml"),
+        "name = 'outlives'\n[services.web]\nserve = '.'\nhost = 'outlives'\n",
+    )
+    .unwrap();
+    let unit = format!("dht-session-{}.scope", std::process::id());
+    let systemctl = |action: &str| {
+        Command::new("systemctl")
+            .args(["--user", action, &unit])
+            .output()
+    };
+    let in_unit = |arguments: &[&str]| {
+        let mut command = Command::new("systemd-run");
+        command.args(["--user", "--scope", "--quiet", "--collect"]);
+        command.arg(format!("--unit={unit}")).args(arguments);
+        command
+    };
+    if !in_unit(&["true"])
+        .output()
+        .is_ok_and(|output| output.status.success())
+    {
+        // Without a systemd user manager, no session can end this way.
+        return;
+    }
+    assert!(wait_until(Duration::from_secs(10), || {
+        systemctl("is-active").is_ok_and(|output| !output.status.success())
+    }));
+
+    let run_in_session = |arguments: &[&str]| {
+        let mut command = in_unit(&[&[IsolatedEnv::bin()], arguments].concat());
+        for (name, value) in env.command().get_envs() {
+            match value {
+                Some(value) => command.env(name, value),
+                None => command.env_remove(name),
+            };
+        }
+        let output = command.current_dir(&project).output().unwrap();
+        assert!(output.status.success(), "{arguments:?}: {output:?}");
+        // The unit is already gone when nothing stayed behind in it, so stopping it may fail.
+        let _ = systemctl("stop").unwrap();
+    };
+    let stop = env.command().args(["caddy", "stop"]).output().unwrap();
+    assert!(stop.status.success(), "{stop:?}");
+    run_in_session(&["caddy", "start"]);
+    let caddy_pid = fs::read_to_string(env.caddy_dir().join("caddy.pid")).unwrap();
+    assert!(
+        procid::is_process_alive(caddy_pid.trim().parse().unwrap()),
+        "Caddy ended with its session"
+    );
+    run_in_session(&["start", "--detach"]);
+
+    let stacks = read_live_stacks(&env.caddy_dir()).unwrap();
+    assert_eq!(stacks.len(), 1, "{stacks:?}");
+    let page = http_get_host(env.settings.http_port, "outlives.localhost", "/page.txt");
+    assert!(page.contains("still served"), "{page:?}");
+}
+
 #[test]
 fn restart_replaces_a_stack_that_waits_for_other_route_changes() {
     let env = IsolatedEnv::start();

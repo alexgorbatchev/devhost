@@ -74,6 +74,16 @@ pub(super) fn read_process(directory: &Path) -> Result<ManagedProcess, String> {
     })
 }
 
+/// The PID of the managed Caddy that runs for this state directory, if one does.
+pub(super) fn running_pid(directory: &Path) -> Option<i32> {
+    let owner = read_process(directory).ok()?;
+    let recorded = read_runtime(directory)
+        .ok()
+        .flatten()
+        .is_some_and(|record| record.process == owner);
+    (recorded || verify_legacy_process(directory, &owner).is_ok()).then_some(owner.pid)
+}
+
 pub(super) fn needs_restart(directory: &Path) -> Result<bool, String> {
     let owner = read_process(directory)?;
     if let Some(record) = read_runtime(directory)?

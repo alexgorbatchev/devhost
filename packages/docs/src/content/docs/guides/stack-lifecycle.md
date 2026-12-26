@@ -267,6 +267,12 @@ A manifest stack replacement starts like a foreground stack, even when it replac
 
 Stacks stop together, and `devhost restart` waits up to one minute plus five seconds for each stack it stops; `devhost stack restart` waits up to 65 seconds. The wait ends as soon as every stack has stopped. A stack that is still stopping at the limit is reported as a failure and gets no replacement; it is not force-killed. For a manifest stack, `devhost restart` also prints the `devhost start` command that starts it again with the same options. A replacement has 30 seconds to register its control server; registration confirms the supervisor started, while its services may still be starting. A registration timeout leaves the replacement running and prints its PID and log path. Failures return a nonzero exit code while the command attempts the remaining captured stacks. Shared Caddy stays running.
 
+## Keep stacks running after a session ends
+
+All stacks in a state directory share one supervisor, started by whichever command needed it first. On Linux with systemd, a terminal window, an editor, or an agent can run in a unit whose processes systemd stops when it closes. The supervisor therefore moves itself to a scope of its own, `devhost-supervisor-<pid>-<time>.scope`, so closing the window or agent session that started it leaves other stacks running. The shared Caddy moves to a `devhost-caddy-...` scope the same way. devhost needs `busctl`, which ships with systemd; when the move fails, the supervisor's log, `daemon.log` in the state directory, says so and stacks run in the session as before.
+
+A supervisor started from a login session, such as SSH, stays in that session. Its processes outlive the logout unless logind is configured with `KillUserProcesses=yes`.
+
 ## Stop automatically when idle
 
 An idle timeout stops the stack after a period without activity:

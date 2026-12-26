@@ -45,6 +45,7 @@ use crate::{
         serve_command::{resolve_command_with_config, start_command},
         stack::{StartStackError, StartStackOptions, start_stack},
     },
+    session,
 };
 
 const ACCEPT_POLL_INTERVAL: Duration = Duration::from_millis(50);
@@ -340,6 +341,18 @@ pub fn run_daemon(state_dir: &Path, version: &str) -> Result<(), String> {
     let _signal_guard = DaemonSignalGuard::install();
 
     let pid = std::process::id() as i32;
+    // Before hosting a stack, so every process this supervisor starts is in the same scope.
+    // The supervisor's output is its log.
+    let log = ServiceOutput::stdio(Mode::Agent, &[]);
+    if let Err(error) = session::outlive_session(pid, "supervisor") {
+        log.warn(
+            ("devhost", pid),
+            &format!("the supervisor and its stacks will stop when the session that started them ends: {error}"),
+        );
+    } else if let Err(error) = caddy::outlive_session(&state_dir.join("caddy")) {
+        // A Caddy an earlier session or release started may still be in that session's unit.
+        log.warn(("devhost", pid), &error);
+    }
     let socket_path = daemon_socket_path(&state_dir, pid);
     ensure_private_socket_dir(&socket_path)?;
     let _ = fs::remove_file(&socket_path);

@@ -186,6 +186,9 @@ pub fn start_in_directory(
         "devhost",
         &format!("managed caddy started with {}", caddyfile_path.display()),
     )?;
+    if let Err(error) = outlive_session(directory) {
+        warn_labeled(output, &error)?;
+    }
     drop(_lock);
     trust_after_start(
         directory,
@@ -194,6 +197,16 @@ pub fn start_in_directory(
         quiet,
     )?;
     Ok(())
+}
+
+/// Keep the managed Caddy of this state directory, if one runs, from ending with the session that started it.
+pub(crate) fn outlive_session(directory: &Path) -> Result<(), String> {
+    let Some(pid) = generation::running_pid(directory) else {
+        return Ok(());
+    };
+    crate::session::outlive_session(pid, "caddy").map_err(|error| {
+        format!("managed caddy will stop when the session that started it ends: {error}")
+    })
 }
 
 pub fn stop(output: &ServiceOutput) -> Result<(), Failure> {
