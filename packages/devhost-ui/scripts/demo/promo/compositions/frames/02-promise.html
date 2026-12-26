@@ -420,12 +420,13 @@
         { x: 0, opacity: 1, duration: 0.32, ease: "expo.out", stagger: 0.12 },
         4.56,
       );
-      // "logins and cookies need more than a port".
-      [5.41, 6.03, 6.73].forEach((time, index) => {
+      // "logins and cookies need more than a port". The pills share one row, so they rise to it without a bounce that
+      // would lift one above the others, and the last starts on "need" to stay readable until the cut.
+      [5.41, 6.03, 6.5].forEach((time, index) => {
         tl.fromTo(
           chips[index],
           { y: 60, opacity: 0, scale: 0.8 },
-          { y: 0, opacity: 1, scale: 1, duration: 0.36, ease: "back.out(2.2)" },
+          { y: 0, opacity: 1, scale: 1, duration: 0.36, ease: "expo.out" },
           time,
         );
       });
