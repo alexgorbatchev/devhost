@@ -579,3 +579,25 @@ fn occupied_checkouts_require_the_current_owner_identity_before_stopping() {
     assert_content(&caddy, "feature");
     stack.stop();
 }
+
+#[test]
+fn only_the_configured_root_manifest_stops_a_stack_running_another_checkout() {
+    let fixture = tempfile::tempdir().unwrap();
+    let root = fixture.path();
+    let caddy = LiveCaddyGuard::start(root);
+    let (project, linked, _) = repository(root);
+    let mut stack = Stack::start(root, &caddy, None);
+    let id = snapshot(&caddy)["id"].clone();
+    assert_switch_ok(&caddy, &id, &linked);
+
+    fs::remove_file(linked.join("devhost.toml")).unwrap();
+    stack.wait_log("configuration reload rejected:");
+    // Outlast the time a missing root manifest takes to stop the stack.
+    thread::sleep(Duration::from_secs(3));
+    assert!(!stack.running.thread.as_ref().unwrap().is_finished());
+    assert_content(&caddy, "feature");
+
+    let manifest = project.join("devhost.toml");
+    fs::remove_file(&manifest).unwrap();
+    assert_root_removal_stops(&mut stack, &caddy, &manifest);
+}

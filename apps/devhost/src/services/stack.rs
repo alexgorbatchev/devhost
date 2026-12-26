@@ -1762,7 +1762,24 @@ fn stop_daemon_lifecycle_service(
     if !uses_daemon_lifecycle(service) {
         return Ok(());
     }
-    if !service.lifecycle.status.is_empty() {
+    // A command cannot launch from a removed directory. The filesystem root always exists and holds no project files for
+    // the command to pick up by accident. A status command that cannot find its project could report a live daemon as
+    // stopped, so only the stop command runs.
+    let relocated = (!service.cwd.is_dir()).then(|| {
+        output.warn(
+            &service.name,
+            &format!(
+                "Working directory {} is missing; running the daemon stop command from /.",
+                service.cwd.display()
+            ),
+        );
+        ResolvedService {
+            cwd: PathBuf::from("/"),
+            ..service.clone()
+        }
+    });
+    let service = relocated.as_ref().unwrap_or(service);
+    if relocated.is_none() && !service.lifecycle.status.is_empty() {
         let running = read_daemon_lifecycle_status(
             manifest,
             service,

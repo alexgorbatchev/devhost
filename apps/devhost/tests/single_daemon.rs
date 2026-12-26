@@ -457,6 +457,135 @@ fn multiple_stacks_and_serve_sessions_share_one_daemon_isolate_env_and_auto_exit
 }
 
 #[test]
+fn removed_root_manifests_stop_foreground_and_detached_stacks_and_spare_the_rest() {
+    let env = IsolatedEnv::start();
+    let peer = env.create_http_project("peer-kept", "peer-kept", "CUSTOM_TAG");
+    let detached = env.create_http_project("gone-detached", "gone-detached", "CUSTOM_TAG");
+    let foreground = env.create_http_project("gone-foreground", "gone-foreground", "CUSTOM_TAG");
+    // This daemon outlives the directory its commands run in, and its status command stops finding it there.
+    let daemon_port = free_port();
+    let pid_file = env.root_path.join("daemon.pid");
+    let manifest = detached.join("devhost.toml");
+    let body = fs::read_to_string(&manifest).unwrap();
+    fs::write(
+        &manifest,
+        format!(
+            r#"{body}
+[services.helper]
+port = {daemon_port}
+
+[services.helper.lifecycle]
+mode = "daemon"
+start = ["sh", "-c", "PORT={daemon_port} python3 server.py >/dev/null 2>&1 & echo $! > '{pid}'"]
+status = ["sh", "-c", "test -f server.py && test -f '{pid}'"]
+stop = ["sh", "-c", "kill $(cat '{pid}')"]
+"#,
+            pid = pid_file.display()
+        ),
+    )
+    .unwrap();
+    for project in [&peer, &detached] {
+        let start = env
+            .command()
+            .current_dir(project)
+            .env("CUSTOM_TAG", "live")
+            .args(["start", "--detach"])
+            .output()
+            .unwrap();
+        assert!(start.status.success(), "{start:?}");
+    }
+    let detached_log = read_live_stacks(&env.caddy_dir())
+        .unwrap()
+        .into_iter()
+        .find(|stack| stack.name == "gone-detached")
+        .unwrap()
+        .log_path;
+    let mut client = env
+        .command()
+        .current_dir(&foreground)
+        .env("CUSTOM_TAG", "live")
+        .arg("start")
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let serves = |name: &str| {
+        http_get_host(env.settings.http_port, &format!("{name}.localhost"), "/")
+            .contains("live:live")
+    };
+    for name in ["peer-kept", "gone-detached", "gone-foreground"] {
+        assert!(wait_until(Duration::from_secs(10), || serves(name)));
+    }
+
+    fs::remove_file(foreground.join("devhost.toml")).unwrap();
+    fs::remove_dir_all(&detached).unwrap();
+
+    let status = wait_child_with_timeout(&mut client, Duration::from_secs(20));
+    let mut foreground_log = String::new();
+    client
+        .stdout
+        .take()
+        .unwrap()
+        .read_to_string(&mut foreground_log)
+        .unwrap();
+    assert_eq!(status.code(), Some(0), "{foreground_log}");
+    assert!(wait_until(Duration::from_secs(20), || {
+        read_live_stacks(&env.caddy_dir()).unwrap().len() == 1
+    }));
+    let detached_log = fs::read_to_string(detached_log).unwrap();
+    for (project, log) in [(&foreground, &foreground_log), (&detached, &detached_log)] {
+        for expected in [
+            format!(
+                "Root manifest {} was removed; shutting down the stack.",
+                project.join("devhost.toml").display()
+            ),
+            "[web] INFO Stopped service.".to_owned(),
+            "Stack stopped.".to_owned(),
+        ] {
+            assert!(log.contains(&expected), "{expected}: {log}");
+        }
+    }
+    assert!(
+        detached_log.contains("[helper] INFO Stopped service."),
+        "{detached_log}"
+    );
+    assert!(wait_until(Duration::from_secs(5), || {
+        std::net::TcpStream::connect(("127.0.0.1", daemon_port)).is_err()
+    }));
+    let claims = env.caddy_dir().join("routes/.host-claims");
+    assert!(claims.join("peer-kept.localhost.json").exists());
+    for host in ["gone-detached", "gone-foreground"] {
+        assert!(!claims.join(format!("{host}.localhost.json")).exists());
+    }
+    assert!(
+        !env.caddy_dir()
+            .join(format!("port-claims/ipv4_{daemon_port}.json"))
+            .exists()
+    );
+    assert!(!serves("gone-detached"));
+    assert!(!serves("gone-foreground"));
+    assert!(serves("peer-kept"));
+
+    // The released hostname is free for another project.
+    let successor = env.create_http_project("successor", "gone-detached", "CUSTOM_TAG");
+    for (project, arguments) in [
+        (&successor, &["start", "--detach"][..]),
+        (&successor, &["stop"]),
+        (&peer, &["stop"]),
+    ] {
+        let output = env
+            .command()
+            .current_dir(project)
+            .env("CUSTOM_TAG", "live")
+            .args(arguments)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+    }
+}
+
+#[test]
 fn foreground_sigint_and_external_stop_preserve_peer_stack_and_exit_codes() {
     let env = IsolatedEnv::start();
     let peer = env.create_http_project("peer-detached", "peer-fg", "CUSTOM_TAG");

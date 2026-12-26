@@ -5,6 +5,7 @@
 # Copy the relevant sections into `devhost.toml`; adapt commands and paths to your project.
 # While a stack runs, saving this file or one of its includes hot-reloads it, and files that
 # start or stop matching an include glob are picked up. Invalid edits leave the stack running.
+# Removing this root file, or the directory that contains it, stops the stack.
 # Every setting reloads, including name, killZombies, devtools, and worktrees.enabled;
 # devtools edits restart no service.
 # Guides: https://alexgorbatchev.github.io/devhost/stacks/hot-reload/

@@ -211,6 +211,8 @@ devhost prints `Stopping service <name>...` and `Stopped service <name>.` for ea
 
 `devhost stop` asks the supervisor to stop only the matching stack (waiting up to 15 seconds for its services to exit), leaving other stacks in the same supervisor process untouched. When the last stack in the state directory stops, the shared supervisor exits automatically. When nothing runs from that manifest, `devhost stop` says so, exits `0`, and points to `devhost stack list` if other stacks are running.
 
+A stack also stops by itself when [its root manifest is removed](../../stacks/hot-reload/#when-the-root-manifest-is-removed).
+
 ### Stop a stack started elsewhere
 
 `devhost stack list` prints every running stack as its PID, a tab, and its absolute manifest path:

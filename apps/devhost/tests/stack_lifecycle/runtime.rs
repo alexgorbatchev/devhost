@@ -563,3 +563,73 @@ fn manifest_idle_changes_disable_then_enable_timeout_and_cancel_startup() {
     assert_eq!(stack.stdout.text().matches(" (primary)\n").count(), 1);
     assert!(read_live_stack_owners(&caddy.caddy_dir).unwrap().is_empty());
 }
+
+#[test]
+fn replaced_root_and_missing_include_keep_the_stack_running_until_the_root_is_removed() {
+    let fixture = tempfile::tempdir().unwrap();
+    let root = fixture.path();
+    let caddy = LiveCaddyGuard::start(root);
+    files(root);
+    let manifest = root.join("project/devhost.toml");
+    let part = root.join("project/part.toml");
+    fs::write(
+        &part,
+        "[services.extra]\nserve = 'public'\nhost = 'extra'\n",
+    )
+    .unwrap();
+    write_manifest(root, &file_manifest("runtime", "includes = ['part.toml']"));
+    let mut stack = Stack::start(root, &caddy, None);
+    let replace = |host: &str| {
+        let staged = root.join("project/devhost.toml.tmp");
+        fs::write(&staged, file_manifest(host, "includes = ['part.toml']")).unwrap();
+        fs::rename(staged, &manifest).unwrap();
+    };
+    replace("atomic");
+    stack.wait_log("[files] INFO https://atomic.localhost");
+
+    // Some editors delete the file, then write it again.
+    fs::remove_file(&manifest).unwrap();
+    thread::sleep(Duration::from_millis(500));
+    replace("recreated");
+    stack.wait_log("[files] INFO https://recreated.localhost");
+    assert!(
+        !stack
+            .stderr
+            .text()
+            .contains("configuration reload rejected")
+    );
+
+    // Removing an include reloads the rest of the manifest.
+    fs::remove_file(&part).unwrap();
+    stack.wait_log("configuration reloaded: devhost.toml\n");
+    // Outlast the time a missing root manifest takes to stop the stack.
+    thread::sleep(Duration::from_secs(3));
+    assert!(!stack.running.thread.as_ref().unwrap().is_finished());
+    assert!(
+        http_get_host(caddy.settings.http_port, "recreated.localhost", "/note.txt")
+            .contains("runtime content")
+    );
+
+    fs::remove_file(&manifest).unwrap();
+    assert_root_removal_stops(&mut stack, &caddy, &manifest);
+}
+
+fn assert_root_removal_stops(stack: &mut Stack, caddy: &LiveCaddyGuard, manifest: &Path) {
+    stack.wait_log(&format!(
+        "Root manifest {} was removed; shutting down the stack.",
+        manifest.display()
+    ));
+    stack.wait_log("Stack stopped.");
+    assert_eq!(
+        stack
+            .running
+            .thread
+            .take()
+            .unwrap()
+            .join()
+            .unwrap()
+            .unwrap(),
+        0
+    );
+    assert!(read_live_stack_owners(&caddy.caddy_dir).unwrap().is_empty());
+}

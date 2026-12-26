@@ -86,6 +86,7 @@ impl Runtime<'_> {
         ));
         let mut idle = IdleWatch::new(log_path, self.control.activity.clone());
         idle.set(self.idle_timeout(), self.manifest, &self.options.output);
+        let mut root_manifest = RootManifestWatch::new(self.manifest.manifest_path.clone());
         let mut last_manifest_error = String::new();
         let mut last_config_error = String::new();
         loop {
@@ -166,7 +167,19 @@ impl Runtime<'_> {
                     break;
                 }
             }
-            if let Some(watch) = &mut self.manifest_watch {
+            if root_manifest.removed() {
+                self.log(&format!(
+                    "Root manifest {} was removed; shutting down the stack.",
+                    root_manifest.path.display()
+                ));
+                self.signal(libc::SIGTERM);
+                return Ok(0);
+            }
+            // While the root manifest is missing, a reload could only reject it. A save that puts the file back still
+            // reloads, because the watch compares the files with the last reload.
+            if !root_manifest.is_missing()
+                && let Some(watch) = &mut self.manifest_watch
+            {
                 let result = match watch.poll() {
                     Ok(false) => None,
                     Ok(true) => Some(self.reload_disk()),
@@ -1342,6 +1355,52 @@ fn join_errors(error: String, cleanup: Result<(), String>) -> String {
     match cleanup {
         Ok(()) => error,
         Err(cleanup) => format!("{error}\n{cleanup}"),
+    }
+}
+
+const ROOT_MANIFEST_CHECK_INTERVAL: Duration = Duration::from_millis(100);
+/// Two seconds of consecutive missing checks, so a save or Git operation that deletes the manifest before writing it
+/// again does not stop the stack. Counting checks rather than time keeps a long reload or a suspended machine between
+/// two checks from confirming a removal.
+const ROOT_MANIFEST_MISSING_CHECKS: u32 = 20;
+
+/// Watches for removal of the manifest the stack was started from, whichever checkout's manifest hot reload reads.
+struct RootManifestWatch {
+    /// Empty for a session without a manifest.
+    path: PathBuf,
+    missing_checks: u32,
+    next_check: Instant,
+}
+
+impl RootManifestWatch {
+    fn new(path: PathBuf) -> Self {
+        Self {
+            path,
+            missing_checks: 0,
+            next_check: Instant::now(),
+        }
+    }
+
+    fn is_missing(&self) -> bool {
+        self.missing_checks > 0
+    }
+
+    /// Reports whether the manifest stayed missing long enough to count as removed.
+    fn removed(&mut self) -> bool {
+        let now = Instant::now();
+        if self.path.as_os_str().is_empty() || now < self.next_check {
+            return false;
+        }
+        self.next_check = now + ROOT_MANIFEST_CHECK_INTERVAL;
+        // Any other failure, such as a permission error, leaves the file in place.
+        let missing = fs::metadata(&self.path).is_err_and(|error| {
+            matches!(
+                error.kind(),
+                std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory
+            )
+        });
+        self.missing_checks = if missing { self.missing_checks + 1 } else { 0 };
+        self.missing_checks >= ROOT_MANIFEST_MISSING_CHECKS
     }
 }
 

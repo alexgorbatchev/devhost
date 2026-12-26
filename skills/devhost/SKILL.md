@@ -4,7 +4,7 @@ description: Use when running devhost, serving static files or Markdown, launchi
 author: alexgorbatchev
 metadata:
   created_on: 2026-06-26 14:23
-  last_modified: 2026-12-16 05:38
+  last_modified: 2026-12-26 15:30
   status: current
 ---
 
@@ -78,7 +78,7 @@ devhost rejects a manifest that breaks these rules. [manifest example](reference
 - `killZombies` (default `true`) kills processes from the same manifest path that still hold its hosts or ports.
 - Shared proxy settings live in the `[caddy]` table of `config.toml`; a manifest `[caddy]` table is rejected; see [setup](references/setup.md#5-managed-caddy-startup).
 
-Saving the manifest or an include hot-reloads every setting. `configuration reloaded: <files>` confirms an edit applied; `configuration reload rejected` leaves the running stack unchanged, so read it before claiming a change. Affected services and their dependents restart; see [setup](references/setup.md#6-configuration-hot-reload).
+Saving the manifest or an include hot-reloads every setting. `configuration reloaded: <files>` confirms an edit applied; `configuration reload rejected` leaves the running stack unchanged, so read it before claiming a change. Removing the root manifest or its project directory stops the stack after about two seconds and logs `Root manifest <path> was removed; shutting down the stack.` Affected services and their dependents restart; see [setup](references/setup.md#6-configuration-hot-reload).
 
 ## Recovery and browser tools
 

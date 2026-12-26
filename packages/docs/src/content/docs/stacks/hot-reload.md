@@ -45,6 +45,16 @@ devhost checks the whole manifest before it changes anything. A rejected edit pr
 
 If a service fails to start or a route fails to apply partway through, devhost restores the previous services and routes and reports any error from that restore. Fix the manifest and save again.
 
+## When the root manifest is removed
+
+Deleting, moving, or renaming the root manifest or a directory that contains it stops the stack, whether it runs in a terminal or detached. devhost waits until the file has been missing for about two seconds, prints `Root manifest <path> was removed; shutting down the stack.`, and then shuts down as `devhost stop` does: it stops the managed services and releases the stack's routes, hostnames, and ports. A foreground `devhost start` exits with code `0`. Other stacks and the shared Caddy keep running.
+
+- A save that replaces the file, or deletes it and writes it again within that time, is an ordinary reload.
+- Removing an included manifest is an ordinary edit. It never stops the stack.
+- While another [checkout](../worktrees/) runs, removing that checkout's manifest is a rejected edit. Only the root manifest the stack was started from counts.
+
+A [daemon-style service](../../guides/managed-daemon-style-services/) whose working directory is gone gets its `stop` command run from `/`.
+
 ## What restarts
 
 | You change                                                                                       | What happens                                                                                                                                          |

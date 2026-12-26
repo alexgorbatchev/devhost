@@ -1,6 +1,6 @@
 ---
 created_on: 2026-12-26 05:23
-last_modified: 2026-12-26 05:23
+last_modified: 2026-12-26 15:30
 status: current
 ---
 
@@ -51,6 +51,10 @@ See also: [Auto-Shutdown Idle Timeout](auto-shutdown-timeout.md) and [Multi-Serv
 - Polling fallback (`InputWatch` in `src/services/watch.rs`):
   - macOS FSEvents can report saves seconds late or drop them without a rescan notice under load. `InputWatch` therefore also compares a snapshot of its inputs (each file's inode, size, modification time, include matches, and watched directories) every two seconds.
   - The baseline snapshot is taken when `poll` hands the reload out, before the reload reads the files, so a save made during the read triggers another reload while a late event for an already-handed-out change starts no second reload. Preserve both properties (`manifest_watch_reloads_changes_the_watcher_never_reports_exactly_once`).
+- Root manifest removal (`RootManifestWatch` in `src/services/stack/runtime.rs`):
+  - The runtime loop checks `ResolvedManifest.manifest_path`, the original root, every 100 ms. It is separate from `InputWatch`, which follows the selected checkout's manifest and may not cover the root.
+  - 20 consecutive missing checks (`NotFound` or `NotADirectory` only) log the reason and take the same graceful path as the idle timeout. Reloads wait while the file is missing, so a delete-then-write save logs no rejection.
+  - Daemon lifecycle services whose `cwd` is gone skip `status`, which could misreport a live daemon as stopped, and run `stop` from `/`.
 - Startup follow-up reload: request it through `manifestWatcher.check`, which waits out the same debounce as a save. Never read the manifest beside the watcher (that would apply a save made during startup once, apply it again on the file event, and stop/restore services twice on launch failure).
 
 ## Partial stacks, service groups, and `stopped` services
