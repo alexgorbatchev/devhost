@@ -73,7 +73,10 @@ fn reports_missing_state_and_certificates_without_creating_directories() {
         .unwrap();
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
-    let path = Path::new("isolated").join(CERTIFICATE_PATH);
+    let path = fs::canonicalize(root)
+        .unwrap()
+        .join("isolated")
+        .join(CERTIFICATE_PATH);
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
         format!(

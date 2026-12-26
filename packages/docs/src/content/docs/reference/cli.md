@@ -87,18 +87,18 @@ A stack that cannot stop all of its services exits non-zero and lists what is st
 
 These change how devhost itself behaves. For the variables devhost passes to your services, see [Environment variables](../../guides/environment-variables/).
 
-| Variable                 | Effect                                                                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| `AGENT`                  | `1`, `true`, or `yes` switches every command to [output for agents and scripts](../output/#output-for-agents).                 |
-| `DEVHOST_MANIFEST`       | Supplies the manifest path for commands that take `--manifest`.                                                                |
-| `DEVHOST_IDLE_TIMEOUT`   | Same as `--idle-timeout`.                                                                                                      |
-| `DEVHOST_STATE_DIR`      | The state directory. Each state directory has its own Caddy and its own set of stacks.                                         |
-| `XDG_STATE_HOME`         | The state directory becomes `$XDG_STATE_HOME/devhost` when `DEVHOST_STATE_DIR` is unset.                                       |
-| `DEVHOST_CONFIG_DIR`     | The folder holding `config.toml`.                                                                                              |
-| `XDG_CONFIG_HOME`        | `config.toml` is read from `$XDG_CONFIG_HOME/devhost` when `DEVHOST_CONFIG_DIR` is unset.                                      |
-| `NO_COLOR`               | Any non-empty value turns off the colors devhost adds. `TERM=dumb` does too.                                                   |
-| `COLUMNS`                | Terminal width for wrapping log lines, used when devhost cannot read the terminal's size.                                      |
-| `DEVHOST_DEV_SOURCE_DIR` | Development only: the devhost source checkout to serve the toolbar from. See [Build from source](../../development/building/). |
+| Variable                 | Effect                                                                                                                                  |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| `AGENT`                  | `1`, `true`, or `yes` switches every command to [output for agents and scripts](../output/#output-for-agents).                          |
+| `DEVHOST_MANIFEST`       | Supplies the manifest path for commands that take `--manifest`.                                                                         |
+| `DEVHOST_IDLE_TIMEOUT`   | Same as `--idle-timeout`.                                                                                                               |
+| `DEVHOST_STATE_DIR`      | The state directory. Each state directory has its own Caddy and its own set of stacks. A relative path starts at the current directory. |
+| `XDG_STATE_HOME`         | The state directory becomes `$XDG_STATE_HOME/devhost` when `DEVHOST_STATE_DIR` is unset.                                                |
+| `DEVHOST_CONFIG_DIR`     | The folder holding `config.toml`.                                                                                                       |
+| `XDG_CONFIG_HOME`        | `config.toml` is read from `$XDG_CONFIG_HOME/devhost` when `DEVHOST_CONFIG_DIR` is unset.                                               |
+| `NO_COLOR`               | Any non-empty value turns off the colors devhost adds. `TERM=dumb` does too.                                                            |
+| `COLUMNS`                | Terminal width for wrapping log lines, used when devhost cannot read the terminal's size.                                               |
+| `DEVHOST_DEV_SOURCE_DIR` | Development only: the devhost source checkout to serve the toolbar from. See [Build from source](../../development/building/).          |
 
 devhost reads only the environment it is started with; it does not load `.env` files.
 

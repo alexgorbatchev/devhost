@@ -893,6 +893,67 @@ fn every_site_answers_with_one_cdn_cache_control_until_the_settings_allow_cdn_ca
 }
 
 #[test]
+fn relative_state_directory_starts_and_stops_the_bundled_caddy() {
+    if !has_caddy_on_path() {
+        return;
+    }
+
+    let fixture = tempfile::tempdir().unwrap();
+    let root = fixture.path();
+    let dir = root.join("state/caddy");
+    let settings = CaddySettings {
+        admin_address: format!("127.0.0.1:{}", reserve_port()),
+        bind_host: "127.0.0.1".to_owned(),
+        http_port: reserve_port(),
+        https_port: reserve_port(),
+        ..CaddySettings::default()
+    };
+    fs::create_dir_all(root.join("config")).unwrap();
+    fs::write(
+        root.join("config/config.toml"),
+        format!(
+            "[caddy]\nadminAddress = '{}'\nbindHost = '127.0.0.1'\nhttpPort = {}\nhttpsPort = {}\n",
+            settings.admin_address, settings.http_port, settings.https_port
+        ),
+    )
+    .unwrap();
+    let installed = std::env::split_paths(&std::env::var_os("PATH").unwrap())
+        .map(|path| path.join("caddy"))
+        .find(|path| path.is_file())
+        .unwrap();
+    fs::create_dir_all(&dir).unwrap();
+    fs::copy(installed, dir.join("caddy")).unwrap();
+    let _guard = LiveCaddyGuard {
+        dir: dir.clone(),
+        settings,
+    };
+
+    for (action, message) in [
+        ("start", "managed caddy started with"),
+        ("stop", "managed caddy stopped."),
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_devhost"))
+            .current_dir(root)
+            .args(["caddy", action])
+            .env("AGENT", "1")
+            .env("HOME", root)
+            // Only the bundled executable is available.
+            .env("PATH", root)
+            .env("DEVHOST_STATE_DIR", "state")
+            .env("DEVHOST_CONFIG_DIR", "config")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{action}: {output:?}");
+        assert!(
+            String::from_utf8_lossy(&output.stdout).contains(message),
+            "{action}: {output:?}"
+        );
+        assert_eq!(dir.join("caddy.pid").exists(), action == "start");
+    }
+    assert!(!dir.join("state").exists());
+}
+
+#[test]
 fn download_and_privileged_ports_handle_success_and_platform_checks() {
     let fixture = tempfile::tempdir().unwrap();
     let caddy_dir = fixture.path().join("caddy");

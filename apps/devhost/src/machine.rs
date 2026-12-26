@@ -24,14 +24,17 @@ pub(crate) fn home_directory() -> Option<PathBuf> {
     })
 }
 
+/// Always absolute: Caddy and the supervisor run in other working directories and reuse this path.
 pub fn state_directory() -> Result<PathBuf, String> {
-    directory("DEVHOST_STATE_DIR")
+    let configured = directory("DEVHOST_STATE_DIR")
         .or_else(|| directory("XDG_STATE_HOME").map(|root| root.join("devhost")))
         .or_else(|| home_directory().map(|home| home.join(".local/state/devhost")))
         .ok_or_else(|| {
             "Could not determine the devhost state directory. Set DEVHOST_STATE_DIR or HOME."
                 .to_owned()
-        })
+        })?;
+    std::path::absolute(&configured)
+        .map_err(|error| format!("resolve state directory {}: {error}", configured.display()))
 }
 
 pub fn print_root_certificate(stdout: &mut impl Write) -> Result<(), String> {

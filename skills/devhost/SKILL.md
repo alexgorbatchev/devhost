@@ -4,7 +4,7 @@ description: Use when running devhost, serving static files or Markdown, launchi
 author: alexgorbatchev
 metadata:
   created_on: 2026-06-26 14:23
-  last_modified: 2026-12-26 15:30
+  last_modified: 2026-12-26 19:30
   status: current
 ---
 
@@ -58,7 +58,7 @@ Exit 0 on success and 1 on failure. A foreground `devhost start` ended by a sign
 
 ### Environment
 
-`DEVHOST_MANIFEST` (manifest path), `DEVHOST_STATE_DIR` (else `$XDG_STATE_HOME/devhost`, else `~/.local/state/devhost`), `DEVHOST_CONFIG_DIR` (shared `config.toml`; else `$XDG_CONFIG_HOME/devhost`, else `~/.config/devhost`), `DEVHOST_IDLE_TIMEOUT`, `DEVHOST_DEV_SOURCE_DIR` (a devhost checkout for live devtools assets), `AGENT`, and `NO_COLOR`/`TERM=dumb`/`COLUMNS` for human output.
+`DEVHOST_MANIFEST` (manifest path), `DEVHOST_STATE_DIR` (else `$XDG_STATE_HOME/devhost`, else `~/.local/state/devhost`; a relative path resolves against the current directory), `DEVHOST_CONFIG_DIR` (shared `config.toml`; else `$XDG_CONFIG_HOME/devhost`, else `~/.config/devhost`), `DEVHOST_IDLE_TIMEOUT`, `DEVHOST_DEV_SOURCE_DIR` (a devhost checkout for live devtools assets), `AGENT`, and `NO_COLOR`/`TERM=dumb`/`COLUMNS` for human output.
 
 ## Manifest rules
 
