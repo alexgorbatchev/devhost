@@ -839,6 +839,7 @@ fn daemon_handles_unknown_rpc_targets_retires_removed_cwd_and_shuts_down_on_sigt
             Duration::from_secs(2),
         )
         .unwrap()
+        .already_stopped
     );
     let restart_err = devhost::daemon::client::restart_stack_in_daemon(
         &sock,
@@ -1290,6 +1291,7 @@ interval = 50
                 external_signal: None,
                 ready_notify: None,
                 launch: LaunchMetadata::default(),
+                left_processes: Arc::default(),
             },
         )
     }));

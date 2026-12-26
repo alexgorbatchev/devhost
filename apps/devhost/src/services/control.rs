@@ -1,3 +1,4 @@
+use super::containment::LeftProcess;
 use std::{
     collections::BTreeSet,
     path::PathBuf,
@@ -83,6 +84,10 @@ pub(crate) enum WorktreeOperation {
     },
 }
 
+/// The processes a finished restart left running because devhost may not signal
+/// them, or why the restart failed.
+pub type RestartResult = Result<Vec<LeftProcess>, String>;
+
 pub(crate) enum RuntimeRequest {
     CheckConfig {
         path: PathBuf,
@@ -94,11 +99,11 @@ pub(crate) enum RuntimeRequest {
         result: mpsc::Sender<Result<(), String>>,
     },
     RestartStack {
-        result: mpsc::Sender<Result<(), String>>,
+        result: mpsc::Sender<RestartResult>,
     },
     Restart {
         names: Vec<String>,
-        result: mpsc::Sender<Result<(), String>>,
+        result: mpsc::Sender<RestartResult>,
     },
     Worktrees {
         operation: WorktreeOperation,
@@ -201,7 +206,7 @@ impl RuntimeHandle {
         Ok(receiver)
     }
 
-    pub fn restart_stack(&self) -> Result<mpsc::Receiver<Result<(), String>>, String> {
+    pub fn restart_stack(&self) -> Result<mpsc::Receiver<RestartResult>, String> {
         let (result, receiver) = mpsc::channel();
         self.requests
             .send(RuntimeRequest::RestartStack { result })
@@ -213,7 +218,7 @@ impl RuntimeHandle {
     pub fn restart_services(
         &self,
         names: Vec<String>,
-    ) -> Result<mpsc::Receiver<Result<(), String>>, String> {
+    ) -> Result<mpsc::Receiver<RestartResult>, String> {
         let (result, receiver) = mpsc::channel();
         self.requests
             .send(RuntimeRequest::Restart { names, result })

@@ -33,8 +33,36 @@ pub fn start_identity(pid: i32) -> io::Result<String> {
 }
 
 #[cfg(target_os = "macos")]
-pub(crate) fn macos_info_identity(info: &libc::proc_bsdinfo) -> String {
-    format!("{}.{:06}", info.pbi_start_tvsec, info.pbi_start_tvusec)
+pub(crate) struct MacosInfo {
+    pub parent_pid: i32,
+    start_seconds: libc::time_t,
+    start_microseconds: libc::suseconds_t,
+    is_zombie: bool,
+}
+
+/// The parts of the kernel's 64-bit `struct kinfo_proc` (`sys/sysctl.h`) that
+/// devhost reads. The `libc` crate does not define it for macOS.
+#[cfg(target_os = "macos")]
+#[repr(C)]
+struct KinfoProc {
+    start_time: libc::timeval,
+    _before_status: [u8; 20],
+    status: u8,
+    _before_parent_pid: [u8; 523],
+    parent_pid: i32,
+    _rest: [u8; 84],
+}
+
+#[cfg(target_os = "macos")]
+const _: () = {
+    assert!(std::mem::offset_of!(KinfoProc, status) == 36);
+    assert!(std::mem::offset_of!(KinfoProc, parent_pid) == 560);
+    assert!(std::mem::size_of::<KinfoProc>() == 648);
+};
+
+#[cfg(target_os = "macos")]
+pub(crate) fn macos_info_identity(info: &MacosInfo) -> String {
+    format!("{}.{:06}", info.start_seconds, info.start_microseconds)
 }
 
 #[cfg(target_os = "macos")]
@@ -64,38 +92,50 @@ pub(crate) fn macos_parent_pid(pid: i32) -> io::Result<i32> {
     Ok(unsafe { info.assume_init() }.pbsi_ppid as i32)
 }
 
+/// Reads a process record through `sysctl`, as `ps` does. `proc_pidinfo`
+/// refuses the start time of another user's process.
 #[cfg(target_os = "macos")]
-pub(crate) fn read_macos_info(pid: i32) -> io::Result<libc::proc_bsdinfo> {
+pub(crate) fn read_macos_info(pid: i32) -> io::Result<MacosInfo> {
     if pid <= 0 {
         return Err(io::Error::new(
             io::ErrorKind::NotFound,
             "invalid process ID",
         ));
     }
-    let mut info = std::mem::MaybeUninit::<libc::proc_bsdinfo>::uninit();
-    let size = std::mem::size_of::<libc::proc_bsdinfo>();
-    // SAFETY: the buffer has the size and alignment required by PROC_PIDTBSDINFO.
-    let read = unsafe {
-        libc::proc_pidinfo(
-            pid,
-            libc::PROC_PIDTBSDINFO,
-            0,
+    let mut name = [libc::CTL_KERN, libc::KERN_PROC, libc::KERN_PROC_PID, pid];
+    let mut info = std::mem::MaybeUninit::<KinfoProc>::zeroed();
+    let mut size = std::mem::size_of::<KinfoProc>();
+    // SAFETY: `name` holds four entries, and `size` is the length of the writable `info` buffer.
+    let result = unsafe {
+        libc::sysctl(
+            name.as_mut_ptr(),
+            name.len() as libc::c_uint,
             info.as_mut_ptr().cast(),
-            size as i32,
+            &mut size,
+            std::ptr::null_mut(),
+            0,
         )
     };
-    if read != size as i32 {
-        let error = io::Error::last_os_error();
-        return Err(if error.raw_os_error() == Some(libc::ESRCH) {
-            io::Error::new(io::ErrorKind::NotFound, error)
-        } else if read > 0 || error.raw_os_error() == Some(0) {
-            io::Error::new(io::ErrorKind::InvalidData, "incomplete process information")
-        } else {
-            error
-        });
+    if result != 0 {
+        return Err(io::Error::last_os_error());
     }
-    // SAFETY: a full successful read initialized the complete buffer.
-    Ok(unsafe { info.assume_init() })
+    if size == 0 {
+        return Err(io::Error::new(io::ErrorKind::NotFound, "no such process"));
+    }
+    if size != std::mem::size_of::<KinfoProc>() {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "incomplete process information",
+        ));
+    }
+    // SAFETY: a full successful read initialized the complete buffer, and every field accepts any bits.
+    let info = unsafe { info.assume_init() };
+    Ok(MacosInfo {
+        parent_pid: info.parent_pid,
+        start_seconds: info.start_time.tv_sec,
+        start_microseconds: info.start_time.tv_usec,
+        is_zombie: info.status as u32 == libc::SZOMB,
+    })
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos")))]
@@ -182,7 +222,7 @@ pub fn is_process_alive(pid: i32) -> bool {
         return false;
     }
     match read_macos_info(pid) {
-        Ok(info) => info.pbi_status != libc::SZOMB,
+        Ok(info) => !info.is_zombie,
         Err(error) if error.kind() == io::ErrorKind::NotFound => false,
         // Preserve a successful existence probe when inspection is restricted.
         Err(_) => true,
@@ -256,6 +296,42 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(5));
         }
         assert!(!is_record_owner_alive(pid, &identity));
+    }
+
+    /// Records written with `proc_pidinfo` start times must keep matching.
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn sysctl_reads_other_users_processes_and_the_recorded_start_times() {
+        let pid = std::process::id() as i32;
+        let mut recorded = std::mem::MaybeUninit::<libc::proc_bsdinfo>::uninit();
+        let size = std::mem::size_of::<libc::proc_bsdinfo>() as i32;
+        // SAFETY: the buffer has the size and alignment required by PROC_PIDTBSDINFO.
+        let read = unsafe {
+            libc::proc_pidinfo(
+                pid,
+                libc::PROC_PIDTBSDINFO,
+                0,
+                recorded.as_mut_ptr().cast(),
+                size,
+            )
+        };
+        assert_eq!(read, size);
+        // SAFETY: a full successful read initialized the complete buffer.
+        let recorded = unsafe { recorded.assume_init() };
+        assert_eq!(
+            start_identity(pid).unwrap(),
+            format!(
+                "{}.{:06}",
+                recorded.pbi_start_tvsec, recorded.pbi_start_tvusec
+            )
+        );
+        assert_eq!(
+            read_macos_info(pid).unwrap().parent_pid,
+            recorded.pbi_ppid as i32
+        );
+        // launchd runs as root.
+        assert_eq!(read_macos_info(1).unwrap().parent_pid, 0);
+        assert!(is_record_owner_alive(1, &start_identity(1).unwrap()));
     }
 
     #[test]

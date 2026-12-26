@@ -21,6 +21,7 @@ use super::{
     CACHE_CONTROL_NO_STORE,
     request_guard::{check_cross_origin, serves_request_host},
 };
+use crate::services::containment::LeftProcess;
 use crate::services::control::{RuntimeHandle, WorktreeOperation};
 
 /// Owns the loopback listener and joins its worker on every shutdown path.
@@ -496,32 +497,34 @@ async fn restart_service(State(handle): State<RuntimeHandle>, request: Request<B
         );
     }
     handle.activity.record_activity();
-    let result = match handle.restart_services(payload.service_names) {
-        Ok(result) => result,
-        Err(error) => return diagnostic(StatusCode::INTERNAL_SERVER_ERROR, &error),
-    };
-    loop {
-        match result.try_recv() {
-            Ok(Ok(())) => {
-                return (
-                    [
-                        (header::CONTENT_TYPE, "application/json"),
-                        (header::CACHE_CONTROL, CACHE_CONTROL_NO_STORE),
-                    ],
-                    "{\"success\":true}\n",
-                )
-                    .into_response();
-            }
-            Ok(Err(error)) => return diagnostic(StatusCode::INTERNAL_SERVER_ERROR, &error),
-            Err(TryRecvError::Disconnected) => {
-                return diagnostic(
-                    StatusCode::INTERNAL_SERVER_ERROR,
-                    "devhost is shutting down",
-                );
-            }
-            Err(TryRecvError::Empty) => tokio::time::sleep(Duration::from_millis(10)).await,
-        }
+    mutation_response(handle.restart_services(payload.service_names), |left| {
+        restarted(&left)
+    })
+    .await
+}
+
+/// A finished restart, with a warning for each process it left running.
+fn restarted(left: &[LeftProcess]) -> Response {
+    let mut body = serde_json::json!({ "success": true });
+    if !left.is_empty() {
+        body["warnings"] = left.iter().map(LeftProcess::to_string).collect();
     }
+    (
+        [
+            (header::CONTENT_TYPE, "application/json"),
+            (header::CACHE_CONTROL, CACHE_CONTROL_NO_STORE),
+        ],
+        format!("{body}\n"),
+    )
+        .into_response()
+}
+
+fn no_content() -> Response {
+    (
+        StatusCode::NO_CONTENT,
+        [(header::CACHE_CONTROL, CACHE_CONTROL_NO_STORE)],
+    )
+        .into_response()
 }
 
 async fn start_service(State(handle): State<RuntimeHandle>, request: Request<Body>) -> Response {
@@ -540,7 +543,10 @@ async fn start_service(State(handle): State<RuntimeHandle>, request: Request<Bod
         _ => return diagnostic(StatusCode::BAD_REQUEST, "Invalid start service payload."),
     };
     handle.activity.record_activity();
-    mutation_response(handle.start_services(payload.service_names)).await
+    mutation_response(handle.start_services(payload.service_names), |()| {
+        no_content()
+    })
+    .await
 }
 
 async fn restart_stack(State(handle): State<RuntimeHandle>, request: Request<Body>) -> Response {
@@ -551,11 +557,19 @@ async fn restart_stack(State(handle): State<RuntimeHandle>, request: Request<Bod
         return diagnostic(StatusCode::METHOD_NOT_ALLOWED, "Method not allowed");
     }
     handle.activity.record_activity();
-    mutation_response(handle.restart_stack()).await
+    mutation_response(handle.restart_stack(), |left| {
+        if left.is_empty() {
+            no_content()
+        } else {
+            restarted(&left)
+        }
+    })
+    .await
 }
 
-async fn mutation_response(
-    result: Result<std::sync::mpsc::Receiver<Result<(), String>>, String>,
+async fn mutation_response<T>(
+    result: Result<std::sync::mpsc::Receiver<Result<T, String>>, String>,
+    respond: impl FnOnce(T) -> Response,
 ) -> Response {
     let result = match result {
         Ok(result) => result,
@@ -563,13 +577,7 @@ async fn mutation_response(
     };
     loop {
         match result.try_recv() {
-            Ok(Ok(())) => {
-                return (
-                    StatusCode::NO_CONTENT,
-                    [(header::CACHE_CONTROL, CACHE_CONTROL_NO_STORE)],
-                )
-                    .into_response();
-            }
+            Ok(Ok(value)) => return respond(value),
             Ok(Err(error)) => return diagnostic(StatusCode::INTERNAL_SERVER_ERROR, &error),
             Err(TryRecvError::Disconnected) => {
                 return diagnostic(
@@ -796,7 +804,14 @@ mod tests {
         let server = ControlServer::start(handle).unwrap();
         let consumer = thread::spawn(move || {
             for (expected, result) in [
-                (vec!["web"], Some(Ok(()))),
+                (vec!["web"], Some(Ok(Vec::new()))),
+                (
+                    vec!["admin"],
+                    Some(Ok(vec![LeftProcess {
+                        service: "admin".to_owned(),
+                        pid: 4242,
+                    }])),
+                ),
                 (
                     vec!["api", "worker"],
                     Some(Err("unknown service worker".to_owned())),
@@ -829,6 +844,22 @@ mod tests {
         assert!(response.starts_with("HTTP/1.1 200"), "{response}");
         assert!(response.contains("application/json"));
         assert!(response.ends_with("{\"success\":true}\n"));
+        let response = request(
+            server.port(),
+            "POST",
+            "Host: localhost\r\n",
+            r#"{"serviceName":"admin"}"#,
+        );
+        assert!(response.starts_with("HTTP/1.1 200"), "{response}");
+        let body: serde_json::Value =
+            serde_json::from_str(response.split_once("\r\n\r\n").unwrap().1).unwrap();
+        assert_eq!(
+            body,
+            serde_json::json!({
+                "success": true,
+                "warnings": ["admin: left process 4242 running; devhost may not signal it (it runs as another user)"],
+            })
+        );
         assert!(activity.is_idle(Duration::ZERO));
         let response = request(
             server.port(),

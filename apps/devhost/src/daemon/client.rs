@@ -36,6 +36,7 @@ use crate::{
     },
     procid,
     services::{
+        containment::LeftProcess,
         detach::{
             DETACHED_POLL_INTERVAL, DetachSignalGuard, SignalSource, acquire_detached_lock,
             await_earlier_start, check_detach_platform, describe_signal, detached_cleanup_timeout,
@@ -116,6 +117,7 @@ pub struct DrainResult {
     pub errors: Vec<String>,
     pub remaining: usize,
     pub daemon_exiting: bool,
+    pub left_processes: Vec<LeftProcess>,
 }
 
 pub fn ensure_daemon(
@@ -1129,13 +1131,19 @@ fn send_rpc(
     send_rpc_on_stream(stream, request, read_timeout, action)
 }
 
+#[derive(Debug)]
+pub struct StoppedStack {
+    pub already_stopped: bool,
+    pub left_processes: Vec<LeftProcess>,
+}
+
 pub fn stop_live_stack(
     socket_path: &Path,
     stack_id: &str,
     daemon_pid: i32,
     signal: i32,
     grace: Duration,
-) -> Result<bool, String> {
+) -> Result<StoppedStack, String> {
     let stream = match UnixStream::connect(socket_path) {
         Ok(stream) => stream,
         Err(error)
@@ -1144,7 +1152,10 @@ pub fn stop_live_stack(
                 io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
             ) =>
         {
-            return Ok(true);
+            return Ok(StoppedStack {
+                already_stopped: true,
+                left_processes: Vec::new(),
+            });
         }
         Err(error) => {
             return Err(format!(
@@ -1166,11 +1177,15 @@ pub fn stop_live_stack(
         ServerEvent::Stopped {
             already_stopped,
             daemon_exiting,
+            left_processes,
         } => {
             if daemon_exiting {
                 wait_for_pid_exit(daemon_pid, DAEMON_EXIT_WAIT);
             }
-            Ok(already_stopped)
+            Ok(StoppedStack {
+                already_stopped,
+                left_processes,
+            })
         }
         ServerEvent::Error { message, .. } => Err(message),
         _ => Err("unexpected response while stopping stack in daemon".to_owned()),
@@ -1203,7 +1218,7 @@ pub fn restart_stack_in_daemon(
     stack_id: &str,
     output_log_path: &Path,
     record_log: bool,
-) -> Result<(String, i32, String), String> {
+) -> Result<(String, i32, String, Vec<LeftProcess>), String> {
     match send_rpc(
         socket_path,
         &Request::RestartStack {
@@ -1218,7 +1233,8 @@ pub fn restart_stack_in_daemon(
             stack_id,
             pid,
             name,
-        } => Ok((stack_id, pid, name)),
+            left_processes,
+        } => Ok((stack_id, pid, name, left_processes)),
         ServerEvent::Error { message, .. } => Err(message),
         _ => Err("unexpected response while restarting stack in daemon".to_owned()),
     }
@@ -1244,6 +1260,7 @@ pub fn drain_daemon(
             errors,
             remaining,
             daemon_exiting,
+            left_processes,
         } => {
             if daemon_exiting {
                 wait_for_pid_exit(daemon_pid, DAEMON_EXIT_WAIT);
@@ -1253,6 +1270,7 @@ pub fn drain_daemon(
                 errors,
                 remaining,
                 daemon_exiting,
+                left_processes,
             })
         }
         ServerEvent::Error { message, .. } => Err(message),
@@ -1296,6 +1314,7 @@ pub(crate) fn start_replaced_in_daemon(
                 stack_id,
                 pid,
                 name,
+                ..
             }) => {
                 return Ok(Replacement {
                     stack_id,
@@ -1355,8 +1374,35 @@ mod tests {
                 Duration::from_secs(1)
             )
             .unwrap()
+            .already_stopped
         );
         assert!(export_specs(&missing).is_err());
+
+        // Processes the stack left running reach the caller.
+        let left = LeftProcess {
+            service: "api".to_owned(),
+            pid: 4242,
+        };
+        let stop_sock = dir.path().join("stop.sock");
+        let h = mock_single_reply(
+            &stop_sock,
+            ServerEvent::Stopped {
+                already_stopped: false,
+                daemon_exiting: false,
+                left_processes: vec![left.clone()],
+            },
+        );
+        let stopped = stop_live_stack(
+            &stop_sock,
+            "stk-1",
+            1,
+            libc::SIGTERM,
+            Duration::from_secs(1),
+        )
+        .unwrap();
+        h.join().unwrap();
+        assert!(!stopped.already_stopped);
+        assert_eq!(stopped.left_processes, [left]);
 
         // Error reply on StopStack, ExportSpecs, RestartStack, Drain.
         let err_sock = dir.path().join("err.sock");

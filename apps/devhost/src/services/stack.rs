@@ -32,9 +32,9 @@ use crate::{
     manifest::Manifest,
     services::{
         containment::{
-            SERVICE_CONTAINMENT_TOKEN_ENV, ServiceContainment, create_service_containment_token,
-            prepare_service_containment, read_listening_process_ids_for_bind_host,
-            send_signal_to_group, send_signal_to_pid,
+            LeftProcess, SERVICE_CONTAINMENT_TOKEN_ENV, ServiceContainment,
+            create_service_containment_token, prepare_service_containment,
+            read_listening_process_ids_for_bind_host, send_signal_to_group, send_signal_to_pid,
         },
         detach::{
             DETACHED_LOG_ENV, LaunchMetadata, STACK_LOG_ENV, record_detached_failure,
@@ -65,6 +65,9 @@ const MAX_ATTEMPT_OUTPUT_LINES: usize = 50;
 const SHUTDOWN_GRACE_PERIOD: Duration = Duration::from_secs(10);
 const LATE_LISTENER_MONITOR_DURATION: Duration = Duration::from_secs(2);
 const LATE_LISTENER_POLL_INTERVAL: Duration = Duration::from_millis(100);
+/// How long a stopped service's processes that devhost may not signal get to end
+/// on their own, as `sudo` does right after the command it ran.
+const LEFT_PROCESS_SETTLE_DURATION: Duration = Duration::from_millis(500);
 const SHUTDOWN_POLL_INTERVAL: Duration = Duration::from_millis(10);
 const SIGNAL_EXIT_CODE_BASE: i32 = 128;
 
@@ -147,6 +150,8 @@ pub struct StartStackOptions {
     pub external_signal: Option<Arc<AtomicI32>>,
     pub ready_notify: Option<Sender<Vec<String>>>,
     pub launch: LaunchMetadata,
+    /// Receives the processes that stopping the stack left running.
+    pub left_processes: Arc<Mutex<Vec<LeftProcess>>>,
 }
 
 #[derive(Default)]
@@ -185,6 +190,7 @@ struct StartedService {
     exit_state: Arc<(Mutex<Option<i32>>, Condvar)>,
     waiter: Option<JoinHandle<()>>,
     output_threads: Vec<JoinHandle<()>>,
+    abandon_output: Arc<AtomicBool>,
     shutdown_at: Option<Instant>,
     shutdown_signal: i32,
     last_late_listener_check: Option<Instant>,
@@ -221,12 +227,21 @@ impl StartedService {
         }
     }
 
+    /// Whether the root process runs and devhost may end it.
+    fn is_root_stoppable(&self) -> bool {
+        self.read_exit_code().is_none()
+            && !self
+                .containment
+                .as_ref()
+                .is_some_and(ServiceContainment::is_root_unsignalable)
+    }
+
     fn is_stopped(&self) -> bool {
-        if self.read_exit_code().is_none() {
+        if self.is_root_stoppable() {
             return false;
         }
         if let Some(ref containment) = self.containment
-            && containment.has_live_descendants()
+            && !containment.signalable_descendant_pids().is_empty()
         {
             return false;
         }
@@ -244,10 +259,7 @@ impl StartedService {
     }
 
     fn handle_late_listeners(&mut self) {
-        if self.file_server.is_some()
-            || self.service.port.is_none()
-            || self.read_exit_code().is_none()
-        {
+        if self.file_server.is_some() || self.service.port.is_none() || self.is_root_stoppable() {
             return;
         }
         if self.shutdown_at.is_none() {
@@ -273,11 +285,11 @@ impl StartedService {
             return Vec::new();
         };
         let mut owned = BTreeSet::new();
-        if self.read_exit_code().is_none() {
+        if self.is_root_stoppable() {
             owned.insert(self.pid);
         }
         if let Some(ref containment) = self.containment {
-            owned.extend(containment.live_descendant_pids());
+            owned.extend(containment.signalable_descendant_pids());
         }
         read_listening_process_ids_for_bind_host(&self.service.bind_host, port)
             .into_iter()
@@ -285,9 +297,39 @@ impl StartedService {
             .collect()
     }
 
-    fn wait_and_drain(&mut self) {
-        if let Some(handle) = self.waiter.take() {
+    fn left_processes(&self) -> Vec<LeftProcess> {
+        self.containment
+            .iter()
+            .flat_map(ServiceContainment::live_unsignalable_pids)
+            .map(|pid| LeftProcess {
+                service: self.service.name.clone(),
+                pid,
+            })
+            .collect()
+    }
+
+    fn settle_left_processes(&self, grace_period: Duration) -> Vec<LeftProcess> {
+        let deadline = Instant::now() + grace_period.min(LEFT_PROCESS_SETTLE_DURATION);
+        loop {
+            let left = self.left_processes();
+            if left.is_empty() || Instant::now() >= deadline {
+                return left;
+            }
+            thread::sleep(SHUTDOWN_POLL_INTERVAL);
+        }
+    }
+
+    /// A process left running can be the root itself and can hold the output
+    /// pipes open for as long as it lives, so its threads end on their own.
+    fn wait_and_drain(&mut self, left: &[LeftProcess]) {
+        if let Some(handle) = self.waiter.take()
+            && !left.iter().any(|process| process.pid == self.pid)
+        {
             let _ = handle.join();
+        }
+        if !left.is_empty() {
+            self.abandon_output.store(true, Ordering::Release);
+            self.output_threads.clear();
         }
         for handle in self.output_threads.drain(..) {
             let _ = handle.join();
@@ -296,11 +338,11 @@ impl StartedService {
 
     fn shutdown_failure(&self) -> Option<String> {
         let mut problems = Vec::new();
-        if self.read_exit_code().is_none() {
+        if self.is_root_stoppable() {
             problems.push(format!("root process is still running (pid {})", self.pid));
         }
         if let Some(ref containment) = self.containment {
-            let descendants = containment.live_descendant_pids();
+            let descendants = containment.signalable_descendant_pids();
             if !descendants.is_empty() {
                 problems.push(format!(
                     "live descendant pids: {}",
@@ -340,6 +382,7 @@ struct ShutdownProgress {
     output: ServiceOutput,
     stack_name: String,
     announced: BTreeSet<String>,
+    left: Vec<LeftProcess>,
 }
 
 impl ShutdownProgress {
@@ -348,6 +391,7 @@ impl ShutdownProgress {
             output,
             stack_name,
             announced: BTreeSet::new(),
+            left: Vec::new(),
         }
     }
 
@@ -1201,6 +1245,7 @@ pub fn start_stack(
             worktrees,
             blocked,
             ready_notify,
+            left: Vec::new(),
         }
         .run(shared)
     })();
@@ -1211,6 +1256,11 @@ pub fn start_stack(
     };
 
     let cleanup_errors = cleanup.run_cleanup(was_ready);
+    options
+        .left_processes
+        .lock()
+        .expect("left processes")
+        .append(&mut cleanup.shutdown_progress.left);
 
     match (run_result, cleanup_errors.is_empty()) {
         (Ok(code), true) => Ok(code),
@@ -1385,7 +1435,7 @@ fn start_service_with_retries(
                 return Ok(started);
             }
             Err(HealthWaitError::Canceled) => {
-                let _ = stop_started_service(&mut started, grace_period);
+                let _ = stop_started_service(&mut started, grace_period, output, &mut Vec::new());
                 return Err(StartServiceError::Canceled);
             }
             Err(HealthWaitError::Failed(err)) => {
@@ -1401,7 +1451,9 @@ fn start_service_with_retries(
                         ),
                     );
                 }
-                if let Err(stop_err) = stop_started_service(&mut started, grace_period) {
+                if let Err(stop_err) =
+                    stop_started_service(&mut started, grace_period, output, &mut Vec::new())
+                {
                     return Err(StartServiceError::Failed {
                         message: format!("{err}\ncleanup: {stop_err}"),
                         exited_service: None,
@@ -1493,6 +1545,7 @@ fn start_service_process(
             file_server: Some(server),
             waiter: None,
             output_threads: Vec::new(),
+            abandon_output: Arc::default(),
             shutdown_at: None,
             shutdown_signal: 0,
             last_late_listener_check: None,
@@ -1552,8 +1605,13 @@ fn start_service_process(
 
     let stdout_pipe = child.stdout.take();
     let stderr_pipe = child.stderr.take();
+    let abandon_output = Arc::new(AtomicBool::new(false));
     let mut output_threads = Vec::new();
     if let Some(pipe) = stdout_pipe {
+        let pipe = AbandonablePipe {
+            pipe,
+            abandoned: abandon_output.clone(),
+        };
         let out = output.clone();
         let name = service.name.clone();
         let attempt = attempt_output.clone();
@@ -1562,6 +1620,10 @@ fn start_service_process(
         }));
     }
     if let Some(pipe) = stderr_pipe {
+        let pipe = AbandonablePipe {
+            pipe,
+            abandoned: abandon_output.clone(),
+        };
         let out = output.clone();
         let name = service.name.clone();
         let attempt = attempt_output;
@@ -1593,10 +1655,29 @@ fn start_service_process(
         exit_state,
         waiter: Some(waiter),
         output_threads,
+        abandon_output,
         shutdown_at: None,
         shutdown_signal: 0,
         last_late_listener_check: None,
     })
+}
+
+/// Reports the end of a service's output once devhost abandons it, so a process
+/// left running adds nothing to the log after its service stopped.
+struct AbandonablePipe<R> {
+    pipe: R,
+    abandoned: Arc<AtomicBool>,
+}
+
+impl<R: std::io::Read> std::io::Read for AbandonablePipe<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let count = self.pipe.read(buffer)?;
+        Ok(if self.abandoned.load(Ordering::Acquire) {
+            0
+        } else {
+            count
+        })
+    }
 }
 
 fn pipe_reader_lines<R: std::io::Read>(
@@ -1644,25 +1725,42 @@ fn wait_child_exit_code(child: &mut Child) -> i32 {
     }
 }
 
+/// Stops a service and adds the processes it left running to `left`.
 fn stop_started_service(
     started: &mut StartedService,
     grace_period: Duration,
+    output: &ServiceOutput,
+    left: &mut Vec<LeftProcess>,
 ) -> Result<(), String> {
     started.signal(libc::SIGTERM);
-    if wait_for_service_shutdown(started, grace_period) {
-        started.wait_and_drain();
-        started.close_containment();
-        return Ok(());
+    finish_service_shutdown(started, grace_period, output, left)
+}
+
+fn finish_service_shutdown(
+    started: &mut StartedService,
+    grace_period: Duration,
+    output: &ServiceOutput,
+    left: &mut Vec<LeftProcess>,
+) -> Result<(), String> {
+    let mut stopped = wait_for_service_shutdown(started, grace_period);
+    if !stopped {
+        started.signal(libc::SIGKILL);
+        stopped = wait_for_service_shutdown(started, grace_period);
     }
-    started.signal(libc::SIGKILL);
-    let _ = wait_for_service_shutdown(started, grace_period);
-    started.wait_and_drain();
-    let failure = started.shutdown_failure();
+    let remaining = started.settle_left_processes(grace_period);
+    started.wait_and_drain(&remaining);
+    // A process left running can start others after its service has stopped.
+    let failure = if stopped {
+        None
+    } else {
+        started.shutdown_failure()
+    };
     started.close_containment();
-    match failure {
-        Some(err) => Err(err),
-        None => Ok(()),
+    for process in &remaining {
+        process.warn(output);
     }
+    left.extend(remaining);
+    failure.map_or(Ok(()), Err)
 }
 
 fn stop_started_services(
@@ -1675,17 +1773,13 @@ fn stop_started_services(
         started.signal(libc::SIGTERM);
     }
     for started in started_services.iter_mut().rev() {
-        if !wait_for_service_shutdown(started, grace_period) {
-            started.signal(libc::SIGKILL);
-            let _ = wait_for_service_shutdown(started, grace_period);
-        }
-        started.wait_and_drain();
-        let failure = started.shutdown_failure();
-        started.close_containment();
-        progress.stopped(&started.service.name, failure.as_deref());
-        if let Some(err) = failure {
-            errors.push(err);
-        }
+        let result =
+            finish_service_shutdown(started, grace_period, &progress.output, &mut progress.left);
+        progress.stopped(
+            &started.service.name,
+            result.as_ref().err().map(String::as_str),
+        );
+        errors.extend(result.err());
     }
     if errors.is_empty() {
         Ok(())
@@ -2646,7 +2740,13 @@ mod tests {
         let mut response = String::new();
         client.read_to_string(&mut response).unwrap();
         assert!(response.ends_with("served"), "{response}");
-        stop_started_service(&mut started, Duration::from_secs(1)).unwrap();
+        stop_started_service(
+            &mut started,
+            Duration::from_secs(1),
+            &output,
+            &mut Vec::new(),
+        )
+        .unwrap();
         drop(taken);
     }
 
@@ -2868,7 +2968,13 @@ process = true
         )
         .unwrap();
         std::thread::sleep(Duration::from_millis(50));
-        stop_started_service(&mut started, Duration::from_millis(100)).unwrap();
+        stop_started_service(
+            &mut started,
+            Duration::from_millis(100),
+            &output,
+            &mut Vec::new(),
+        )
+        .unwrap();
 
         // Exercise daemon start/stop failure & URL formatting for subpath and direct bind host.
         let mut bad_daemon = stubborn_svc;
@@ -2940,6 +3046,7 @@ process = true
             exit_state: Arc::new((Mutex::new(None), Condvar::new())),
             waiter: None,
             output_threads: Vec::new(),
+            abandon_output: Arc::default(),
             shutdown_at: Some(Instant::now()),
             shutdown_signal: libc::SIGTERM,
             last_late_listener_check: None,
@@ -2949,5 +3056,175 @@ process = true
         assert!(failure_msg.contains("listener still active"));
         fake_started.handle_late_listeners();
         drop(listener);
+    }
+    /// Outlives SIGTERM and writes its PID to `pid`.
+    const STUBBORN_DESCENDANT: &str =
+        r#"sh -c 'trap "" TERM; echo $$ > pid.tmp; mv pid.tmp pid; exec sleep 300' & wait"#;
+
+    /// A running service whose processes a test owns.
+    struct ServiceFixture {
+        started: StartedService,
+        output: ServiceOutput,
+        buffer: crate::cliout::capture::Buffer,
+        root: tempfile::TempDir,
+    }
+
+    impl ServiceFixture {
+        fn start(script: &str) -> Self {
+            let root = tempfile::tempdir().unwrap();
+            fs::write(
+                root.path().join("devhost.toml"),
+                format!(
+                    "name = \"demo\"\n[services.api]\ncommand = [\"sh\", \"-c\", {script:?}]\nhealth.process = true\n"
+                ),
+            )
+            .unwrap();
+            let manifest = resolve_service_ports(
+                &read_manifest(root.path(), None).unwrap(),
+                &PortResolutionOptions::default(),
+            )
+            .unwrap();
+            let (output, buffer) = crate::cliout::capture::combined(cli_command_kit::Mode::Agent);
+            let environment = std::env::var("PATH")
+                .map(|path| BTreeMap::from([("PATH".to_owned(), path)]))
+                .unwrap_or_default();
+            let started = start_service_process(
+                &manifest,
+                &manifest.services["api"],
+                &environment,
+                &[],
+                &output,
+                Arc::default(),
+            )
+            .unwrap();
+            Self {
+                started,
+                output,
+                buffer,
+                root,
+            }
+        }
+
+        fn refuse_signals(&mut self, send_signal: fn(i32, &str, i32) -> std::io::Result<()>) {
+            self.started.containment.as_mut().unwrap().send_signal = send_signal;
+        }
+
+        /// Waits until the stubborn descendant runs and containment tracks it.
+        fn wait_for_descendant(&self) -> i32 {
+            let containment = self.started.containment.as_ref().unwrap();
+            let deadline = Instant::now() + Duration::from_secs(10);
+            loop {
+                if let Ok(text) = fs::read_to_string(self.root.path().join("pid"))
+                    && let Ok(pid) = text.trim().parse()
+                    && containment.live_descendant_pids().contains(&pid)
+                {
+                    return pid;
+                }
+                assert!(
+                    Instant::now() < deadline,
+                    "service did not start its process: {}",
+                    self.buffer.text()
+                );
+                thread::sleep(Duration::from_millis(20));
+            }
+        }
+
+        /// Stops the service, which must succeed at once and name `pid` once.
+        fn stop_leaving(&mut self, pid: i32) {
+            let mut left = Vec::new();
+            let stopping = Instant::now();
+            let result = stop_started_service(
+                &mut self.started,
+                SHUTDOWN_GRACE_PERIOD,
+                &self.output,
+                &mut left,
+            );
+            let elapsed = stopping.elapsed();
+            assert_eq!(result, Ok(()));
+            assert!(elapsed < SHUTDOWN_GRACE_PERIOD / 2, "{elapsed:?}");
+            assert!(crate::procid::is_process_alive(pid));
+            let process = LeftProcess {
+                service: "api".to_owned(),
+                pid,
+            };
+            assert!(left.contains(&process), "{left:?}");
+            let line = format!(
+                "[api:{pid}] WARN left process {pid} running; devhost may not signal it (it runs as another user)"
+            );
+            let text = self.buffer.text();
+            assert_eq!(text.matches(&line).count(), 1, "{text}");
+        }
+    }
+
+    struct KillOnDrop(i32);
+    impl Drop for KillOnDrop {
+        fn drop(&mut self) {
+            send_signal_to_pid(self.0, libc::SIGKILL);
+        }
+    }
+
+    #[test]
+    fn stop_leaves_and_names_a_descendant_it_may_not_signal() {
+        let mut service = ServiceFixture::start(STUBBORN_DESCENDANT);
+        let pid = service.wait_for_descendant();
+        let _cleanup = KillOnDrop(pid);
+        service.refuse_signals(|pid, _, _| {
+            // SAFETY: getpgid reads the process group of a positive PID.
+            if unsafe { libc::getpgid(pid) } == pid {
+                return Ok(());
+            }
+            Err(std::io::Error::from_raw_os_error(libc::EPERM))
+        });
+        service.stop_leaving(pid);
+    }
+
+    #[test]
+    fn stop_leaves_and_names_a_root_process_it_may_not_signal() {
+        let mut service = ServiceFixture::start("trap '' TERM; echo ready; exec sleep 300");
+        let pid = service.started.pid;
+        let _cleanup = KillOnDrop(pid);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !service.buffer.text().contains("ready") {
+            assert!(Instant::now() < deadline, "service did not start");
+            thread::sleep(Duration::from_millis(20));
+        }
+        service.refuse_signals(|_, _, _| Err(std::io::Error::from_raw_os_error(libc::EPERM)));
+        service.stop_leaving(pid);
+    }
+
+    /// The system itself refuses these signals. Runs the machine's own `sudo`,
+    /// and only where it asks for no password.
+    #[test]
+    fn stop_leaves_and_names_a_descendant_running_as_root() {
+        fn sudo(args: &[&str]) -> bool {
+            Command::new("sudo")
+                .arg("-n")
+                .args(args)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .is_ok_and(|status| status.success())
+        }
+        struct SudoKill(i32);
+        impl Drop for SudoKill {
+            fn drop(&mut self) {
+                sudo(&["kill", "-KILL", &self.0.to_string()]);
+            }
+        }
+        // SAFETY: geteuid has no arguments or side effects.
+        if unsafe { libc::geteuid() } == 0 || !sudo(&["true"]) {
+            return;
+        }
+        let mut service = ServiceFixture::start(&format!("sudo -n {STUBBORN_DESCENDANT}"));
+        let pid = service.wait_for_descendant();
+        let cleanup = SudoKill(pid);
+        service.stop_leaving(pid);
+        drop(cleanup);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while crate::procid::is_process_alive(pid) {
+            assert!(Instant::now() < deadline, "process {pid} did not exit");
+            thread::sleep(Duration::from_millis(20));
+        }
     }
 }

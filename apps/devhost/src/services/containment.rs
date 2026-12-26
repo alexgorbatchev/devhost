@@ -1,5 +1,6 @@
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
+    fmt, io,
     sync::{
         Arc, Mutex, OnceLock,
         atomic::{AtomicBool, AtomicU64, Ordering},
@@ -15,7 +16,9 @@ use std::{
     path::Path,
 };
 
-use crate::procid;
+use serde::{Deserialize, Serialize};
+
+use crate::{cliout::ServiceOutput, procid};
 
 pub const SERVICE_CONTAINMENT_TOKEN_ENV: &str = "DEVHOST_SERVICE_TOKEN";
 const PROCESS_TREE_POLL_INTERVAL: Duration = Duration::from_millis(200);
@@ -205,11 +208,52 @@ pub fn prepare_service_containment() -> Result<(), String> {
     Ok(())
 }
 
+/// A process a stopped service left running because devhost may not signal it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LeftProcess {
+    pub service: String,
+    pub pid: i32,
+}
+
+impl LeftProcess {
+    fn message(&self) -> String {
+        format!(
+            "left process {} running; devhost may not signal it (it runs as another user)",
+            self.pid
+        )
+    }
+
+    pub fn warn(&self, output: &ServiceOutput) {
+        output.warn((self.service.as_str(), self.pid), &self.message());
+    }
+}
+
+impl fmt::Display for LeftProcess {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(formatter, "{}: {}", self.service, self.message())
+    }
+}
+
+/// Names the processes left running in a failure, since they can be its cause:
+/// one of them may still hold the port a replacement needs.
+pub(crate) fn describe_left_processes(error: String, left: &[LeftProcess]) -> String {
+    std::iter::once(error)
+        .chain(left.iter().map(LeftProcess::to_string))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+/// Signals a process only while it keeps the given start identity.
+type SendSignal = fn(i32, &str, i32) -> io::Result<()>;
+
 pub struct ServiceContainment {
     root_pid: i32,
     root_identity: Option<String>,
     service_token: String,
     tracked: Arc<Mutex<BTreeMap<i32, String>>>,
+    /// Processes, by start identity, that the system refused to let devhost signal.
+    unsignalable: Mutex<BTreeMap<i32, String>>,
+    pub(super) send_signal: SendSignal,
     stop_flag: Arc<AtomicBool>,
     poller: Option<JoinHandle<()>>,
 }
@@ -244,6 +288,8 @@ impl ServiceContainment {
             root_identity,
             service_token,
             tracked,
+            unsignalable: Mutex::new(BTreeMap::new()),
+            send_signal: signal_identity,
             stop_flag,
             poller: Some(poller),
         })
@@ -280,15 +326,70 @@ impl ServiceContainment {
         !self.live_descendant_pids().is_empty()
     }
 
-    pub(crate) fn live_process_identities(&self) -> Vec<(i32, String)> {
-        self.live_descendant_pids();
-        let mut processes: Vec<_> = self
-            .tracked
+    /// Live descendants that devhost may signal. Asks the system about each one
+    /// not refused before, so a process that appears during shutdown is sorted
+    /// out without waiting for the next signal.
+    pub(super) fn signalable_descendant_pids(&self) -> Vec<i32> {
+        self.live_descendant_identities()
+            .into_iter()
+            .filter(|(pid, identity)| self.deliver(*pid, identity, 0))
+            .map(|(pid, _)| pid)
+            .collect()
+    }
+
+    /// Whether the system refused a signal to the service's root process.
+    pub(super) fn is_root_unsignalable(&self) -> bool {
+        self.root_identity
+            .as_deref()
+            .is_some_and(|identity| self.is_unsignalable(self.root_pid, identity))
+    }
+
+    /// Live processes, the root included, that devhost may not signal.
+    pub(super) fn live_unsignalable_pids(&self) -> Vec<i32> {
+        self.unsignalable
             .lock()
-            .expect("tracked lock")
+            .expect("unsignalable lock")
             .iter()
-            .map(|(&pid, identity)| (pid, identity.clone()))
-            .collect();
+            .filter(|(pid, identity)| matches_identity(**pid, identity))
+            .map(|(&pid, _)| pid)
+            .collect()
+    }
+
+    fn is_unsignalable(&self, pid: i32, identity: &str) -> bool {
+        self.unsignalable
+            .lock()
+            .expect("unsignalable lock")
+            .get(&pid)
+            .is_some_and(|refused| refused == identity)
+    }
+
+    /// Signals a process unless the system refused that before, and reports
+    /// whether devhost may signal it. Signal zero only asks.
+    fn deliver(&self, pid: i32, identity: &str, sig: i32) -> bool {
+        if self.is_unsignalable(pid, identity) {
+            return false;
+        }
+        let refused = (self.send_signal)(pid, identity, sig)
+            .is_err_and(|error| error.raw_os_error() == Some(libc::EPERM));
+        if refused {
+            self.unsignalable
+                .lock()
+                .expect("unsignalable lock")
+                .insert(pid, identity.to_owned());
+        }
+        !refused
+    }
+
+    fn live_descendant_identities(&self) -> Vec<(i32, String)> {
+        let live = self.live_descendant_pids();
+        let tracked = self.tracked.lock().expect("tracked lock");
+        live.into_iter()
+            .filter_map(|pid| tracked.get(&pid).map(|identity| (pid, identity.clone())))
+            .collect()
+    }
+
+    pub(crate) fn live_process_identities(&self) -> Vec<(i32, String)> {
+        let mut processes = self.live_descendant_identities();
         if let Some(identity) = &self.root_identity
             && matches_identity(self.root_pid, identity)
         {
@@ -309,28 +410,31 @@ impl ServiceContainment {
                 &snapshot,
             );
         }
-        let descendants = self.live_descendant_pids();
-        let root_matches = self
-            .root_identity
-            .as_deref()
-            .is_some_and(|identity| matches_identity(self.root_pid, identity));
+        let mut descendants = self.live_descendant_identities();
+        descendants.retain(|(pid, identity)| !self.is_unsignalable(*pid, identity));
+        let root = self.root_identity.as_deref().filter(|identity| {
+            include_root_group
+                && !self.is_unsignalable(self.root_pid, identity)
+                && matches_identity(self.root_pid, identity)
+        });
         // A surviving verified group member also proves the original group still exists.
-        let group_matches = descendants.iter().any(|&pid| {
+        let group_matches = descendants.iter().any(|&(pid, _)| {
             // SAFETY: getpgid reads the process group of a positive PID.
             unsafe { libc::getpgid(pid) == self.root_pid }
         });
-        if include_root_group && (root_matches || group_matches) {
+        if include_root_group && (root.is_some() || group_matches) {
             // Never fall back to the root PID: it may have exited while its group survived.
             // SAFETY: a verified live member authorizes this original process group.
             unsafe {
                 libc::kill(-self.root_pid, sig);
             }
         }
-        let guard = self.tracked.lock().expect("tracked lock");
-        for pid in descendants {
-            if let Some(identity) = guard.get(&pid) {
-                signal_identity(pid, identity, sig);
-            }
+        // A group signal succeeds when any member accepts it, so ask about the root itself.
+        if let Some(identity) = root {
+            self.deliver(self.root_pid, identity, 0);
+        }
+        for (pid, identity) in descendants {
+            self.deliver(pid, &identity, sig);
         }
     }
 
@@ -450,7 +554,7 @@ fn matches_identity(pid: i32, identity: &str) -> bool {
         && procid::is_process_alive(pid)
 }
 
-fn signal_identity(pid: i32, identity: &str, sig: i32) {
+fn signal_identity(pid: i32, identity: &str, sig: i32) -> io::Result<()> {
     #[cfg(target_os = "linux")]
     {
         use std::os::fd::{AsRawFd, FromRawFd, OwnedFd};
@@ -461,22 +565,27 @@ fn signal_identity(pid: i32, identity: &str, sig: i32) {
             let fd = unsafe { OwnedFd::from_raw_fd(fd) };
             if matches_identity(pid, identity) {
                 // SAFETY: this pidfd pins the process; a null siginfo requests ordinary delivery.
-                unsafe {
+                let sent = unsafe {
                     libc::syscall(
                         libc::SYS_pidfd_send_signal,
                         fd.as_raw_fd(),
                         sig,
                         std::ptr::null::<libc::siginfo_t>(),
                         0,
-                    );
+                    )
+                };
+                if sent != 0 {
+                    return Err(io::Error::last_os_error());
                 }
             }
-            return;
+            return Ok(());
         }
     }
-    if matches_identity(pid, identity) {
-        send_signal_to_pid(pid, sig);
+    // SAFETY: a verified identity authorizes signalling this positive PID.
+    if matches_identity(pid, identity) && unsafe { libc::kill(pid, sig) } != 0 {
+        return Err(io::Error::last_os_error());
     }
+    Ok(())
 }
 
 struct ProcessSnapshot {
@@ -584,7 +693,7 @@ fn read_process_snapshot() -> Result<ProcessSnapshot, String> {
         if let Ok(info) = procid::read_macos_info(pid.as_u32() as i32) {
             identities.insert(pid.as_u32() as i32, procid::macos_info_identity(&info));
             children_by_parent
-                .entry(info.pbi_ppid as i32)
+                .entry(info.parent_pid)
                 .or_default()
                 .push(pid.as_u32() as i32);
         }
@@ -942,8 +1051,51 @@ mod tests {
         containment.signal(true, libc::SIGKILL);
         assert!(child.0.try_wait().unwrap().is_none());
         assert!(containment.live_descendant_pids().is_empty());
-        signal_identity(pid, "previous-process", libc::SIGKILL);
+        signal_identity(pid, "previous-process", libc::SIGKILL).unwrap();
         assert!(child.0.try_wait().unwrap().is_none());
+    }
+
+    #[test]
+    fn a_process_that_refuses_a_signal_is_recorded_and_never_signalled_again() {
+        static ATTEMPTS: Mutex<Vec<(i32, i32)>> = Mutex::new(Vec::new());
+        let mut child = Child(
+            Command::new("sh")
+                .args(["-c", "sleep 30 & wait"])
+                .process_group(0)
+                .spawn()
+                .unwrap(),
+        );
+        let mut containment =
+            ServiceContainment::start(child.0.id() as i32, String::new()).unwrap();
+        containment.send_signal = |pid, _, sig| {
+            ATTEMPTS.lock().unwrap().push((pid, sig));
+            Err(io::Error::from_raw_os_error(libc::EPERM))
+        };
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !containment.has_live_descendants() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(20));
+        }
+        let descendants = containment.live_descendant_pids();
+        assert_eq!(descendants.len(), 1);
+        for _ in 0..2 {
+            // Leaves the root group alone, so the descendant stays alive.
+            containment.signal(false, libc::SIGTERM);
+            assert!(containment.signalable_descendant_pids().is_empty());
+        }
+        assert_eq!(containment.live_unsignalable_pids(), descendants);
+        assert!(containment.has_live_descendants());
+        assert_eq!(*ATTEMPTS.lock().unwrap(), [(descendants[0], libc::SIGTERM)]);
+        // SAFETY: this fixture owns the child's isolated process group.
+        unsafe { libc::kill(-(child.0.id() as i32), libc::SIGKILL) };
+        let _ = child.0.wait();
+        let deadline = Instant::now() + Duration::from_secs(10);
+        while !containment.live_unsignalable_pids().is_empty() {
+            assert!(
+                Instant::now() < deadline,
+                "an exited process is still named"
+            );
+            thread::sleep(Duration::from_millis(20));
+        }
     }
 
     #[test]
@@ -1060,7 +1212,7 @@ mod tests {
             .lock()
             .unwrap()
             .insert(grandchild_pid, identity.clone());
-        signal_identity(grandchild_pid, &identity, libc::SIGKILL);
+        signal_identity(grandchild_pid, &identity, libc::SIGKILL).unwrap();
         // Wait for grandchild to become zombie and verify reap_orphaned_descendants() reaps it.
         let reap_deadline = std::time::Instant::now() + Duration::from_secs(5);
         while procid::read_linux_stat(grandchild_pid).is_ok() {

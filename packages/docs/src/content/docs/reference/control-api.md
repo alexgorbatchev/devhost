@@ -65,6 +65,8 @@ The stack-directory routes `/__devhost__/stacks` and `/__devhost__/stacks/self` 
 
 Directory snapshots and configuration-file discovery remain available while a service restart waits for health. Configuration validation and saves wait for the lifecycle operation to finish.
 
+When a restart leaves a process running because [devhost may not signal it](../../guides/stack-lifecycle/#processes-devhost-may-not-signal), the response to `restart-service` or `restart-stack` is `200 OK` with `{"success":true,"warnings":["api: left process 4242 running; devhost may not signal it (it runs as another user)"]}`. If the restart then fails, the error text names the process too.
+
 During a service restart, stack snapshots report `starting` while the old process stops and its replacement waits for health. The health stream keeps `restarting: true` until the replacement becomes ready.
 
 ### Status codes

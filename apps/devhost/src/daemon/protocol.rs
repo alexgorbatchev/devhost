@@ -10,6 +10,7 @@ use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use crate::{
     Failure,
     caddy::stacks::{ManifestOverlapError, StackOwner},
+    services::containment::LeftProcess,
 };
 
 const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
@@ -240,11 +241,15 @@ pub enum ServerEvent {
     Stopped {
         already_stopped: bool,
         daemon_exiting: bool,
+        #[serde(default)]
+        left_processes: Vec<LeftProcess>,
     },
     Restarted {
         stack_id: String,
         pid: i32,
         name: String,
+        #[serde(default)]
+        left_processes: Vec<LeftProcess>,
     },
     Specs {
         pid: i32,
@@ -256,6 +261,8 @@ pub enum ServerEvent {
         errors: Vec<String>,
         remaining: usize,
         daemon_exiting: bool,
+        #[serde(default)]
+        left_processes: Vec<LeftProcess>,
     },
     Ok,
     Error {

@@ -45,7 +45,7 @@ impl Documents {
                         let result = restart.restart_services(vec![restart_name.clone()])?;
                         loop {
                             match result.recv_timeout(Duration::from_millis(100)) {
-                                Ok(result) => return result,
+                                Ok(result) => return result.map(|_| ()),
                                 Err(std::sync::mpsc::RecvTimeoutError::Timeout)
                                     if !*restart.live.events.stopping.borrow() => {}
                                 Err(_) => return Err("devhost is shutting down".to_owned()),
@@ -167,7 +167,7 @@ mod tests {
             panic!("expected restart request");
         };
         assert_eq!(names, ["web"]);
-        result.send(Ok(())).unwrap();
+        result.send(Ok(Vec::new())).unwrap();
         assert_eq!(restart.join().unwrap().0, 204);
         let worktrees = thread::spawn(move || request(port, "GET", "worktrees"));
         let RuntimeRequest::Worktrees { operation, result } = control

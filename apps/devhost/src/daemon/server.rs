@@ -35,7 +35,7 @@ use crate::{
     },
     manifest, paths, procid,
     services::{
-        containment,
+        containment::{self, LeftProcess, describe_left_processes},
         detach::LaunchMetadata,
         resolve::{
             PortResolutionOptions, resolve_service_order, resolve_service_ports,
@@ -111,6 +111,7 @@ struct HostedStack {
     signal: Arc<AtomicI32>,
     finished: Arc<(Mutex<Option<StackOutcome>>, Condvar)>,
     join_handle: Mutex<Option<JoinHandle<()>>>,
+    left_processes: Arc<Mutex<Vec<LeftProcess>>>,
 }
 
 impl HostedStack {
@@ -138,6 +139,11 @@ impl HostedStack {
             guard = next;
         }
         guard.clone()
+    }
+
+    /// The processes that stopping this stack left running.
+    fn left_processes(&self) -> Vec<LeftProcess> {
+        self.left_processes.lock().expect("left processes").clone()
     }
 
     fn join_if_done(&self) {
@@ -535,6 +541,7 @@ fn handle_connection(state: Arc<DaemonState>, mut stream: UnixStream) {
                     &ServerEvent::Stopped {
                         already_stopped: true,
                         daemon_exiting,
+                        left_processes: Vec::new(),
                     },
                 );
                 return;
@@ -575,6 +582,7 @@ fn handle_connection(state: Arc<DaemonState>, mut stream: UnixStream) {
                 &ServerEvent::Stopped {
                     already_stopped: false,
                     daemon_exiting,
+                    left_processes: stack.left_processes(),
                 },
             );
         }
@@ -627,7 +635,8 @@ fn handle_connection(state: Arc<DaemonState>, mut stream: UnixStream) {
             output_log_path,
             record_log,
         } => {
-            handle_start_replaced(&state, &mut stream, spec, &output_log_path, record_log);
+            let event = start_replaced(&state, spec, &output_log_path, record_log);
+            let _ = write_frame(&mut stream, &event);
         }
         Request::RestartStack {
             stack_id,
@@ -672,11 +681,13 @@ fn handle_drain(
     let deadline = Instant::now() + timeout;
     let mut stopped = Vec::new();
     let mut errors = Vec::new();
+    let mut left_processes = Vec::new();
     for stack in &targets {
         let remaining = deadline.saturating_duration_since(Instant::now());
         if stack.wait_finished(remaining).is_some() {
             stack.join_if_done();
             stopped.push(stack.stack_id.clone());
+            left_processes.extend(stack.left_processes());
         } else {
             errors.push(format!(
                 "stack {} is still stopping after {}s; replacement was not started",
@@ -699,6 +710,7 @@ fn handle_drain(
             errors,
             remaining,
             daemon_exiting,
+            left_processes,
         },
     );
 }
@@ -942,24 +954,19 @@ fn handle_start(
     }
 }
 
-fn handle_start_replaced(
+fn start_replaced(
     state: &Arc<DaemonState>,
-    stream: &mut UnixStream,
     mut spec: StoredLaunchSpec,
     output_log_path: &Path,
     record_log: bool,
-) {
+) -> ServerEvent {
     let log_file = match open_log_file(output_log_path) {
         Ok(file) => Arc::new(Mutex::new(file)),
         Err(error) => {
-            let _ = write_frame(
-                stream,
-                &ServerEvent::Error {
-                    message: format!("open restart log {}: {error}", output_log_path.display()),
-                    draining: false,
-                },
-            );
-            return;
+            return ServerEvent::Error {
+                message: format!("open restart log {}: {error}", output_log_path.display()),
+                draining: false,
+            };
         }
     };
     let recorded_path = if record_log {
@@ -978,47 +985,30 @@ fn handle_start_replaced(
     {
         Ok(hosted) => hosted,
         Err(SpawnError::Draining) => {
-            let _ = write_frame(
-                stream,
-                &ServerEvent::Error {
-                    message: "devhost daemon is shutting down".to_owned(),
-                    draining: true,
-                },
-            );
-            return;
+            return ServerEvent::Error {
+                message: "devhost daemon is shutting down".to_owned(),
+                draining: true,
+            };
         }
         Err(SpawnError::Other(message)) => {
-            let _ = write_frame(
-                stream,
-                &ServerEvent::Error {
-                    message,
-                    draining: false,
-                },
-            );
-            return;
+            return ServerEvent::Error {
+                message,
+                draining: false,
+            };
         }
     };
 
     match wait_for_control_registration(&state.caddy_dir, &hosted, state.pid) {
-        Ok(name) => {
-            let _ = write_frame(
-                stream,
-                &ServerEvent::Restarted {
-                    stack_id: hosted.stack_id.clone(),
-                    pid: state.pid,
-                    name,
-                },
-            );
-        }
-        Err(message) => {
-            let _ = write_frame(
-                stream,
-                &ServerEvent::Error {
-                    message,
-                    draining: false,
-                },
-            );
-        }
+        Ok(name) => ServerEvent::Restarted {
+            stack_id: hosted.stack_id.clone(),
+            pid: state.pid,
+            name,
+            left_processes: Vec::new(),
+        },
+        Err(message) => ServerEvent::Error {
+            message,
+            draining: false,
+        },
     }
 }
 
@@ -1075,7 +1065,26 @@ fn handle_restart_stack(
         return;
     }
     existing.join_if_done();
-    handle_start_replaced(state, stream, spec, output_log_path, record_log);
+    let left = existing.left_processes();
+    let event = match start_replaced(state, spec, output_log_path, record_log) {
+        ServerEvent::Restarted {
+            stack_id,
+            pid,
+            name,
+            ..
+        } => ServerEvent::Restarted {
+            stack_id,
+            pid,
+            name,
+            left_processes: left,
+        },
+        ServerEvent::Error { message, draining } => ServerEvent::Error {
+            message: describe_left_processes(message, &left),
+            draining,
+        },
+        event => event,
+    };
+    let _ = write_frame(stream, &event);
 }
 
 fn wait_for_control_registration(
@@ -1162,6 +1171,7 @@ fn spawn_hosted_stack(
         signal: signal.clone(),
         finished: finished.clone(),
         join_handle: Mutex::new(None),
+        left_processes: Arc::default(),
     });
 
     {
@@ -1356,6 +1366,7 @@ fn run_hosted_stack(
                     external_signal: Some(hosted.signal.clone()),
                     ready_notify,
                     launch,
+                    left_processes: hosted.left_processes.clone(),
                 },
             )
         }
@@ -1399,6 +1410,7 @@ fn run_hosted_stack(
                     external_signal: Some(hosted.signal.clone()),
                     ready_notify,
                     launch,
+                    left_processes: hosted.left_processes.clone(),
                 },
             )
         }
@@ -1458,6 +1470,7 @@ fn run_hosted_stack(
                     external_signal: Some(hosted.signal.clone()),
                     ready_notify,
                     launch,
+                    left_processes: hosted.left_processes.clone(),
                 },
             )
         }
