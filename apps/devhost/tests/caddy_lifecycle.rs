@@ -922,7 +922,19 @@ fn relative_state_directory_starts_and_stops_the_bundled_caddy() {
         .find(|path| path.is_file())
         .unwrap();
     fs::create_dir_all(&dir).unwrap();
-    fs::copy(installed, dir.join("caddy")).unwrap();
+    // The installed caddy can be a launcher script that needs the original PATH.
+    use std::os::unix::fs::PermissionsExt;
+    let bundled = dir.join("caddy");
+    fs::write(
+        &bundled,
+        format!(
+            "#!/bin/sh\nPATH='{}' exec '{}' \"$@\"\n",
+            std::env::var("PATH").unwrap(),
+            installed.display()
+        ),
+    )
+    .unwrap();
+    fs::set_permissions(&bundled, fs::Permissions::from_mode(0o755)).unwrap();
     let _guard = LiveCaddyGuard {
         dir: dir.clone(),
         settings,
