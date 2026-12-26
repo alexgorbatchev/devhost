@@ -1,6 +1,5 @@
 use super::server::ControlServer;
 use crate::services::{
-    containment::LeftProcess,
     control::{RuntimeControl, RuntimeHandle, RuntimeRequest},
     resolve::{PortResolutionOptions, ResolvedManifest, resolve_service_ports},
 };
@@ -421,32 +420,19 @@ fn snapshot_guards_and_reads_are_independent_of_pending_mutations() {
     result.send(Ok(())).unwrap();
     assert_eq!(mutation.join().unwrap().0, 204);
     let port = fixture.server.port();
-    let restart_with = |outcome| {
-        let restart = thread::spawn(move || http(port, "POST", "restart-stack", "", &[]));
-        let RuntimeRequest::RestartStack { result } = fixture
-            .control
-            .as_ref()
-            .unwrap()
-            .requests
-            .recv_timeout(Duration::from_secs(2))
-            .unwrap()
-        else {
-            panic!("expected stack restart")
-        };
-        result.send(outcome).unwrap();
-        restart.join().unwrap()
+    let restart = thread::spawn(move || http(port, "POST", "restart-stack", "", &[]));
+    let RuntimeRequest::RestartStack { result } = fixture
+        .control
+        .as_ref()
+        .unwrap()
+        .requests
+        .recv_timeout(Duration::from_secs(2))
+        .unwrap()
+    else {
+        panic!("expected stack restart")
     };
-    assert_eq!(restart_with(Err("restart rejected".to_owned())).0, 500);
-    assert_eq!(restart_with(Ok(Vec::new())).0, 204);
-    let restarted = restart_with(Ok(vec![LeftProcess {
-        service: "web".to_owned(),
-        pid: 4242,
-    }]));
-    assert_eq!(restarted.0, 200);
-    assert!(
-        format!("{restarted:?}").contains("web: left process 4242 running"),
-        "{restarted:?}"
-    );
+    result.send(Err("restart rejected".to_owned())).unwrap();
+    assert_eq!(restart.join().unwrap().0, 500);
 }
 
 #[test]

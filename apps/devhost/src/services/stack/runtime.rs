@@ -1,7 +1,6 @@
 use super::*;
 use crate::manifest::{self, Inputs};
 use crate::services::{
-    containment::describe_left_processes,
     control::{RuntimeControl, RuntimeRequest, WorktreeOperation},
     detach::format_go_duration,
     watch::{InputWatch, ServiceWatches},
@@ -36,8 +35,6 @@ pub(super) struct Runtime<'a> {
     pub worktrees: Option<Worktrees>,
     pub blocked: BTreeMap<String, String>,
     pub ready_notify: Option<mpsc::Sender<Vec<String>>>,
-    /// Processes left running by the services stopped since the last restart request.
-    pub left: Vec<LeftProcess>,
 }
 
 struct AcceptedChange {
@@ -151,12 +148,12 @@ impl Runtime<'_> {
                         let _ = result.send(outcome);
                     }
                     RuntimeRequest::RestartStack { result } => {
-                        let outcome = self.with_left_processes(Self::restart_stack);
+                        let outcome = self.restart_stack();
                         self.publish_live();
                         let _ = result.send(outcome);
                     }
                     RuntimeRequest::Restart { names, result } => {
-                        let outcome = self.with_left_processes(|runtime| runtime.restart(&names));
+                        let outcome = self.restart(&names);
                         self.publish_live();
                         let _ = result.send(outcome);
                     }
@@ -333,21 +330,6 @@ impl Runtime<'_> {
             .unwrap_or_default()
     }
 
-    /// Runs a restart and reports the processes it left running, whether it
-    /// succeeds or fails.
-    fn with_left_processes(
-        &mut self,
-        restart: impl FnOnce(&mut Self) -> Result<(), String>,
-    ) -> Result<Vec<LeftProcess>, String> {
-        self.left.clear();
-        let result = restart(self);
-        let left = std::mem::take(&mut self.left);
-        match result {
-            Ok(()) => Ok(left),
-            Err(error) => Err(describe_left_processes(error, &left)),
-        }
-    }
-
     fn restart(&mut self, names: &[String]) -> Result<(), String> {
         for name in names {
             let Some(service) = self.manifest.services.get(name) else {
@@ -502,16 +484,13 @@ impl Runtime<'_> {
                     return Err("worktree operation canceled".to_owned());
                 }
                 if !owner.daemon_socket.is_empty() {
-                    let stopped = crate::daemon::client::stop_live_stack(
+                    crate::daemon::client::stop_live_stack(
                         Path::new(&owner.daemon_socket),
                         &owner.stack_id,
                         owner.pid,
                         libc::SIGTERM,
                         SHUTDOWN_GRACE_PERIOD,
                     )?;
-                    for process in &stopped.left_processes {
-                        process.warn(&self.options.output);
-                    }
                 } else {
                     caddy::stacks::signal_stack_owner(
                         &self.options.caddy_dir,
@@ -1171,12 +1150,7 @@ impl Runtime<'_> {
                 .position(|started| &started.service.name == name)
             {
                 let mut started = self.started.remove(index);
-                if let Err(error) = stop_started_service(
-                    &mut started,
-                    self.grace_period,
-                    &self.options.output,
-                    &mut self.left,
-                ) {
+                if let Err(error) = stop_started_service(&mut started, self.grace_period) {
                     errors.push(error);
                     self.started.push(started);
                 }

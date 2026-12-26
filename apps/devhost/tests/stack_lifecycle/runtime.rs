@@ -64,7 +64,6 @@ impl Stack {
             external_signal: None,
             ready_notify: None,
             launch: LaunchMetadata::default(),
-            left_processes: Arc::default(),
         };
         let running = RunningFileStack {
             cancel,
@@ -119,7 +118,6 @@ impl Stack {
             .unwrap()
             .recv_timeout(Duration::from_secs(10))
             .unwrap()
-            .map(drop)
     }
 
     fn stop(&mut self) {

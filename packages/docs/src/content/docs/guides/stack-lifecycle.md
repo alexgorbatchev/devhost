@@ -312,19 +312,7 @@ Stopping is best-effort and depends on the platform:
 
 devhost checks the current process tree before sending shutdown signals, including children that have just entered a separate session. It verifies tracked process identities before signaling them. Children that ignore termination are killed after the service's shutdown grace period.
 
-### Processes devhost may not signal
-
-On Linux and macOS, a service can start a process as another user, for example through `sudo`, and the system then refuses devhost's signals to it. devhost does not wait for such a process. It gives it half a second to end on its own, then finishes the stop or restart and names the process that is still running:
-
-```text
-[api:4242] WARN left process 4242 running; devhost may not signal it (it runs as another user)
-```
-
-The stack's output, `devhost stop`, `devhost restart`, and `devhost stack restart` all print this warning, and the command still succeeds. The process can still hold the service's port, so end it yourself, for example with `sudo kill 4242`, before you start the service again.
-
-### When a service does not stop
-
-Use [daemon mode](../managed-daemon-style-services/) for a service whose detached process can outlive descendant tracking. If a process that devhost may signal survives shutdown, devhost exits non-zero and reports what is still running.
+Use [daemon mode](../managed-daemon-style-services/) for a service whose detached process can outlive descendant tracking. If devhost cannot stop a service during shutdown, it exits non-zero and reports what is still running.
 
 ## Related pages
 

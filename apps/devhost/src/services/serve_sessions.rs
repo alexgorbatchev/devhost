@@ -40,16 +40,13 @@ pub fn stop_session(caddy_dir: &Path, name: &str, output: &ServiceOutput) -> Res
         ),
     );
     if !stack.daemon_socket.is_empty() {
-        let stopped = crate::daemon::client::stop_live_stack(
+        crate::daemon::client::stop_live_stack(
             Path::new(&stack.daemon_socket),
             &stack.stack_id,
             stack.pid,
             libc::SIGTERM,
             Duration::from_secs(30),
         )?;
-        for process in &stopped.left_processes {
-            process.warn(output);
-        }
         return Ok(());
     }
     signal_live_stack(caddy_dir, &stack)?;

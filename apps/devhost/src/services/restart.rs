@@ -328,9 +328,6 @@ pub fn restart_stacks(
                     daemon::restart_stop_timeout(1),
                 )
                 .and_then(|drain| {
-                    for process in &drain.left_processes {
-                        process.warn(output);
-                    }
                     if !drain.errors.is_empty() {
                         Err(drain.errors.join("; "))
                     } else {
@@ -357,16 +354,11 @@ pub fn restart_stacks(
                     &log_path,
                     record_log,
                 )
-                .map(|(stack_id, pid, name, left)| {
-                    for process in &left {
-                        process.warn(output);
-                    }
-                    Replacement {
-                        stack_id,
-                        pid,
-                        name,
-                        version: stack.version.clone(),
-                    }
+                .map(|(stack_id, pid, name)| Replacement {
+                    stack_id,
+                    pid,
+                    name,
+                    version: stack.version.clone(),
                 })
             };
             match result {
@@ -458,9 +450,6 @@ pub fn restart_stacks(
                 daemon::restart_stop_timeout(retire_list.len() + replace_list.len()),
             ) {
                 Ok(drain) => {
-                    for process in &drain.left_processes {
-                        process.warn(output);
-                    }
                     let stopped: BTreeSet<String> = drain.stopped.into_iter().collect();
                     for err in drain.errors {
                         errors.push(err);

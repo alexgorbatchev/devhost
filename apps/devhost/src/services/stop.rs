@@ -134,7 +134,7 @@ pub fn stop_stack(
                         owner.manifest_path
                     ),
                 );
-                let stopped = ctx(
+                let already_stopped = ctx(
                     daemon::client::stop_live_stack(
                         Path::new(&stack.daemon_socket),
                         &stack.stack_id,
@@ -144,12 +144,9 @@ pub fn stop_stack(
                     ),
                     &format!("stop stack {} (PID {})", stack.name, stack.pid),
                 )?;
-                for process in &stopped.left_processes {
-                    process.warn(output);
-                }
                 output.info(
                     (&stack.name, stack.pid),
-                    if stopped.already_stopped {
+                    if already_stopped {
                         "Stack already stopped."
                     } else {
                         "Stack stopped cleanly."
@@ -179,7 +176,7 @@ pub fn stop_stack(
                     if !entry.manifest_path.is_empty()
                         && manifest_identity(Path::new(&entry.manifest_path)) == target_id
                     {
-                        let stopped = ctx(
+                        ctx(
                             daemon::client::stop_live_stack(
                                 Path::new(&socket_path),
                                 &entry.stack_id,
@@ -189,9 +186,6 @@ pub fn stop_stack(
                             ),
                             &format!("stop stack {} (PID {})", entry.name, owner.pid),
                         )?;
-                        for process in &stopped.left_processes {
-                            process.warn(output);
-                        }
                         active_ids.remove(&entry.stack_id);
                         stopped_any = true;
                     }

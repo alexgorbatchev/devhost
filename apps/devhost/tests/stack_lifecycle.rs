@@ -176,7 +176,6 @@ fn managed_directory_service_serves_live_files_and_releases_routes() {
         external_signal: None,
         ready_notify: None,
         launch: LaunchMetadata::default(),
-        left_processes: Arc::default(),
     };
     let mut running = RunningFileStack {
         cancel,
@@ -872,7 +871,6 @@ process = true
             external_signal: None,
             ready_notify: None,
             launch: LaunchMetadata::default(),
-            left_processes: Arc::default(),
         },
     )
     .unwrap();
@@ -1118,7 +1116,6 @@ process = true
             external_signal: None,
             ready_notify: None,
             launch: LaunchMetadata::default(),
-            left_processes: Arc::default(),
         },
     )
     .unwrap_err();
@@ -1297,7 +1294,6 @@ retries = 2
             external_signal: None,
             ready_notify: None,
             launch: LaunchMetadata::default(),
-            left_processes: Arc::default(),
         },
     )
     .unwrap();
