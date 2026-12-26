@@ -87,10 +87,6 @@ export type HealthResponse = {
   repositories?: IWorktreeRepository[];
 };
 
-export interface IWorktreeDirectory {
-  cwd: string;
-}
-
 export interface IWorktree {
   path: string;
   branch: string;
@@ -98,7 +94,6 @@ export interface IWorktree {
   detached: boolean;
   available: boolean;
   reason?: string;
-  directories: IWorktreeDirectory[];
   owners?: IWorktreeOwner[];
 }
 

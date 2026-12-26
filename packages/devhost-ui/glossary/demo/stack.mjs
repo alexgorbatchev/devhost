@@ -39,7 +39,6 @@ const worktree = (branch, path, more) => ({
   head: "4f9d2c17",
   detached: false,
   available: true,
-  directories: names.map(() => ({ cwd: path })),
   ...more,
 });
 

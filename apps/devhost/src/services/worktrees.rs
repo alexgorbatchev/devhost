@@ -16,7 +16,7 @@ use super::{
 };
 use crate::{
     caddy::stacks::{self, LiveStack},
-    devtools::{WorktreeDirectory, WorktreeOwner, WorktreeRepository},
+    devtools::{WorktreeOwner, WorktreeRepository},
     manifest::{self, Manifest},
 };
 
@@ -357,22 +357,17 @@ impl Group {
         Ok(())
     }
 
-    fn directories(
+    /// Reports why the stack cannot switch to `root`: it left this repository, its manifest is
+    /// invalid, or its services have no valid start order.
+    fn validate_checkout(
         &self,
         root: &Path,
         environment: &BTreeMap<String, String>,
-    ) -> Result<Vec<WorktreeDirectory>, String> {
+    ) -> Result<(), String> {
         self.belongs(root)?;
         let configuration = self.configuration(root, environment)?;
-        super::resolve::resolve_service_order(&configuration)?
-            .into_iter()
-            .map(|name| {
-                Ok(WorktreeDirectory {
-                    cwd: path_text(&configuration.services[&name].cwd)?,
-                    name,
-                })
-            })
-            .collect()
+        super::resolve::resolve_service_order(&configuration)?;
+        Ok(())
     }
 
     fn refresh(
@@ -398,12 +393,9 @@ impl Group {
                 }
                 continue;
             }
-            match self.directories(Path::new(&entry.path), environment) {
-                Ok(directories) => entry.directories = directories,
-                Err(error) => {
-                    entry.reason = error;
-                    continue;
-                }
+            if let Err(error) = self.validate_checkout(Path::new(&entry.path), environment) {
+                entry.reason = error;
+                continue;
             }
             let configuration = self.configuration(Path::new(&entry.path), environment)?;
             entry.owners = occupants(caddy_dir, &configuration, stack_id)?
@@ -463,7 +455,7 @@ impl Group {
         if !entry.available {
             return Err(format!("Worktree is unavailable: {}", entry.reason));
         }
-        self.directories(path, environment)?;
+        self.validate_checkout(path, environment)?;
         self.configuration(path, environment)
     }
 }

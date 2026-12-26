@@ -30,8 +30,8 @@ use devhost::{
     },
     config::CaddySettings,
     devtools::{
-        INJECTED_SCRIPT_PATH, RECOVERY_HEADER, RecoveryState, Worktree, WorktreeDirectory,
-        WorktreeOwner, WorktreeRepository,
+        INJECTED_SCRIPT_PATH, RECOVERY_HEADER, RecoveryState, Worktree, WorktreeOwner,
+        WorktreeRepository,
         assets::{AssetStore, asset_routes, asset_version, select_asset_encoding},
         dev_source::{
             DEV_SOURCE_DIR_ENV, DevSourceCheckout, format_js_error, load_dev_source_checkout,
@@ -897,10 +897,6 @@ fn document_injection_and_recovery_proxy() {
             path: "/main".to_owned(),
             branch: "main".to_owned(),
             available: true,
-            directories: vec![WorktreeDirectory {
-                name: "web".to_owned(),
-                cwd: "/main".to_owned(),
-            }],
             owners: vec![WorktreeOwner {
                 id: "o1".to_owned(),
                 name: "demo".to_owned(),

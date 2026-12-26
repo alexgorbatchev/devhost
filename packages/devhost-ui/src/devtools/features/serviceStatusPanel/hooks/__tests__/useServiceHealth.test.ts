@@ -24,9 +24,7 @@ const repository: IWorktreeRepository = {
   selectedPath: "/projects/shop",
   serviceNames: ["api", "worker"],
   switching: false,
-  worktrees: [
-    { available: true, branch: "main", detached: false, directories: [], head: "abcdef123", path: "/projects/shop" },
-  ],
+  worktrees: [{ available: true, branch: "main", detached: false, head: "abcdef123", path: "/projects/shop" }],
 };
 const worktreeRequestHeaders: Record<string, string> = { "content-type": "application/json" };
 

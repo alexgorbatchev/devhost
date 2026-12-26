@@ -90,11 +90,12 @@ fn discovery_selection_and_recovery_preserve_repository_identity_and_target_memb
     let repo = worktrees.snapshot().remove(0);
     assert_eq!(repo.service_names, ["api", "web"]);
     assert_eq!(repo.worktrees.len(), 2);
-    assert!(
-        repo.worktrees
-            .iter()
-            .all(|entry| entry.available && entry.directories.len() == 2)
-    );
+    assert!(repo.worktrees.iter().all(|entry| entry.available));
+    let listed = serde_json::to_value(&repo).unwrap();
+    for entry in listed["worktrees"].as_array().unwrap() {
+        assert!(entry.get("path").is_some());
+        assert!(entry.get("directories").is_none(), "{entry}");
+    }
     assert!(
         worktrees
             .prepare("missing", &fixture.linked)

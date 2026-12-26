@@ -26,7 +26,6 @@ describe("parseHealthResponse", () => {
                   head: "abc",
                   detached: false,
                   available: false,
-                  directories: [],
                   owners: [owner],
                 },
               ],
@@ -47,6 +46,32 @@ describe("parseHealthResponse", () => {
     expect(parseOwner({ ...owner, id: 1 })).toBeNull();
     expect(parseOwner(null)).toBeNull();
   });
+
+  test("accepts a worktree with only its identity and availability, and rejects one without them", () => {
+    const parseWorktree = (worktree: object): HealthResponse | null =>
+      parseHealthResponse(
+        JSON.stringify({
+          services: [],
+          repositories: [
+            {
+              id: "shop",
+              name: "shop",
+              configuredPath: "/main",
+              defaultBranch: "main",
+              selectedPath: "/main",
+              runningPath: "/main",
+              serviceNames: ["web"],
+              switching: false,
+              worktrees: [worktree],
+            },
+          ],
+        }),
+      );
+    const worktree = { path: "/feature", branch: "feature", head: "abc", detached: false, available: true };
+    expect(parseWorktree(worktree)?.repositories?.[0]?.worktrees).toEqual([worktree]);
+    expect(parseWorktree({ ...worktree, available: undefined })).toBeNull();
+  });
+
   test("retains effective source roots and repository state from the supervisor", () => {
     const payload = {
       services: [{ name: "web", managed: true, status: false, projectRootPath: "/feature" }],
@@ -68,7 +93,6 @@ describe("parseHealthResponse", () => {
               head: "abc",
               detached: false,
               available: true,
-              directories: [{ name: "web", cwd: "/feature/web" }],
             },
           ],
         },

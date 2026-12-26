@@ -41,14 +41,13 @@ export function factory_worktreeRepository(): IWorktreeRepository {
     switching: false,
     serviceNames: ["api", "web"],
     worktrees: [
-      { path: "/projects/shop", branch: "main", head: "abcdef123", detached: false, available: true, directories: [] },
+      { path: "/projects/shop", branch: "main", head: "abcdef123", detached: false, available: true },
       {
         path: "/worktrees/cart",
         branch: "feature/cart",
         head: "123456789",
         detached: false,
         available: true,
-        directories: [],
       },
       {
         path: "/worktrees/experiment",
@@ -56,7 +55,6 @@ export function factory_worktreeRepository(): IWorktreeRepository {
         head: "deadbeef12",
         detached: true,
         available: true,
-        directories: [],
       },
     ],
   };

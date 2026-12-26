@@ -36,13 +36,6 @@ pub const CACHE_CONTROL_IMMUTABLE: &str = "public, max-age=31536000, immutable";
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-pub struct WorktreeDirectory {
-    pub name: String,
-    pub cwd: String,
-}
-
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
 pub struct WorktreeOwner {
     pub id: String,
     pub name: String,
@@ -65,8 +58,6 @@ pub struct Worktree {
     pub available: bool,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub reason: String,
-    #[serde(default)]
-    pub directories: Vec<WorktreeDirectory>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub owners: Vec<WorktreeOwner>,
 }

@@ -3,7 +3,6 @@ import type {
   IConfigurationStatus,
   IWorktree,
   IWorktreeOwner,
-  IWorktreeDirectory,
   ServiceHealth,
   IStoppedService,
   IWorktreeRepository,
@@ -83,16 +82,13 @@ function isRepository(value: unknown): value is IWorktreeRepository {
 
 function isWorktree(value: unknown): value is IWorktree {
   if (typeof value !== "object" || value === null) return false;
-  const directories: unknown = Reflect.get(value, "directories");
   const owners: unknown = Reflect.get(value, "owners");
   return (
     ["path", "branch", "head"].every((key) => typeof Reflect.get(value, key) === "string") &&
     typeof Reflect.get(value, "available") === "boolean" &&
     typeof Reflect.get(value, "detached") === "boolean" &&
     optional(value, "reason", "string") &&
-    (owners === undefined || (Array.isArray(owners) && owners.every(isWorktreeOwner))) &&
-    Array.isArray(directories) &&
-    directories.every(isDirectory)
+    (owners === undefined || (Array.isArray(owners) && owners.every(isWorktreeOwner)))
   );
 }
 
@@ -108,10 +104,6 @@ function isWorktreeOwner(value: unknown): value is IWorktreeOwner {
     Array.isArray(urls) &&
     urls.every((url: unknown) => typeof url === "string" && /^https?:\/\//.test(url))
   );
-}
-
-function isDirectory(value: unknown): value is IWorktreeDirectory {
-  return typeof value === "object" && value !== null && typeof Reflect.get(value, "cwd") === "string";
 }
 
 function optional(value: object, key: string, kind: string): boolean {

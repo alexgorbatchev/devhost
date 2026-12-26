@@ -34,7 +34,6 @@ export function factory_worktreeRepository(
         head: "abcdef123",
         detached: false,
         available: true,
-        directories: serviceNames.map((name) => ({ name, cwd: `/projects/shop/${name}` })),
       },
       {
         path: "/worktrees/cart",
@@ -42,7 +41,6 @@ export function factory_worktreeRepository(
         head: "123456789",
         detached: false,
         available: true,
-        directories: serviceNames.map((name) => ({ name, cwd: `/worktrees/cart/${name}` })),
       },
       {
         path: "/worktrees/experiment",
@@ -50,7 +48,6 @@ export function factory_worktreeRepository(
         head: "deadbeef12",
         detached: true,
         available: true,
-        directories: serviceNames.map((name) => ({ name, cwd: `/worktrees/experiment/${name}` })),
       },
       {
         path: "/worktrees/missing",
@@ -59,7 +56,6 @@ export function factory_worktreeRepository(
         detached: false,
         available: false,
         reason: "Checkout directory is missing.",
-        directories: [],
       },
     ],
   };
@@ -75,7 +71,6 @@ export function factory_homeWorktreeRepository(): IWorktreeRepository {
     worktrees: repository.worktrees.map((entry) => ({
       ...entry,
       path: `/home/alex${entry.path}`,
-      directories: entry.directories.map((directory) => ({ ...directory, cwd: `/home/alex${directory.cwd}` })),
     })),
   };
 }
