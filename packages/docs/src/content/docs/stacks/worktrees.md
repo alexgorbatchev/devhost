@@ -26,7 +26,7 @@ The stack takes all of the target manifest's settings, including its `name` and 
 
 devhost remembers the selection for each root manifest path and restores it on the next `devhost start`.
 
-If the saved worktree's manifest is invalid at that moment, the repository's services stay stopped and the picker shows the error. Fix the manifest, then open **Worktrees** and press **Retry** with that worktree selected. Opening the picker or pressing **Refresh** marks the fixed worktree available again but starts nothing; **Retry** starts the services.
+If the saved worktree's manifest is invalid at that moment, the repository's services stay stopped and the picker shows the error. Fix the manifest, then open **Worktrees** and press **Retry** with that worktree selected. Opening the picker or pressing **Refresh** marks the fixed worktree available again but starts nothing; **Retry** starts the services. Restarting any of the stopped services does the same as **Retry**: it restarts the whole stack in the saved worktree. If the manifest is still invalid, the restart fails and the services stay stopped.
 
 ## How devhost finds the target manifest
 

@@ -162,6 +162,14 @@ impl Worktrees {
         self.groups.iter().map(|group| group.view.clone()).collect()
     }
 
+    /// Reports whether the accepted manifest's services belong to the checkout selected for this repository.
+    /// They do not after startup blocked a saved checkout whose manifest it could not use.
+    pub(crate) fn selection_is_loaded(&self, id: &str) -> bool {
+        self.groups.iter().any(|group| {
+            group.view.id == id && Path::new(&group.view.selected_path) == group.repository.root
+        })
+    }
+
     pub(crate) fn refresh(&mut self) -> Result<(), String> {
         let caddy_dir = self.caddy_dir.clone();
         let stack_id = self.stack_id.clone();

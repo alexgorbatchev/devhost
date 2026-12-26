@@ -438,6 +438,42 @@ fn saved_checkout_blocked_by_an_invalid_manifest_starts_on_retry_and_not_on_refr
 }
 
 #[test]
+fn restarting_a_blocked_service_runs_the_saved_checkout_or_nothing() {
+    let fixture = tempfile::tempdir().unwrap();
+    let root = fixture.path();
+    let caddy = LiveCaddyGuard::start(root);
+    let (_, linked, body) = repository(root);
+    let mut stack = Stack::start(root, &caddy, None);
+    let id = snapshot(&caddy)["id"].clone();
+    assert_switch_ok(&caddy, &id, &linked);
+    stack.stop();
+
+    fs::write(linked.join("devhost.toml"), "[services.api]\ncommand = [").unwrap();
+    let mut restored = Stack::start(root, &caddy, None);
+    assert_stopped(&caddy);
+
+    let error = restored.restart(&["web"]).unwrap_err();
+    assert!(error.contains("load checkout configuration"), "{error}");
+    let blocked = snapshot(&caddy);
+    assert_eq!(blocked["selectedPath"], linked.to_str().unwrap());
+    assert_eq!(blocked["runningPath"], "", "{blocked}");
+    assert!(!blocked["error"].as_str().unwrap().is_empty(), "{blocked}");
+    assert_stopped(&caddy);
+
+    fs::write(linked.join("devhost.toml"), &body).unwrap();
+    restored.restart(&["web"]).unwrap();
+    assert_content(&caddy, "feature");
+    let running = snapshot(&caddy);
+    assert_eq!(running["selectedPath"], linked.to_str().unwrap());
+    assert_eq!(running["runningPath"], linked.to_str().unwrap());
+    assert!(
+        running["error"].as_str().unwrap_or_default().is_empty(),
+        "{running}"
+    );
+    restored.stop();
+}
+
+#[test]
 fn accepted_checkout_survives_a_retired_claim_cleanup_failure() {
     let fixture = tempfile::tempdir().unwrap();
     let root = fixture.path();

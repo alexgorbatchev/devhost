@@ -358,6 +358,17 @@ impl Runtime<'_> {
                     !repository.error.is_empty() && repository.service_names.contains(name)
                 })
             {
+                // Startup blocked these services before it could load the selected checkout's manifest, so the accepted
+                // manifest still describes another checkout. Only a switch loads the selected one.
+                if !self
+                    .worktrees
+                    .as_ref()
+                    .expect("repository recovery")
+                    .selection_is_loaded(&repository.id)
+                {
+                    return self
+                        .switch_worktree(&repository.id, Path::new(&repository.selected_path));
+                }
                 let group: Vec<_> = order
                     .iter()
                     .filter(|member| repository.service_names.contains(member))
