@@ -125,6 +125,24 @@ fn assert_content(caddy: &LiveCaddyGuard, checkout: &str) {
     }
 }
 
+fn linked_entry<'a>(repository: &'a Value, path: &Path) -> &'a Value {
+    repository["worktrees"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|entry| entry["path"] == path.to_str().unwrap())
+        .unwrap()
+}
+
+/// Requires the proxy's own answer, so an unreachable proxy cannot pass as a stopped service.
+fn assert_stopped(caddy: &LiveCaddyGuard) {
+    for name in ["api", "web"] {
+        let host = format!("{name}.localhost");
+        let response = http_get_host(caddy.settings.http_port, &host, "/note.txt");
+        assert!(response.starts_with("HTTP/1.1 502"), "{name}: {response}");
+    }
+}
+
 #[test]
 fn whole_stack_switch_rollback_and_saved_selection_use_the_original_stack_identity() {
     let fixture = tempfile::tempdir().unwrap();
@@ -365,6 +383,57 @@ fn unavailable_saved_checkout_starts_stopped_and_can_return_to_the_configured_ch
     assert!(!stopped["error"].as_str().unwrap().is_empty());
     assert_switch_ok(&caddy, &id, &project);
     assert_content(&caddy, "main");
+    restored.stop();
+}
+
+#[test]
+fn saved_checkout_blocked_by_an_invalid_manifest_starts_on_retry_and_not_on_refresh() {
+    let fixture = tempfile::tempdir().unwrap();
+    let root = fixture.path();
+    let caddy = LiveCaddyGuard::start(root);
+    let (_, linked, body) = repository(root);
+    let mut stack = Stack::start(root, &caddy, None);
+    let id = snapshot(&caddy)["id"].clone();
+    assert_switch_ok(&caddy, &id, &linked);
+    assert_content(&caddy, "feature");
+    stack.stop();
+
+    fs::write(linked.join("devhost.toml"), "[services.api]\ncommand = [").unwrap();
+    let mut restored = Stack::start(root, &caddy, None);
+    let blocked = snapshot(&caddy);
+    assert_eq!(blocked["selectedPath"], linked.to_str().unwrap());
+    assert_eq!(blocked["runningPath"], "", "{blocked}");
+    let error = blocked["error"].as_str().unwrap();
+    assert!(!error.is_empty(), "{blocked}");
+    assert_eq!(
+        linked_entry(&blocked, &linked)["available"],
+        false,
+        "{blocked}"
+    );
+    assert_stopped(&caddy);
+
+    fs::write(linked.join("devhost.toml"), &body).unwrap();
+    // The first read marks the checkout available; the second starts from that state.
+    for _ in 0..2 {
+        let refreshed = snapshot(&caddy);
+        assert_eq!(
+            linked_entry(&refreshed, &linked)["available"],
+            true,
+            "{refreshed}"
+        );
+        assert_eq!(refreshed["runningPath"], "", "{refreshed}");
+        assert_eq!(refreshed["error"], error, "{refreshed}");
+        assert_stopped(&caddy);
+    }
+
+    assert_switch_ok(&caddy, &id, &linked);
+    assert_content(&caddy, "feature");
+    let running = snapshot(&caddy);
+    assert_eq!(running["runningPath"], linked.to_str().unwrap());
+    assert!(
+        running["error"].as_str().unwrap_or_default().is_empty(),
+        "{running}"
+    );
     restored.stop();
 }
 

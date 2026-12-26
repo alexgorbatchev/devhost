@@ -26,6 +26,8 @@ The stack takes all of the target manifest's settings, including its `name` and 
 
 devhost remembers the selection for each root manifest path and restores it on the next `devhost start`.
 
+If the saved worktree's manifest is invalid at that moment, the repository's services stay stopped and the picker shows the error. Fix the manifest, then open **Worktrees** and press **Retry** with that worktree selected. Opening the picker or pressing **Refresh** marks the fixed worktree available again but starts nothing; **Retry** starts the services.
+
 ## How devhost finds the target manifest
 
 devhost uses the manifest at the same path relative to the repository in the target checkout. When your root manifest lives outside the repository, it looks for a manifest with the same file name at the target checkout's root. A checkout with no manifest of its own uses the one of the stack that owns it.
