@@ -275,7 +275,7 @@ A supervisor started from a login session, such as SSH, stays in that session. I
 
 ## Stop automatically when idle
 
-An idle timeout stops the stack after a period without activity:
+Idle shutdown is off by default. To stop a stack after a period without activity, set an idle timeout in its manifest.
 
 ```toml
 [devtools]
@@ -284,7 +284,7 @@ idleTimeout = "1h"
 
 `devhost start --idle-timeout 30m` and `DEVHOST_IDLE_TIMEOUT` set it too; the flag wins over the variable, which wins over the manifest. A saved change to `idleTimeout` applies at once unless the flag or variable sets it.
 
-Zero and negative durations disable idle shutdown. For example, `devhost start --idle-timeout -1s` (or `-i -1s`) disables it for that run, including with `--detach`.
+Zero and negative durations disable idle shutdown. Use `devhost start --idle-timeout 0` to turn it off for one run, even when the manifest sets a positive timeout. The override also applies with `--detach`.
 
 Each of these counts as activity and restarts the countdown:
 

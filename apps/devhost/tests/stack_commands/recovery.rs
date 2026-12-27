@@ -331,9 +331,19 @@ fn concurrent_start_requests_launch_an_unselected_service_once() {
 
 #[test]
 fn routed_traffic_renews_idle_shutdown_and_negative_timeout_disables_it() {
-    for (name, timeout) in [("idle-traffic", "1s"), ("idle-disabled", "-1ns")] {
+    for (name, timeout, manifest_timeout) in [
+        ("idle-traffic", "1s", "10m"),
+        ("idle-disabled", "-1ns", "1s"),
+    ] {
         let runtime = Runtime::start();
         let project = project(&runtime, name);
+        let manifest_path = project.join("devhost.toml");
+        let manifest = fs::read_to_string(&manifest_path).unwrap();
+        fs::write(
+            manifest_path,
+            format!("{manifest}\n[devtools]\nidleTimeout = '{manifest_timeout}'\n"),
+        )
+        .unwrap();
         fs::write(project.join("healthy"), "ready").unwrap();
         let mut process = launch(&runtime, &project, &["--idle-timeout", timeout]);
         let origin = control_origin(&runtime, name);
@@ -364,6 +374,8 @@ fn routed_traffic_renews_idle_shutdown_and_negative_timeout_disables_it() {
                 thread::sleep(Duration::from_millis(50));
             }
             stop(&runtime, &project, &mut process);
+            let log = fs::read_to_string(project.join("lifecycle.log")).unwrap();
+            assert!(!log.contains("Idle timeout enabled"), "{log}");
         } else {
             wait_until(|| process.0.try_wait().unwrap().is_some());
             assert!(

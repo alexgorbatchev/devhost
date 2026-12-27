@@ -325,7 +325,6 @@ impl Runtime<'_> {
     fn idle_timeout(&self) -> Duration {
         self.options
             .idle_timeout
-            .filter(|timeout| !timeout.is_zero())
             .or_else(|| manifest::parse_idle_duration(&self.manifest.devtools.idle_timeout).ok())
             .unwrap_or_default()
     }
