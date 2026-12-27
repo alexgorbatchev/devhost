@@ -27,6 +27,7 @@ test:
 check:
     @echo 'Running formatting and policy checks...'
     bun typescript-ai-policy check
+    bun --bun oxfmt --check '**/*.astro'
     @echo 'Formatting and policy checks passed successfully!'
     bash test-support/runTests.test.sh
     just devhost check
@@ -37,7 +38,8 @@ check:
 
 # Human-only repo-wide formatting command for explicit manual cleanup
 fix:
-    bun --bun oxfmt --write .
+    bun fmt --no-script .
+    bun --bun oxfmt --write '**/*.astro'
     just devhost fmt
 
 # Build and register a protected devhost development override

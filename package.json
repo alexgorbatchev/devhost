@@ -12,15 +12,15 @@
     "prepare": "husky"
   },
   "nano-staged": {
-    "*": "bun --bun oxfmt --write --no-error-on-unmatched-pattern"
+    "*": "bun fmt --no-script --ignore-unknown --no-error-on-unmatched-pattern",
+    "*.astro": "bun --bun oxfmt --write --no-error-on-unmatched-pattern"
   },
   "devDependencies": {
-    "@alexgorbatchev/typescript-ai-policy": "github:alexgorbatchev/typescript-ai-policy#38c4b9138f57c0dcd3ebd7119cb38dc4d5c4e78c",
+    "@alexgorbatchev/typescript-ai-policy": "github:alexgorbatchev/typescript-ai-policy#c89246c09538b25e177d9184fa3a92d932f66615",
     "bun-plugin-tailwind": "^0.1.2",
     "husky": "^9.1.7",
     "nano-staged": "^1.0.2",
     "oxfmt": "^0.84.0",
-    "oxlint": "^1.99.0",
     "ts-unused": "github:alexgorbatchev/ts-unused#a1a920fc1ba8cdc77656dc187b84445ca8e392fb"
   },
   "patchedDependencies": {

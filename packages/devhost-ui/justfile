@@ -1,6 +1,6 @@
 # Run package-local checks (glossary, TypeScript, unused exports, unit, browser and Storybook tests, merged line coverage)
 check: glossary-check && test coverage
-    bun node_modules/@typescript/native/bin/tsc --noEmit -p tsconfig.json
+    bun check --no-script -p tsconfig.json
     bun run ts-unused tsconfig.json
 
 # Run the unit, browser and Storybook tests, each writing a coverage report

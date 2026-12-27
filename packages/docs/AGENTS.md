@@ -44,7 +44,7 @@ Public Astro + Starlight docs workspace for `devhost`, published to GitHub Pages
 ## Local gotchas
 
 - This workspace uses the repo-root `bun.lock`. Do not add a package-local lockfile.
-- Shared `oxfmt` / `oxlint` enforcement runs from the repo root, not from this workspace `check` recipe.
+- Shared `bun fmt` / `bun lint` enforcement (plus `oxfmt` for `.astro` files) runs from the repo root, not from this workspace `check` recipe.
 - `just docs check` downloads the pinned guide videos, then runs `bun test`, content sync, the check that the videos on disk are the pinned ones, `astro check`, `astro build`, and the link check. `just docs run`, `test`, and `build` download the videos first too, so they need network access until the videos are on disk.
 - `just docs check` fails while a video in `public/demos/` differs from its pin or has none. After `just demo guides`, publish the render with `just docs publish-media`, or delete the file and run `just docs media` to return to the published video.
 - The style tests render real CSS in Playwright Chromium to verify prose link indicators and search shortcuts. Chromium is installed by root `bun install`; use `just ui install-browser` if its cached binary is missing.
