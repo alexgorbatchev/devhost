@@ -1,6 +1,6 @@
 ---
 created_on: 2026-12-26 05:23
-last_modified: 2026-12-26 05:23
+last_modified: 2026-12-27 10:43
 status: current
 ---
 
@@ -59,7 +59,7 @@ See also: [On-demand asset development loop](on-demand-assets-dev-loop.md).
   - Forward active Codex sends via `turn/steer` with expected turn ID, and active Claude sends via streaming input. Keep approvals and interrupts readable while awaiting a send acknowledgement. Retry a steer as a new turn only after explicit native rejection and observed completion.
   - Settle Claude sends on `command_lifecycle`, echo, or error result. Do not gate on `msg_lifecycle_v1` because `system/init` arrives after the first message's frames. A wait expiring after a successful write is `unconfirmed` (never a failure); keep the pending entry for late frames and let the send worker move on.
   - Send `clientUserMessageId` to Codex (RPC response = queued, timeout = unconfirmed). Use the browser's command ID as the native ID when it is a UUID so replay can find it. Never resend: Claude Code silently drops repeated UUIDs and Codex does not dedupe.
-  - Set `CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1` in `src/devtools/chat/process.rs`. Once `session_state_changed` frames arrive they own session status (a queued message can start immediately after `result`), except `idle` after an error result, which preserves the failure.
+  - `CLAUDE_CODE_EMIT_SESSION_STATE_EVENTS=1` is set by `agent-harness` for live Claude sessions. Once `session_state_changed` frames arrive they own session status (a queued message can start immediately after `result`), except `idle` after an error result, which preserves the failure.
   - Interrupt with `cancel_queued` when `interrupt_cancel_queued_v1` is advertised so Stop matches across harnesses. Codex discards pending input on interrupt; Claude Code otherwise runs it. Messages listed in `still_queued` will still run—never resend them.
 - Sessions, journal, and activity:
   - Sessions belong to the stack across page reloads and closed tabs. Keep in-flight turns alive, retain exact native events for replay, and expose native session IDs for resume.

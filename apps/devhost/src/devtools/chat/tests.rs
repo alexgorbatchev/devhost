@@ -414,17 +414,18 @@ fn panel_recovers_corrupt_state_and_reports_unwritable_storage() {
 #[tokio::test]
 async fn retired_native_process_rejects_new_input_without_waiting_for_acknowledgement() {
     let fixture = Fixture::new("normal");
-    let process = process::Process::start(
+    let options = launch_options(
         &fixture.handle.chat,
         CODEX,
         fixture.root.path(),
         "",
         false,
         &std::collections::BTreeMap::new(),
-        |_| {},
     )
     .unwrap();
-    process::initialize(&process).await.unwrap();
+    let process =
+        agent_harness::live::LiveProcess::start(&options, &process_hooks(), |_| {}).unwrap();
+    process.initialize("devhost", "development").await.unwrap();
     process.close().await;
     let error = process
         .write(json!({"method":"initialized"}))
@@ -639,6 +640,7 @@ fn native_discovery_and_startup_failures_are_bounded_and_cleaned() {
 
 #[test]
 fn replay_is_disk_backed_ordered_and_native_request_ids_are_exact() {
+    use agent_harness::live::request_key;
     let directory = tempfile::tempdir().unwrap();
     let mut journal = journal::Journal::new_in(directory.path()).unwrap();
     for n in 0..200 {

@@ -20,6 +20,7 @@ name = "devhost"
 path = "src/main.rs"
 
 [dependencies]
+agent-harness = { git = "https://github.com/alexgorbatchev/agent-harness.git", rev = "d4c6ca13829e09e58e9e0ff0b5f3ce0eaaa27560" }
 agent-watcher = { git = "https://github.com/alexgorbatchev/agent-watcher.git", rev = "c83de7240ee293c949f04dff85dc9a6ba002711b" }
 async-tungstenite = { version = "0.35.0", features = ["tokio-rustls-native-certs"] }
 axum = { version = "0.8", features = ["ws"] }

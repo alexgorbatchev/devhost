@@ -1,7 +1,5 @@
 use super::{
-    CLAUDE, CODEX, Command, LIMIT, Start, Store,
-    process::{self, Process},
-    random_id,
+    CLAUDE, CODEX, Command, LIMIT, Start, Store, launch_options, process_hooks, random_id,
     session::{Client, Session},
 };
 use crate::{
@@ -64,22 +62,12 @@ async fn discover(
     environment: &std::collections::BTreeMap<String, String>,
 ) -> Value {
     let mut result = json!({"id":harness,"label":if harness==CODEX{"Codex"}else{"Claude Code"},"available":false,"models":[]});
-    let discovered=async {
-        let _tracked=store.begin()?;
-        let process=Process::start(store,harness,root,"",false,environment,|_|{})?;
-        let cleanup=process.cancel.clone().drop_guard();
-        let models=async {
-            let initialized=process::initialize(&process).await.map_err(|e|e.to_string())?;
-            let rows=if harness==CLAUDE {initialized["models"].as_array().cloned().unwrap_or_default()}else{process::models(&process).await?};
-            rows.into_iter().map(|row|{
-                let id=row[if harness==CLAUDE{"value"}else{"model"}].as_str().filter(|s|!s.is_empty()).ok_or("native model has no selectable ID")?;
-                Ok(json!({"id":id,"label":row["displayName"].as_str().unwrap_or_default(),"description":row["description"].as_str().unwrap_or_default()}))
-            }).collect::<Result<Vec<_>,String>>()
-        }.await;
-        process.close().await;
-        cleanup.disarm();
-        models
-    }.await;
+    let discovered = async {
+        let _tracked = store.begin()?;
+        let options = launch_options(store, harness, root, "", false, environment)?;
+        agent_harness::live::discover_models(&options, &process_hooks()).await
+    }
+    .await;
     match discovered {
         Ok(models) => {
             result["available"] = json!(true);

@@ -1,25 +1,29 @@
 mod activity;
 mod journal;
 mod panel;
-mod process;
 mod session;
 #[cfg(test)]
 mod tests;
 pub(super) mod transport;
 
+use agent_harness::{
+    Harness,
+    live::{LiveEnvironment, LiveLaunchOptions, ProcessHooks},
+};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::{
     collections::BTreeMap,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, Mutex},
 };
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
 
+pub(super) use agent_harness::live::{message_uuid as message_id, random_id};
+
 pub(super) const LIMIT: usize = 8 * 1024 * 1024;
 pub(super) const CLAUDE: &str = "claude-code";
 pub(super) const CODEX: &str = "codex";
-pub(super) const CALL_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(30);
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -118,44 +122,59 @@ impl Store {
     }
 }
 
-pub(super) fn request_key(id: &Value) -> Result<String, String> {
-    if id.is_string() || id.is_number() {
-        Ok(id.to_string())
-    } else {
-        Err("native request ID must be a string or number".into())
+pub(super) fn parse_harness(name: &str) -> Result<Harness, String> {
+    match name {
+        CLAUDE => Ok(Harness::Claude),
+        CODEX => Ok(Harness::Codex),
+        _ => Err("unknown harness".into()),
     }
 }
 
-pub(super) fn random_id(uuid: bool) -> Result<String, String> {
-    let mut bytes = [0; 16];
-    getrandom::fill(&mut bytes).map_err(|error| format!("create chat ID: {error}"))?;
-    if uuid {
-        bytes[6] = (bytes[6] & 15) | 64;
-        bytes[8] = (bytes[8] & 63) | 128;
-    }
-    let mut text = String::new();
-    for (i, byte) in bytes.iter().enumerate() {
-        if uuid && [4, 6, 8, 10].contains(&i) {
-            text.push('-');
+pub(super) fn launch_options(
+    store: &Store,
+    harness: &str,
+    root: &Path,
+    resume: &str,
+    replay: bool,
+    environment: &BTreeMap<String, String>,
+) -> Result<LiveLaunchOptions, String> {
+    let mut options = LiveLaunchOptions::new(parse_harness(harness)?, root);
+    options.executable = store.executables.get(harness).cloned();
+    options.resume_id = (!resume.is_empty()).then(|| resume.to_owned());
+    options.replay_user_messages = replay;
+    options.client_name = "devhost".into();
+    options.client_version = "development".into();
+    options.cancel = Some(store.cancel.clone());
+    let strip = [
+        crate::services::containment::SERVICE_CONTAINMENT_TOKEN_ENV,
+        crate::services::detach::DETACHED_LOG_ENV,
+        crate::services::detach::STACK_LOG_ENV,
+    ];
+    options.environment = if !environment.is_empty() {
+        let filtered = environment
+            .iter()
+            .filter(|(key, _)| !strip.contains(&key.as_str()))
+            .map(|(k, v)| (k.clone(), v.clone()))
+            .collect();
+        LiveEnvironment::Replace(filtered)
+    } else {
+        LiveEnvironment::Inherit {
+            remove: strip.into_iter().map(str::to_owned).collect(),
         }
-        use std::fmt::Write;
-        write!(text, "{byte:02x}").expect("write String");
-    }
-    Ok(text)
+    };
+    Ok(options)
 }
 
-fn message_id(id: &str) -> Result<String, String> {
-    if id.len() == 36
-        && id.bytes().enumerate().all(|(i, b)| {
-            if [8, 13, 18, 23].contains(&i) {
-                b == b'-'
-            } else {
-                b.is_ascii_digit() || (b'a'..=b'f').contains(&b)
-            }
-        })
-    {
-        Ok(id.into())
-    } else {
-        random_id(true)
+pub(super) fn process_hooks() -> ProcessHooks {
+    ProcessHooks {
+        prepare_command: Some(Arc::new(|command| {
+            crate::sockets::inherit_standard_streams_only(command);
+        })),
+        on_spawn: Some(Arc::new(|pid| {
+            Box::new(crate::services::containment::register_direct_child(pid))
+        })),
+        signal_group: Some(Arc::new(|pid, signal| {
+            crate::services::containment::send_signal_to_group(pid, signal);
+        })),
     }
 }

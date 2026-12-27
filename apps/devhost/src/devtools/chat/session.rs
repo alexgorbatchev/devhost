@@ -1,14 +1,14 @@
 use super::{
-    CLAUDE, CODEX, Command, Info, LIMIT, Start, Store,
-    activity::Activity,
-    journal::Journal,
-    message_id,
-    process::{self, Failure, Process},
-    random_id, request_key,
+    Command, Info, LIMIT, Start, Store, activity::Activity, journal::Journal, launch_options,
+    message_id, parse_harness, process_hooks, random_id,
 };
 use crate::services::{
     control::{ActivityGuard, ActivityTracker, RuntimeHandle},
     stack::live::LiveState,
+};
+use agent_harness::live::{
+    ContentBlock, LiveProcess, ProtocolState, SessionStatus, handshake, interrupt_turn,
+    respond_request, send_message,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -30,19 +30,14 @@ pub(super) struct State {
     pub journal: Option<Journal>,
     pub pending: BTreeMap<String, Value>,
     pub clients: BTreeMap<String, Client>,
-    pub active: bool,
-    pub turn: String,
-    model: String,
-    configured_model: String,
-    capabilities: Vec<String>,
-    state_events: bool,
     activity_guard: Option<ActivityGuard>,
     pub activity: Activity,
 }
 
 pub(super) struct Session {
     pub state: Mutex<State>,
-    process: OnceLock<Arc<Process>>,
+    protocol: Mutex<ProtocolState>,
+    process: OnceLock<Arc<LiveProcess>>,
     operation: tokio::sync::Mutex<()>,
     tracker: ActivityTracker,
     live: LiveState,
@@ -59,6 +54,7 @@ impl Store {
         root: &Path,
     ) -> Result<Arc<Session>, String> {
         let _tracked = self.begin()?;
+        let harness_kind = parse_harness(&request.harness)?;
         let session = Arc::new(Session {
             state: Mutex::new(State {
                 info: Info {
@@ -72,15 +68,14 @@ impl Store {
                 journal: Some(Journal::new_in(&handle.live.scratch_dir()?)?),
                 pending: BTreeMap::new(),
                 clients: BTreeMap::new(),
-                active: false,
-                turn: String::new(),
-                model: request.model.clone(),
-                configured_model: String::new(),
-                capabilities: Vec::new(),
-                state_events: false,
                 activity_guard: Some(handle.activity.chat_turn()),
                 activity: Activity::default(),
             }),
+            protocol: Mutex::new(ProtocolState::new(
+                harness_kind,
+                &request.resume_id,
+                &request.model,
+            )),
             process: OnceLock::new(),
             operation: tokio::sync::Mutex::new(()),
             tracker: handle.activity.clone(),
@@ -91,76 +86,36 @@ impl Store {
         });
         let weak = Arc::downgrade(&session);
         let environment = handle.live.environment();
-        let process = Process::start(
+        let options = launch_options(
             self,
             &request.harness,
             root,
             &request.resume_id,
             true,
             &environment,
-            move |frame| {
-                if let Some(session) = weak.upgrade() {
-                    session.receive(frame);
-                }
-            },
         )?;
+        let process = LiveProcess::start(&options, &process_hooks(), move |frame| {
+            if let Some(session) = weak.upgrade() {
+                session.receive(frame);
+            }
+        })?;
         session
             .process
             .set(process.clone())
             .unwrap_or_else(|_| panic!("chat process assigned once"));
         // Cancellation at any startup await must also retire its native process.
-        let startup = process.cancel.clone().drop_guard();
+        let startup = process.cancel_token().clone().drop_guard();
         let initialized = async {
-            process::initialize(&process)
-                .await
-                .map_err(|e| e.to_string())?;
-            if request.harness == CODEX {
-                let config = process
-                    .call("config/read", json!({"cwd":root,"includeLayers":false}))
-                    .await
-                    .map_err(|e| e.to_string())?;
-                let mut configured = config["config"]["model"]
-                    .as_str()
-                    .unwrap_or_default()
-                    .to_owned();
-                if configured.is_empty() {
-                    configured = process::models(&process)
-                        .await?
-                        .iter()
-                        .find(|row| row["isDefault"] == true)
-                        .and_then(|row| row["model"].as_str())
-                        .unwrap_or_default()
-                        .into();
-                }
-                if configured.is_empty() {
-                    return Err("Codex returned no configured or catalog default model".into());
-                }
-                session.state.lock().expect("chat state").configured_model = configured;
-                let mut params = json!({"cwd":root});
-                if !request.model.is_empty() {
-                    params["model"] = json!(request.model);
-                }
-                let method = if request.resume_id.is_empty() {
-                    "thread/start"
-                } else {
-                    params["threadId"] = json!(request.resume_id);
-                    "thread/resume"
-                };
-                let result = process
-                    .call(method, params)
-                    .await
-                    .map_err(|e| e.to_string())?;
-                let native = result["thread"]["id"]
-                    .as_str()
-                    .filter(|id| !id.is_empty())
-                    .ok_or("Codex returned no thread ID")?;
-                session
-                    .state
-                    .lock()
-                    .expect("chat state")
-                    .info
-                    .native_session_id = native.into();
-            }
+            handshake(
+                &process,
+                &session.protocol,
+                root,
+                &request.model,
+                &request.resume_id,
+                "devhost",
+                "development",
+            )
+            .await?;
             let mut state = session.state.lock().expect("chat state");
             if let Some(error) = state.journal.as_ref().and_then(|j| j.error.clone()) {
                 return Err(error);
@@ -168,11 +123,15 @@ impl Store {
             if self.cancel.is_cancelled() {
                 return Err("chat server is stopping".into());
             }
-            if state.info.status == "starting" {
-                state.info.status = "idle".into();
+            {
+                let mut proto = session.protocol.lock().expect("chat protocol");
+                if proto.status == SessionStatus::Starting {
+                    proto.status = SessionStatus::Idle;
+                }
+                sync_from_protocol(&mut state, &proto);
             }
             session.sync_activity(&mut state);
-            session.log(&state, &format!("session started pid={}", process.pid));
+            session.log(&state, &format!("session started pid={}", process.pid()));
             Ok(())
         }
         .await;
@@ -213,25 +172,32 @@ impl Store {
         session.update_owned(&info);
         let monitored = session.clone();
         self.tasks.spawn(async move {
-            let mut interval=tokio::time::interval(std::time::Duration::from_secs(30));
+            let mut interval = tokio::time::interval(std::time::Duration::from_secs(30));
             loop {
                 tokio::select! {
-                    error=process.finished()=>{
-                        let mut state=monitored.state.lock().expect("chat state");
-                        if state.info.status!="closed" {
-                            state.info.status="error".into();
-                            if state.info.error.is_empty(){state.info.error=error;}
-                            state.active=false;
+                    error = process.finished() => {
+                        let mut state = monitored.state.lock().expect("chat state");
+                        if state.info.status != "closed" {
+                            let mut proto = monitored.protocol.lock().expect("chat protocol");
+                            proto.status = SessionStatus::Error;
+                            if proto.error.is_empty() {
+                                proto.error = error;
+                            }
+                            proto.active = false;
+                            sync_from_protocol(&mut state, &proto);
+                            drop(proto);
                             monitored.sync_activity(&mut state);
                             state.publish_state();
-                            monitored.log(&state,"process failed");
+                            monitored.log(&state, "process failed");
                         }
                         break;
                     },
-                    _=interval.tick()=>{
-                        let mut state=monitored.state.lock().expect("chat state");
-                        let status=state.info.status.clone();
-                        if let Some(message)=state.activity.heartbeat(&status) {monitored.log(&state,&message);}
+                    _ = interval.tick() => {
+                        let mut state = monitored.state.lock().expect("chat state");
+                        let status = state.info.status.clone();
+                        if let Some(message) = state.activity.heartbeat(&status) {
+                            monitored.log(&state, &message);
+                        }
                     }
                 }
             }
@@ -299,6 +265,13 @@ impl State {
     }
 }
 
+fn sync_from_protocol(state: &mut State, proto: &ProtocolState) {
+    state.info.status = proto.status.as_str().into();
+    state.info.error = proto.error.clone();
+    state.info.native_session_id = proto.native_session_id.clone();
+    state.pending = proto.pending_requests.clone();
+}
+
 impl Session {
     pub fn info(&self) -> Info {
         self.state.lock().expect("chat state").info.clone()
@@ -358,105 +331,34 @@ impl Session {
                 self.sync_activity(&mut state);
                 state.publish_state();
                 if let Some(p) = self.process.get() {
-                    p.cancel.cancel();
+                    p.cancel_token().cancel();
                 }
                 return;
             }
         };
-        if let Some(id) = frame["session_id"].as_str().filter(|s| !s.is_empty())
-            && state.info.native_session_id != id
-        {
-            let mut ids = self.agents.owned.lock().expect("owned agents");
-            ids.remove(&state.info.native_session_id);
-            state.info.native_session_id = id.into();
+        let closed = state.info.status == "closed";
+        let outcome = {
+            let mut proto = self.protocol.lock().expect("chat protocol");
+            if closed {
+                proto.status = SessionStatus::Closed;
+            }
+            let outcome = proto.apply_frame(&frame);
+            if !closed {
+                sync_from_protocol(&mut state, &proto);
+            } else if let Some(id) = &outcome.current_session_id {
+                state.info.native_session_id = id.clone();
+            }
+            outcome
+        };
+        if let Some(previous) = &outcome.previous_session_id {
+            self.agents
+                .owned
+                .lock()
+                .expect("owned agents")
+                .remove(previous);
         }
-        if state.info.status == "closed" {
+        if closed {
             return;
-        }
-        if frame["method"].is_string()
-            && let Ok(key) = request_key(&frame["id"])
-        {
-            state.pending.insert(key, frame["id"].clone());
-        }
-        if frame["type"] == "control_request"
-            && let Some(id) = frame["request_id"].as_str()
-        {
-            state.pending.insert(json!(id).to_string(), json!(id));
-        }
-        if frame["type"] == "control_cancel_request" {
-            state.pending.remove(&frame["request_id"].to_string());
-        }
-        if frame["method"] == "serverRequest/resolved"
-            && let Ok(key) = request_key(&frame["params"]["requestId"])
-        {
-            state.pending.remove(&key);
-        }
-        if frame["type"] == "control_response" {
-            for key in [
-                "pending_permission_requests",
-                "pending_user_dialog_requests",
-            ] {
-                if let Some(requests) = frame["response"][key].as_array() {
-                    for request in requests {
-                        if let Some(id) = request["request_id"].as_str() {
-                            state.pending.insert(json!(id).to_string(), json!(id));
-                        }
-                    }
-                }
-            }
-        }
-        if frame["type"] == "system" && frame["subtype"] == "init" {
-            state.capabilities = frame["capabilities"]
-                .as_array()
-                .into_iter()
-                .flatten()
-                .filter_map(|v| v.as_str().map(str::to_owned))
-                .collect();
-        }
-        if frame["method"] == "turn/started" {
-            state.turn = frame["params"]["turn"]["id"]
-                .as_str()
-                .unwrap_or_default()
-                .into();
-            state.info.status = "running".into();
-            state.info.error.clear();
-            state.active = true;
-        }
-        if frame["method"] == "turn/completed" || (frame["type"] == "result" && !state.state_events)
-        {
-            state.info.status = "idle".into();
-            state.turn.clear();
-            state.active = false;
-        }
-        if frame["type"] == "system"
-            && frame["subtype"] == "session_state_changed"
-            && let Some(status) = frame["state"]
-                .as_str()
-                .filter(|s| matches!(*s, "idle" | "running" | "requires_action"))
-        {
-            state.state_events = true;
-            state.active = status != "idle";
-            if status != "idle" || state.info.status != "error" {
-                state.info.status = status.into();
-            }
-        }
-        if !state.pending.is_empty() && state.info.status != "error" {
-            state.info.status = "requires_action".into();
-        }
-        if frame["method"] == "turn/completed" && frame["params"]["turn"]["status"] == "failed" {
-            state.info.status = "error".into();
-            state.info.error = frame["params"]["turn"]["error"]["message"]
-                .as_str()
-                .filter(|s| !s.is_empty())
-                .unwrap_or("Native Codex turn failed")
-                .into();
-        }
-        if frame["type"] == "result" && frame["is_error"] == true {
-            state.info.status = "error".into();
-            state.info.error = frame["result"]
-                .as_str()
-                .unwrap_or("Native Claude turn failed")
-                .into();
         }
         let harness = state.info.harness.clone();
         for message in state.activity.frame(&harness, &frame) {
@@ -464,7 +366,7 @@ impl Session {
         }
         self.sync_requests(
             &mut state,
-            if frame["type"] == "control_cancel_request" {
+            if outcome.request_cancelled {
                 "canceled"
             } else {
                 "resolved"
@@ -483,13 +385,17 @@ impl Session {
             if state.info.status != "closed" {
                 self.log(&state, "session closed");
             }
-            state.info.status = "closed".into();
-            state.pending.clear();
+            {
+                let mut proto = self.protocol.lock().expect("chat protocol");
+                proto.status = SessionStatus::Closed;
+                proto.active = false;
+                proto.pending_requests.clear();
+                sync_from_protocol(&mut state, &proto);
+            }
             self.sync_requests(&mut state, "closed");
             if let Some(message) = state.activity.finish("interrupted") {
                 self.log(&state, &message);
             }
-            state.active = false;
             state.activity_guard = None;
             self.update_owned(&state.info);
             if stopping {
@@ -509,26 +415,16 @@ impl Session {
         }
         let uuid = message_id(&command.command_id)?;
         let _operation = self.operation.lock().await;
-        let (info, model, was_active, turn) = {
+        {
             let mut state = self.state.lock().expect("chat state");
             if matches!(state.info.status.as_str(), "closed" | "starting") {
                 return Err(format!("chat session is {}", state.info.status));
             }
-            if let Some(model) = command.model {
-                state.model = model;
-            }
-            let model = if state.model.is_empty() && state.info.harness == CODEX {
-                state.configured_model.clone()
-            } else {
-                state.model.clone()
-            };
-            let previous = (state.info.clone(), model, state.active, state.turn.clone());
             state.activity.dispatch();
             if state.pending.is_empty() {
                 state.info.status = "running".into();
             }
             state.info.error.clear();
-            state.active = true;
             self.sync_activity(&mut state);
             state.publish_state();
             self.log(
@@ -539,143 +435,47 @@ impl Session {
                     images.len()
                 ),
             );
-            previous
-        };
-        let process = self.process.get().expect("initialized chat process");
-        let mut content = Vec::new();
-        if !command.text.is_empty() {
-            content.push(json!({"type":"text","text":command.text}));
         }
-        let result = if info.harness == CODEX {
-            for (url, _, _) in images {
-                content.push(json!({"type":"image","url":url}));
-            }
-            let mut params = json!({"threadId":info.native_session_id,"input":content,"clientUserMessageId":uuid});
-            let mut result = if turn.is_empty() {
-                params["model"] = json!(model);
-                process.call("turn/start", params.clone()).await
-            } else {
-                params["expectedTurnId"] = json!(turn);
-                process.call("turn/steer", params.clone()).await
-            };
-            if matches!(result, Err(Failure::Native(_))) && !turn.is_empty() {
-                let completed = {
-                    let state = self.state.lock().expect("chat state");
-                    !state.active
-                        && state.turn.is_empty()
-                        && matches!(state.info.status.as_str(), "idle" | "error")
-                };
-                if completed {
-                    params
-                        .as_object_mut()
-                        .expect("turn params")
-                        .remove("expectedTurnId");
-                    params["model"] = json!(model);
-                    result = process.call("turn/start", params).await;
-                }
-            }
-            match result {
-                Ok(_) => Ok("queued".into()),
-                Err(Failure::Timeout) => Ok("unconfirmed".into()),
-                Err(e) => Err(e.to_string()),
-            }
-        } else {
-            for (_, media, data) in images {
-                content.push(json!({"type":"image","source":{"type":"base64","media_type":media,"data":data}}));
-            }
-            let set = if !was_active {
-                process
-                    .call(
-                        "set_model",
-                        json!({"model":if model.is_empty(){Value::Null}else{json!(model)}}),
-                    )
-                    .await
-                    .map(|_| ())
-            } else {
-                Ok(())
-            };
-            match set {
-                Err(e) => Err(e.to_string()),
-                Ok(()) => match process.user(&info.native_session_id, &uuid, content).await {
-                    Ok(v) => Ok(v.as_str().unwrap_or("started").into()),
-                    Err(Failure::Timeout | Failure::Transport(_)) => Ok("unconfirmed".into()),
-                    Err(e) => Err(e.to_string()),
-                },
-            }
-        };
-        if result.is_err() && !was_active {
+        let mut blocks = Vec::new();
+        if !command.text.is_empty() {
+            blocks.push(ContentBlock::Text(command.text));
+        }
+        for (data_url, media_type, base64_data) in images {
+            blocks.push(ContentBlock::Image {
+                data_url,
+                media_type,
+                base64_data,
+            });
+        }
+        let process = self.process.get().expect("initialized chat process");
+        let result = send_message(process, &self.protocol, &uuid, command.model, blocks).await;
+        if result.is_err() {
             let mut state = self.state.lock().expect("chat state");
-            if state.info.status == "running" {
-                state.info.status = "idle".into();
-            }
-            state.active = false;
+            let proto = self.protocol.lock().expect("chat protocol");
+            sync_from_protocol(&mut state, &proto);
+            drop(proto);
             self.sync_activity(&mut state);
             state.publish_state();
         }
-        result
+        result.map(|delivery| delivery.as_str().into())
     }
 
     pub async fn execute(&self, command: Command) -> Result<(), String> {
         let process = self.process.get().expect("initialized chat process");
         if command.kind == "respond" {
-            let key = request_key(&command.request_id)?;
-            let value = {
-                let mut state = self.state.lock().expect("chat state");
-                if state.info.harness == CLAUDE && !command.request_id.is_string() {
-                    return Err("Claude request ID must be a string".into());
-                }
-                let native = state
-                    .pending
-                    .remove(&key)
-                    .ok_or("native request is not pending")?;
-                self.sync_requests(&mut state, "response received");
-                if state.pending.is_empty() && state.info.status != "error" {
-                    state.info.status = if state.active { "running" } else { "idle" }.into();
-                }
-                self.sync_activity(&mut state);
-                state.publish_state();
-                if state.info.harness == CODEX {
-                    json!({"id":native,"result":command.result})
-                } else {
-                    json!({"type":"control_response","response":{"subtype":"success","request_id":native,"response":command.result}})
-                }
-            };
-            return process.write(value).await.map_err(|e| e.to_string());
+            respond_request(process, &self.protocol, command.request_id, command.result).await?;
+            let mut state = self.state.lock().expect("chat state");
+            let proto = self.protocol.lock().expect("chat protocol");
+            sync_from_protocol(&mut state, &proto);
+            drop(proto);
+            self.sync_requests(&mut state, "response received");
+            self.sync_activity(&mut state);
+            state.publish_state();
+            return Ok(());
         }
         if command.kind == "interrupt" {
-            let (harness, native, turn, cancel_queued) = {
-                let mut state = self.state.lock().expect("chat state");
-                state.activity.interrupt();
-                (
-                    state.info.harness.clone(),
-                    state.info.native_session_id.clone(),
-                    state.turn.clone(),
-                    state
-                        .capabilities
-                        .iter()
-                        .any(|v| v == "interrupt_cancel_queued_v1"),
-                )
-            };
-            let (method, params) = if harness == CLAUDE {
-                (
-                    "interrupt",
-                    if cancel_queued {
-                        json!({"cancel_queued":true})
-                    } else {
-                        json!({})
-                    },
-                )
-            } else {
-                if turn.is_empty() {
-                    return Err("no native turn is running".into());
-                }
-                ("turn/interrupt", json!({"threadId":native,"turnId":turn}))
-            };
-            return process
-                .call(method, params)
-                .await
-                .map(|_| ())
-                .map_err(|e| e.to_string());
+            self.state.lock().expect("chat state").activity.interrupt();
+            return interrupt_turn(process, &self.protocol).await;
         }
         Err("unknown chat command".into())
     }
@@ -720,6 +520,7 @@ fn validate_images(images: &[super::Image]) -> Result<Vec<(String, String, Strin
 mod behavior_tests {
     use super::*;
     use crate::devtools::chat::tests::Fixture;
+    use crate::devtools::chat::{CLAUDE, CODEX};
 
     #[test]
     fn authoritative_claude_state_restores_approvals_and_keeps_failed_turns_visible() {
@@ -822,9 +623,14 @@ mod behavior_tests {
         )
         .unwrap();
         let mut jpeg = Vec::new();
-        image::codecs::jpeg::JpegEncoder::new(&mut jpeg)
-            .encode(&[1, 2, 3], 1, 1, image::ExtendedColorType::Rgb8)
-            .unwrap();
+        image::ImageEncoder::write_image(
+            image::codecs::jpeg::JpegEncoder::new(&mut jpeg),
+            &[1, 2, 3],
+            1,
+            1,
+            image::ExtendedColorType::Rgb8,
+        )
+        .unwrap();
         for (media, bytes) in [("png", png), ("jpeg", jpeg)] {
             let url = format!("data:image/{media};base64,{}", STANDARD.encode(bytes));
             assert_eq!(
