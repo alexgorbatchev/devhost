@@ -1430,6 +1430,7 @@
           display: flex;
           align-items: center;
           gap: var(--dh-space-3);
+          padding: var(--dh-space-4) 10px;
         }
         .worktree-filter input {
           flex: 1;
@@ -3158,7 +3159,7 @@
                 <button class="btn" type="button" data-action="worktree-back">${isBusy ? "Close" : "Cancel"}</button>
               </div>
             </footer>
-            <div class="panel-body worktree-filter">
+            <div class="panel-footer worktree-filter">
               <input class="input" type="search" aria-label="Find worktree" placeholder="Find branch or checkout path…"
                 data-input="worktree-search" data-focus-key="worktree-search" value="${esc(picker.query ?? "")}" ${isBusy ? "disabled" : ""} />
               <button class="btn" type="button" data-action="worktree-refresh" aria-label="Refresh worktrees" ${isBusy ? "disabled" : ""}>${icon("restart")}Refresh</button>

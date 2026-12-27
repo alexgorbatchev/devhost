@@ -42,6 +42,7 @@ export function WorktreeStatusPanel(props: IWorktreeStatusPanelProps): JSX.Eleme
 
   return (
     <ToolbarPopover
+      bodyClassName="flex flex-col"
       testId="WorktreeStatusPanel"
       panelLabel="Worktrees"
       panelWidth="lg"

@@ -7,7 +7,7 @@ import {
   renderInDevtoolsStoryShadowRoot,
   StorybookThemeProvider,
 } from "@/devtools/shared/components/stories/helpers";
-import { factory_worktreeRepository } from "./fixtures";
+import { factory_longWorktreeListRepository, factory_worktreeRepository } from "./fixtures";
 
 const meta: Meta<typeof WorktreeStatusPanel> = {
   title: "@alexgorbatchev/devhost-ui/devtools/features/serviceStatusPanel/components/WorktreeStatusPanel",
@@ -50,6 +50,42 @@ export const DefaultBranch: Story = {
     await userEvent.click(trigger);
     await waitFor(() => expect(args.onRefreshWorktrees).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(canvas.getByRole("radio", { name: "main /projects/shop" })).toBeChecked());
+  },
+};
+
+export const ScrollableCheckouts: Story = {
+  args: { repositories: [factory_longWorktreeListRepository()] },
+  play: async ({ canvasElement }): Promise<void> => {
+    const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    await userEvent.click(await canvas.findByRole("button", { name: "Worktrees", exact: true }));
+    const panel = canvas.getByRole("region", { name: "Worktrees" });
+    const picker = within(panel);
+    const first = await picker.findByRole("radio", { name: "main /projects/shop" });
+    const last = picker.getByRole("radio", { name: "feature/checkout-20 /worktrees/checkout-20" });
+    const search = picker.getByRole("searchbox", { name: "Find worktree" });
+    const switchButton = picker.getByRole("button", { name: "Switch and restart stack" });
+    const cancel = picker.getByRole("button", { name: "Cancel" });
+    const refresh = picker.getByRole("button", { name: "Refresh worktrees" });
+    await waitFor(() => expect(search).toBeEnabled());
+    first.scrollIntoView({ block: "start" });
+    const controls = [switchButton, cancel, search, refresh];
+    const initialPositions = controls.map((control) => control.getBoundingClientRect().top);
+    const initialFirstTop = first.getBoundingClientRect().top;
+
+    last.scrollIntoView({ block: "end" });
+    await waitFor(() => {
+      const panelBounds = panel.getBoundingClientRect();
+      expect(first.getBoundingClientRect().top).toBeLessThan(initialFirstTop);
+      for (const [index, control] of controls.entries()) {
+        const bounds = control.getBoundingClientRect();
+        expect(bounds.top).toBeCloseTo(initialPositions[index]!, 0);
+        expect(bounds.top).toBeGreaterThan(panelBounds.top);
+        expect(bounds.bottom).toBeLessThan(panelBounds.bottom);
+      }
+      expect(last.getBoundingClientRect().bottom).toBeLessThan(switchButton.getBoundingClientRect().top);
+    });
+    await userEvent.click(last);
+    await expect(switchButton).toBeEnabled();
   },
 };
 

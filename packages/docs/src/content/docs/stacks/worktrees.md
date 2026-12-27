@@ -15,7 +15,7 @@ enabled = false
 
 1. Open **Worktrees** in the toolbar. The button shows the current branch, or the short commit ID for a detached checkout.
 2. When the stack runs services from several repositories, choose one with **Repository**.
-3. Pick a checkout. **Find worktree** filters by branch, path, or commit ID.
+3. Pick a checkout. **Find worktree** filters by branch, path, or commit ID. The search and action buttons stay visible while you scroll through the list.
 4. Press **Switch and restart stack**.
 
 devhost validates the target first. If its manifest is invalid, the current stack keeps running. Otherwise it stops every managed service, loads the target checkout's manifest and includes, starts the services there, and reloads the page at the same URL. If that URL no longer has a route, the 404 page lists the routes that do. If the new services fail to start, devhost tries to restore the previous checkout.

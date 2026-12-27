@@ -8,6 +8,7 @@ type ToolbarPopoverTriggerTone = "alert" | "default";
 type ToolbarPopoverWidth = "lg" | "md" | "sm";
 
 interface IToolbarPopoverProps {
+  bodyClassName?: string;
   children: ReactNode;
   footer?: ReactNode;
   headerEndEnhancer?: ReactNode;
@@ -39,6 +40,7 @@ const panelWidthClassNames: Record<ToolbarPopoverWidth, string> = {
  * bottom-right toolbar, below it for a top-right toolbar, flipping inline near the viewport edge.
  */
 export function ToolbarPopover({
+  bodyClassName,
   children,
   footer,
   headerEndEnhancer,
@@ -113,7 +115,7 @@ export function ToolbarPopover({
             {headerEndEnhancer}
           </header>
           {notice}
-          <div className="min-h-0 overflow-auto">{children}</div>
+          <div className={cn("min-h-0 overflow-auto", bodyClassName)}>{children}</div>
           {footer !== undefined ? (
             <div className="shrink-0 border-t border-border bg-card" data-testid="ToolbarPopover--footer">
               {footer}

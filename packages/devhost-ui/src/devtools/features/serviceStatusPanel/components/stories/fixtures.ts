@@ -61,6 +61,23 @@ export function factory_worktreeRepository(
   };
 }
 
+export function factory_longWorktreeListRepository(): IWorktreeRepository {
+  const repository = factory_worktreeRepository();
+  return {
+    ...repository,
+    worktrees: [
+      ...repository.worktrees,
+      ...Array.from({ length: 20 }, (_, index) => ({
+        branch: `feature/checkout-${index + 1}`,
+        path: `/worktrees/checkout-${index + 1}`,
+        head: "abcdef123",
+        detached: false,
+        available: true,
+      })),
+    ],
+  };
+}
+
 export function factory_homeWorktreeRepository(): IWorktreeRepository {
   const repository = factory_worktreeRepository();
   return {

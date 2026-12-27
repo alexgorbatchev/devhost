@@ -268,21 +268,21 @@
     "src/devtools/components/App.tsx#<ToolbarSegment ariaLabel=\"Chat\">": "0df7c36fee4a"
   },
   "W01": {
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#export function WorktreePicker({": "3597ec04faac",
-    "src/devtools/features/serviceStatusPanel/components/WorktreeStatusPanel.tsx#<ToolbarPopover": "65523d6a6de1"
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#export function WorktreePicker({": "b03e7c0a736f",
+    "src/devtools/features/serviceStatusPanel/components/WorktreeStatusPanel.tsx#<ToolbarPopover": "ed8e848e7aaf"
   },
   "W02": {
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<label className=\"flex min-w-0": "1afb999d7561"
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<label className=\"flex min-w-0": "301e3e98237a"
   },
   "W03": {
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{!entry.available ? (": "e2147d2cce30"
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{!entry.available ? (": "222af476e29b"
   },
   "W04": {
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{isLoading || isBusy ? (": "e57770293c41"
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{isLoading || isBusy ? (": "8515f4666d36"
   },
   "W05": {
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{repository.error !== undefined || errorMessage !== null ? (": "68c0a56bd060",
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<footer className=\"flex flex-col": "6cf30f457172"
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{repository.error !== undefined || errorMessage !== null ? (": "74a9d7a4ef10",
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<footer className=\"shrink-0": "1e2390f31533"
   },
   "shared": {
     "src/devtools/shared/devtools.css": "ba4e56da6833",

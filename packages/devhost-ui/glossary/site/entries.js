@@ -295,7 +295,8 @@ export const entries = [
   {
     code: "W01",
     name: "Worktrees Panel",
-    description: "Lists the checkouts of the repository and switches the whole stack to the one you choose.",
+    description:
+      "Lists the repository's checkouts and switches the stack to the one you choose. Search and action buttons stay visible while the list scrolls.",
     adjustments: [
       ["Search", "Below the list now; it could be above it."],
       ["Switching", "You choose and then confirm now; one click could do both."],

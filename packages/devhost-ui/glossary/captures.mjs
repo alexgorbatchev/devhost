@@ -434,7 +434,7 @@ const captures = drawAfresh({
   W05: {
     source: [
       `${worktreePicker}#{repository.error !== undefined || errorMessage !== null ? (`,
-      `${worktreePicker}#<footer className="flex flex-col`,
+      `${worktreePicker}#<footer className="shrink-0`,
     ],
     path: scene("worktreeError"),
     target: worktreesPanel,
