@@ -1301,7 +1301,7 @@ fn run_hosted_stack(
                 Ok(order) => order,
                 Err(err) => return failure_outcome(err.into()),
             };
-            let (config_path, shared) = match config::read_from_env(&spec.environment) {
+            let (config_path, shared) = match config::read_from_env(&spec.environment, &spec.cwd) {
                 Ok(pair) => pair,
                 Err(err) => return failure_outcome(err.into()),
             };
@@ -1382,7 +1382,7 @@ fn run_hosted_stack(
             } else {
                 paths::clean(&spec.cwd.join(&directory))
             };
-            let config_path = config::path_from_env(&spec.environment).ok();
+            let config_path = config::path_from_env(&spec.environment, &spec.cwd).ok();
             let label = format!("serve-{domain}");
             *hosted.name.lock().expect("stack name") = label.clone();
             let output =
@@ -1421,7 +1421,7 @@ fn run_hosted_stack(
             startup_timeout_ms,
         } => {
             let timeout = Duration::from_millis(startup_timeout_ms);
-            let (config_path, shared) = match config::read_from_env(&spec.environment) {
+            let (config_path, shared) = match config::read_from_env(&spec.environment, &spec.cwd) {
                 Ok(pair) => pair,
                 Err(err) => return failure_outcome(err.into()),
             };

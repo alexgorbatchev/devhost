@@ -328,3 +328,29 @@ server.serve_forever()
     drop(backend);
     assert!(!procid::is_process_alive(backend_pid));
 }
+
+#[test]
+fn relative_config_directory_starts_at_the_directory_serve_runs_in() {
+    let mut runtime = Runtime::start();
+    let project = runtime.root.path().join("project");
+    fs::create_dir_all(project.join("settings")).unwrap();
+    fs::write(project.join("index.html"), "relative configuration").unwrap();
+    // The running Caddy has `cdnCache` off, so only this file can turn it on.
+    let shared = fs::read_to_string(runtime.config.join("config.toml")).unwrap();
+    fs::write(
+        project.join("settings/config.toml"),
+        format!("{shared}cdnCache = true\n"),
+    )
+    .unwrap();
+    runtime.config = PathBuf::from("settings");
+    let host = "relative-config.localhost";
+    let mut process = spawn(&runtime, &project, &["serve", "-d", host], "serve.log");
+
+    wait_until(|| response(&runtime, host).as_deref() == Some("relative configuration"));
+    let applied: Value =
+        serde_json::from_slice(&fs::read(runtime.state().join("caddy/applied.json")).unwrap())
+            .unwrap();
+    assert_eq!(applied["cdnCache"], true, "{applied}");
+    assert_eq!(applied["httpPort"], runtime.settings.http_port, "{applied}");
+    stop(&runtime, host, &mut process);
+}

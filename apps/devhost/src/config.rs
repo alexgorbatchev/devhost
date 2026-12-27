@@ -142,8 +142,11 @@ pub fn path() -> Result<PathBuf, String> {
         })
 }
 
+/// The supervisor runs in another working directory than the client whose `environment` it reads, so a relative
+/// directory starts at `cwd`, the client's.
 pub fn path_from_env(
     environment: &std::collections::BTreeMap<String, String>,
+    cwd: &Path,
 ) -> Result<PathBuf, String> {
     if environment.is_empty() {
         return path();
@@ -160,7 +163,7 @@ pub fn path_from_env(
                 .to_owned(),
         );
     };
-    Ok(clean(&directory.join("config.toml")))
+    Ok(clean(&cwd.join(directory).join("config.toml")))
 }
 
 fn env_nonempty<'a>(
@@ -178,8 +181,9 @@ pub fn read() -> Result<MachineConfig, String> {
 
 pub fn read_from_env(
     environment: &std::collections::BTreeMap<String, String>,
+    cwd: &Path,
 ) -> Result<(PathBuf, MachineConfig), String> {
-    let config_path = path_from_env(environment)?;
+    let config_path = path_from_env(environment, cwd)?;
     let cfg = read_from(&config_path)?;
     Ok((config_path, cfg))
 }
@@ -461,24 +465,30 @@ mod tests {
 
     #[test]
     fn path_from_env_respects_precedence_and_errors_when_unset() {
+        let cwd = Path::new("/project");
         let mut env = BTreeMap::new();
         env.insert("HOME".to_owned(), "/home/u".to_owned());
         assert_eq!(
-            path_from_env(&env).unwrap(),
+            path_from_env(&env, cwd).unwrap(),
             PathBuf::from("/home/u/.config/devhost/config.toml")
         );
         env.insert("XDG_CONFIG_HOME".to_owned(), "/xdg".to_owned());
         assert_eq!(
-            path_from_env(&env).unwrap(),
+            path_from_env(&env, cwd).unwrap(),
             PathBuf::from("/xdg/devhost/config.toml")
         );
         env.insert("DEVHOST_CONFIG_DIR".to_owned(), "/custom".to_owned());
         assert_eq!(
-            path_from_env(&env).unwrap(),
+            path_from_env(&env, cwd).unwrap(),
             PathBuf::from("/custom/config.toml")
         );
+        env.insert("DEVHOST_CONFIG_DIR".to_owned(), "../settings".to_owned());
+        assert_eq!(
+            path_from_env(&env, cwd).unwrap(),
+            PathBuf::from("/settings/config.toml")
+        );
         let empty_home = BTreeMap::from([("OTHER".to_owned(), "1".to_owned())]);
-        assert!(path_from_env(&empty_home).is_err());
+        assert!(path_from_env(&empty_home, cwd).is_err());
     }
 
     #[test]

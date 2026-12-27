@@ -94,7 +94,7 @@ These change how devhost itself behaves. For the variables devhost passes to you
 | `DEVHOST_IDLE_TIMEOUT`   | Same as `--idle-timeout`.                                                                                                               |
 | `DEVHOST_STATE_DIR`      | The state directory. Each state directory has its own Caddy and its own set of stacks. A relative path starts at the current directory. |
 | `XDG_STATE_HOME`         | The state directory becomes `$XDG_STATE_HOME/devhost` when `DEVHOST_STATE_DIR` is unset.                                                |
-| `DEVHOST_CONFIG_DIR`     | The folder holding `config.toml`.                                                                                                       |
+| `DEVHOST_CONFIG_DIR`     | The folder holding `config.toml`. A relative path starts at the current directory.                                                      |
 | `XDG_CONFIG_HOME`        | `config.toml` is read from `$XDG_CONFIG_HOME/devhost` when `DEVHOST_CONFIG_DIR` is unset.                                               |
 | `NO_COLOR`               | Any non-empty value turns off the colors devhost adds. `TERM=dumb` does too.                                                            |
 | `COLUMNS`                | Terminal width for wrapping log lines, used when devhost cannot read the terminal's size.                                               |
