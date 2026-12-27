@@ -18,6 +18,9 @@ use crate::{
 use notify::{Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
 
 const DEBOUNCE: Duration = Duration::from_millis(200);
+/// How long after its events settle a watched directory gets its last look. macOS FSEvents can drop an event
+/// beside one it delivers while `fseventsd` is overloaded.
+const RECHECK_DELAY: Duration = Duration::from_secs(2);
 static LIMIT_WARNING: AtomicBool = AtomicBool::new(false);
 const EXCLUDED: &[&str] = &[
     ".git",
@@ -36,11 +39,89 @@ const EXCLUDED: &[&str] = &[
 struct ServiceWatch {
     watcher: RecommendedWatcher,
     events: Receiver<notify::Result<Event>>,
+    /// Every directory and single file registered with the watcher.
+    watched: BTreeSet<PathBuf>,
     pending: Option<Instant>,
+}
+
+impl ServiceWatch {
+    fn add_tree(&mut self, root: &Path, output: &ServiceOutput, label: &str) -> Result<(), String> {
+        add_tree(&mut self.watcher, &mut self.watched, root, output, label)
+    }
+
+    /// The registered path whose snapshot shows a change at `path`: its directory, or a file watched by itself.
+    fn registered(&self, path: &Path) -> Option<PathBuf> {
+        path.parent()
+            .into_iter()
+            .chain([path])
+            .find(|candidate| self.watched.contains(*candidate))
+            .map(Path::to_path_buf)
+    }
+}
+
+/// What a watched entry looked like. A subdirectory has no content stamp, because changes inside it, such as
+/// those in an ignored directory, are not changes to its parent.
+#[derive(Debug, PartialEq, Eq)]
+struct EntryStamp {
+    inode: u64,
+    mode: u32,
+    content: Option<ContentStamp>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct ContentStamp {
+    len: u64,
+    modified: (i64, i64),
+    changed: (i64, i64),
+}
+
+impl EntryStamp {
+    fn new(info: &fs::Metadata) -> Self {
+        use std::os::unix::fs::MetadataExt;
+
+        Self {
+            inode: info.ino(),
+            mode: info.mode(),
+            content: (!info.is_dir()).then(|| ContentStamp {
+                len: info.len(),
+                modified: (info.mtime(), info.mtime_nsec()),
+                changed: (info.ctime(), info.ctime_nsec()),
+            }),
+        }
+    }
+}
+
+/// A watched path and, for a directory, its direct entries.
+type EntrySnapshot = BTreeMap<PathBuf, EntryStamp>;
+
+fn snapshot_entries(path: &Path) -> EntrySnapshot {
+    let mut entries = EntrySnapshot::new();
+    if let Ok(info) = fs::metadata(path) {
+        entries.insert(path.to_path_buf(), EntryStamp::new(&info));
+        if info.is_dir() {
+            for entry in fs::read_dir(path).into_iter().flatten().flatten() {
+                if let Ok(info) = entry.metadata() {
+                    entries.insert(entry.path(), EntryStamp::new(&info));
+                }
+            }
+        }
+    }
+    entries
+}
+
+/// A watched path that had an event: how it last looked, and when to look again.
+struct RecentPath {
+    entries: EntrySnapshot,
+    rechecks: Vec<Instant>,
 }
 
 pub(crate) struct ServiceWatches {
     watches: BTreeMap<String, ServiceWatch>,
+    /// Watched paths that had events, by service. They outlive a restart, so a late event for a change the
+    /// restarted service already loaded is recognized.
+    recent: BTreeMap<String, BTreeMap<PathBuf, RecentPath>>,
+    #[cfg(test)]
+    snapshots: usize,
     dirty: Arc<Mutex<BTreeSet<String>>>,
     output: ServiceOutput,
 }
@@ -49,6 +130,9 @@ impl ServiceWatches {
     pub fn new(dirty: Arc<Mutex<BTreeSet<String>>>, output: ServiceOutput) -> Self {
         Self {
             watches: BTreeMap::new(),
+            recent: BTreeMap::new(),
+            #[cfg(test)]
+            snapshots: 0,
             dirty,
             output,
         }
@@ -57,16 +141,29 @@ impl ServiceWatches {
     pub fn start(&mut self, service: &ResolvedService, label: &str) -> Result<(), String> {
         self.stop(&service.name);
         if service.watch.is_empty() {
+            self.recent.remove(&service.name);
             return Ok(());
         }
         let (tx, events) = mpsc::channel();
-        let mut watcher =
+        let watcher =
             notify::recommended_watcher(tx).map_err(|e| format!("create fsnotify watcher: {e}"))?;
+        let mut watch = ServiceWatch {
+            watcher,
+            events,
+            watched: BTreeSet::new(),
+            pending: None,
+        };
         for raw in &service.watch {
             let path = resolve_watch_path(&service.cwd, raw);
             match fs::metadata(&path) {
-                Ok(info) if info.is_dir() => add_tree(&mut watcher, &path, &self.output, label)?,
-                Ok(_) => add_path(&mut watcher, &path, &self.output, label)?,
+                Ok(info) if info.is_dir() => watch.add_tree(&path, &self.output, label)?,
+                Ok(_) => add_path(
+                    &mut watch.watcher,
+                    &mut watch.watched,
+                    &path,
+                    &self.output,
+                    label,
+                )?,
                 Err(_) => self.output.warn(
                     label,
                     &format!(
@@ -76,14 +173,14 @@ impl ServiceWatches {
                 ),
             }
         }
-        self.watches.insert(
-            service.name.clone(),
-            ServiceWatch {
-                watcher,
-                events,
-                pending: None,
-            },
-        );
+        // The service starts after this, so it loads every change made until now.
+        if let Some(recent) = self.recent.get_mut(&service.name) {
+            recent.retain(|path, _| watch.watched.contains(path));
+            for (path, look) in recent {
+                look.entries = snapshot_entries(path);
+            }
+        }
+        self.watches.insert(service.name.clone(), watch);
         Ok(())
     }
 
@@ -100,18 +197,34 @@ impl ServiceWatches {
     }
 
     pub fn poll(&mut self, label: &str) {
+        self.poll_at(label, Instant::now());
+    }
+
+    fn poll_at(&mut self, label: &str, now: Instant) {
         for (name, watch) in &mut self.watches {
+            let mut touched = BTreeSet::new();
             while let Ok(event) = watch.events.try_recv() {
                 match event {
                     Ok(event) if !matches!(event.kind, EventKind::Access(_)) => {
                         if matches!(event.kind, EventKind::Create(_)) {
                             for path in &event.paths {
                                 if path.is_dir() {
-                                    let _ = add_tree(&mut watch.watcher, path, &self.output, label);
+                                    let _ = watch.add_tree(path, &self.output, label);
                                 }
                             }
                         }
-                        watch.pending = Some(Instant::now() + DEBOUNCE);
+                        // An event no snapshot covers, such as a rescan notice, always counts as a change.
+                        if event.paths.is_empty() {
+                            watch.pending = Some(now + DEBOUNCE);
+                        }
+                        for path in &event.paths {
+                            match watch.registered(path) {
+                                Some(path) => {
+                                    touched.insert(path);
+                                }
+                                None => watch.pending = Some(now + DEBOUNCE),
+                            }
+                        }
                     }
                     Ok(_) => {}
                     Err(error) => watch_error(
@@ -121,10 +234,38 @@ impl ServiceWatches {
                     ),
                 }
             }
-            if watch
-                .pending
-                .is_some_and(|deadline| Instant::now() >= deadline)
-            {
+            if !touched.is_empty() {
+                let recent = self.recent.entry(name.clone()).or_default();
+                for path in touched {
+                    let entries = snapshot_entries(&path);
+                    #[cfg(test)]
+                    {
+                        self.snapshots += 1;
+                    }
+                    // A late event for a change an earlier look already found changes nothing.
+                    if recent.get(&path).is_none_or(|look| look.entries != entries) {
+                        watch.pending = Some(now + DEBOUNCE);
+                    }
+                    let rechecks = vec![now + DEBOUNCE, now + DEBOUNCE + RECHECK_DELAY];
+                    recent.insert(path, RecentPath { entries, rechecks });
+                }
+            }
+            for (path, look) in self.recent.get_mut(name).into_iter().flatten() {
+                if look.rechecks.first().is_none_or(|due| now < *due) {
+                    continue;
+                }
+                look.rechecks.retain(|due| now < *due);
+                let entries = snapshot_entries(path);
+                #[cfg(test)]
+                {
+                    self.snapshots += 1;
+                }
+                if look.entries != entries {
+                    look.entries = entries;
+                    watch.pending.get_or_insert(now + DEBOUNCE);
+                }
+            }
+            if watch.pending.is_some_and(|deadline| now >= deadline) {
                 watch.pending = None;
                 self.dirty
                     .lock()
@@ -137,6 +278,7 @@ impl ServiceWatches {
 
 fn add_tree(
     watcher: &mut RecommendedWatcher,
+    watched: &mut BTreeSet<PathBuf>,
     root: &Path,
     output: &ServiceOutput,
     label: &str,
@@ -147,7 +289,7 @@ fn add_tree(
     {
         return Ok(());
     }
-    add_path(watcher, root, output, label)?;
+    add_path(watcher, watched, root, output, label)?;
     for entry in fs::read_dir(root).map_err(|e| format!("add watch path {root:?}: {e}"))? {
         let entry = entry.map_err(|e| format!("add watch path {root:?}: {e}"))?;
         if entry
@@ -155,7 +297,7 @@ fn add_tree(
             .map_err(|e| format!("stat watched entry: {e}"))?
             .is_dir()
         {
-            add_tree(watcher, &entry.path(), output, label)?;
+            add_tree(watcher, watched, &entry.path(), output, label)?;
         }
     }
     Ok(())
@@ -163,12 +305,16 @@ fn add_tree(
 
 fn add_path(
     watcher: &mut RecommendedWatcher,
+    watched: &mut BTreeSet<PathBuf>,
     path: &Path,
     output: &ServiceOutput,
     label: &str,
 ) -> Result<(), String> {
     match watcher.watch(path, RecursiveMode::NonRecursive) {
-        Ok(()) => Ok(()),
+        Ok(()) => {
+            watched.insert(path.to_path_buf());
+            Ok(())
+        }
         Err(error) if is_limit(&error.to_string()) => {
             watch_error(output, label, &error.to_string());
             Ok(())
@@ -445,6 +591,151 @@ mod tests {
     /// How long a test waits for a reload. The input scan finds a change within one scan
     /// interval even when FSEvents reports it late or never, so this only bounds a hang.
     const EVENT_WAIT: Duration = Duration::from_secs(10);
+
+    /// A service's watches fed only by the events a test sends, on a clock the test advances.
+    struct WatchedService {
+        watches: ServiceWatches,
+        service: ResolvedService,
+        sender: mpsc::Sender<notify::Result<Event>>,
+        now: Instant,
+    }
+
+    impl WatchedService {
+        fn new(cwd: &Path, watch: &str) -> Self {
+            let mut service = crate::services::serve::external_service(
+                cwd.to_path_buf(),
+                "api",
+                "127.0.0.1",
+                1,
+                Vec::new(),
+            );
+            service.watch = vec![watch.to_owned()];
+            let (output, _) = crate::cliout::capture::combined(cli_command_kit::Mode::Agent);
+            let mut result = Self {
+                watches: ServiceWatches::new(Arc::default(), output),
+                service,
+                sender: mpsc::channel().0,
+                now: Instant::now(),
+            };
+            result.restart();
+            result
+        }
+
+        fn restart(&mut self) {
+            self.watches.start(&self.service, "stack").unwrap();
+            let (sender, events) = mpsc::channel();
+            self.sender = sender;
+            let watch = self.watches.watches.get_mut(&self.service.name).unwrap();
+            watch.events = events;
+        }
+
+        fn report(&mut self, path: &Path) {
+            let kind = EventKind::Modify(notify::event::ModifyKind::Data(
+                notify::event::DataChange::Content,
+            ));
+            self.sender
+                .send(Ok(Event::new(kind).add_path(path.to_path_buf())))
+                .unwrap();
+            self.watches.poll_at("stack", self.now);
+        }
+
+        /// Polls through `time` and counts the marks, clearing each as a restart request does.
+        fn marks(&mut self, time: Duration) -> usize {
+            let until = self.now + time;
+            let mut marks = 0;
+            while self.now < until {
+                self.now += Duration::from_millis(100);
+                self.watches.poll_at("stack", self.now);
+                if !self.watches.dirty.lock().unwrap().is_empty() {
+                    marks += 1;
+                    self.watches.clear_dirty(&self.service.name);
+                }
+            }
+            marks
+        }
+    }
+
+    #[test]
+    fn service_watch_finds_a_write_dropped_beside_a_delivered_event_exactly_once() {
+        let root = tempfile::tempdir().unwrap();
+        let (delivered, dropped) = (root.path().join("a.js"), root.path().join("b.js"));
+        fs::write(&delivered, "initial").unwrap();
+        fs::write(&dropped, "initial").unwrap();
+        let mut service = WatchedService::new(root.path(), ".");
+
+        // Both writes land before the first look: one mark covers them.
+        fs::write(&delivered, "first edit").unwrap();
+        fs::write(&dropped, "first edit").unwrap();
+        service.report(&delivered);
+        assert_eq!(service.marks(Duration::from_secs(5)), 1);
+
+        // The dropped write lands after the delivered one already marked the service.
+        fs::write(&delivered, "second edit!").unwrap();
+        service.report(&delivered);
+        assert_eq!(service.marks(Duration::from_millis(500)), 1);
+        fs::write(&dropped, "second edit!").unwrap();
+        assert_eq!(service.marks(Duration::from_secs(5)), 1);
+
+        // Its event arrives late, before and after the service restarts.
+        service.report(&dropped);
+        assert_eq!(service.marks(Duration::from_secs(5)), 0);
+        service.restart();
+        service.report(&dropped);
+        assert_eq!(service.marks(Duration::from_secs(5)), 0);
+
+        // The next edit still marks the service.
+        fs::write(&dropped, "the third edit").unwrap();
+        service.report(&dropped);
+        assert_eq!(service.marks(Duration::from_secs(5)), 1);
+    }
+
+    #[test]
+    fn service_watch_restart_loads_changes_made_before_it() {
+        let root = tempfile::tempdir().unwrap();
+        let (delivered, dropped) = (root.path().join("a.js"), root.path().join("b.js"));
+        let mut service = WatchedService::new(root.path(), ".");
+        fs::write(&delivered, "edit").unwrap();
+        service.report(&delivered);
+        assert_eq!(service.marks(Duration::from_millis(500)), 1);
+        fs::write(&dropped, "written before the restart").unwrap();
+        service.restart();
+        assert_eq!(service.marks(Duration::from_secs(5)), 0);
+    }
+
+    #[test]
+    fn service_watch_scans_only_recently_changed_directories() {
+        let root = tempfile::tempdir().unwrap();
+        for directory in ["edited/node_modules", "idle"] {
+            fs::create_dir_all(root.path().join(directory)).unwrap();
+        }
+        let mut service = WatchedService::new(root.path(), ".");
+        assert_eq!(service.marks(Duration::from_secs(60)), 0);
+        assert_eq!(service.watches.snapshots, 0);
+
+        let file = root.path().join("edited/a.js");
+        fs::write(&file, "edit").unwrap();
+        service.report(&file);
+        // Changes inside an ignored directory are not changes to the directory that holds it.
+        fs::write(root.path().join("edited/node_modules/b.js"), "ignored").unwrap();
+        assert_eq!(service.marks(Duration::from_secs(60)), 1);
+        // One look for the event, one when it settled, and the last one two seconds later.
+        assert_eq!(service.watches.snapshots, 3);
+        let recent = &service.watches.recent[&service.service.name];
+        assert!(recent.keys().eq([&root.path().join("edited")]));
+    }
+
+    #[test]
+    fn service_watch_of_one_file_ignores_its_siblings() {
+        let root = tempfile::tempdir().unwrap();
+        let file = root.path().join("server.js");
+        fs::write(&file, "initial").unwrap();
+        let mut service = WatchedService::new(root.path(), "server.js");
+        fs::write(&file, "an edit").unwrap();
+        service.report(&file);
+        assert_eq!(service.marks(Duration::from_millis(500)), 1);
+        fs::write(root.path().join("sibling.js"), "unwatched").unwrap();
+        assert_eq!(service.marks(Duration::from_secs(5)), 0);
+    }
 
     fn changed(watch: &mut InputWatch) {
         let until = Instant::now() + EVENT_WAIT;

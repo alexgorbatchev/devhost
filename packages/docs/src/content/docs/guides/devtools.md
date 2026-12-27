@@ -92,7 +92,7 @@ Open the Services panel from the toolbar:
 - Services with a hostname open in a new tab; when a group has both routed and unrouted services, it splits them into **Applications** and **Services**.
 - When Git worktrees are active, services are grouped into per-repository cards with an up/total count; services outside any repository appear under **Other**.
 - Each managed service has a restart control. External services are tagged `external`.
-- Services whose `watch` paths changed are marked `changed`. The reload icon next to the toolbar's `changed` badge restarts them without opening the panel.
+- Services whose `watch` paths changed are marked `changed`. The reload icon next to the toolbar's `changed` badge restarts them without opening the panel. macOS can drop a file event while its file event service is overloaded, so devhost looks at a folder again for about two seconds after any change in it. If macOS reports nothing at all for a folder, the service is not marked; restart it yourself.
 - **Restart Changed** restarts the changed services. When none changed, the button names the one service it restarts instead, such as **Restart api**: the service serving the page you are on, or the primary service when no managed service serves the page. Its shortcut is **Alt+Ctrl+R**; set `[devtools.shortcuts].restartServices` to change it.
 - **Restart Stack** restarts every managed service with new automatic ports.
 - **Stopped services** appears when you [started only part of the stack](../stack-lifecycle/#start-part-of-a-stack); **Start** starts one of them.

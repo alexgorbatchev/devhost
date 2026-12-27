@@ -1,6 +1,6 @@
 ---
 created_on: 2026-06-03 12:00
-last_modified: 2026-11-25 14:30
+last_modified: 2026-12-27 12:00
 status: current
 ---
 
@@ -24,6 +24,8 @@ The multi-service file watching and hotkey restart system has a Rust backend in 
    - Dynamically discovers newly created subdirectories and adds them to active watch paths.
    - Handles inotify descriptor exhaustion (`ENOSPC` / `EMFILE`) gracefully with actionable stderr diagnostics rather than panicking.
    - Debounces per-service change events (200ms) so write bursts do not flood WebSocket clients.
+   - Rechecks only directories that had an event, because macOS FSEvents can drop one write's event beside another it delivers. `ServiceWatches` takes a non-recursive snapshot of the directory at the event, compares it once the events settle (200ms), and once more 2 seconds later. A watched single file is compared by itself. Never walk whole watch trees periodically: an idle project takes no snapshots. A write dropped with no other event in its directory stays unnoticed until the next event there.
+   - Ignores an event when the directory still matches its last snapshot, so a late event for a change already found does not mark the service again. Snapshots outlive a service restart and are taken again just before the service launches, because the new process loads every earlier change.
 
 3. **Stack Runtime & Control Server (`apps/devhost/src/services/stack/runtime.rs` & `apps/devhost/src/devtools/server.rs`)**:
    - Marks changed services `dirty: true` in the stack's shared dirty-service set (`RuntimeHandle`).
