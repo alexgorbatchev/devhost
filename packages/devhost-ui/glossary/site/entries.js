@@ -50,7 +50,7 @@ export const entries = [
     code: "T03",
     name: "Collapsed Toolbar",
     description:
-      "What remains after a click on the stack name: the “dh” mark and one dot with the worst state of all services.",
+      "What remains after a click on the stack name: the “dh” mark and one dot with the worst state of all services. The browser remembers whether the toolbar is collapsed or expanded when you reload.",
     adjustments: [["Detail", "One dot stands for all services now; the count of those up could stay beside it."]],
     keywords: "minimized hidden folded health indicator status dot",
   },

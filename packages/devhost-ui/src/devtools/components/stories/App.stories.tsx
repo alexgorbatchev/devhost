@@ -419,6 +419,35 @@ export const InjectedMount: Story = {
   },
 };
 
+export const ToolbarRemembersCollapse: Story = {
+  beforeEach: setupInjectedDevtoolsStory,
+  render: (_args, context) => <InjectedMountScene devtools={readInjectedDevtoolsStory(context)} />,
+  play: async ({ canvasElement }): Promise<void> => {
+    const canvas = within(canvasElement);
+    const user = userEvent.setup();
+    const findToggle = (name: string): Promise<HTMLElement> =>
+      waitFor(() => {
+        const surface = document
+          .getElementById(DEVTOOLS_HOST_ID)
+          ?.shadowRoot?.querySelector<HTMLElement>("[data-testid='DevtoolsTopLayer--surface']");
+        return within(surface ?? canvasElement).getByRole("button", { name });
+      });
+    const remount = async (): Promise<void> => {
+      await user.click(canvas.getByRole("button", { name: "Unmount devtools" }));
+      await user.click(canvas.getByRole("button", { name: "Mount devtools" }));
+    };
+
+    await user.click(await findToggle("Collapse devhost toolbar"));
+    await remount();
+    const expandButton = await findToggle("Expand devhost toolbar");
+    await expect(expandButton).toHaveAttribute("aria-expanded", "false");
+
+    await user.click(expandButton);
+    await remount();
+    await expect(await findToggle("Collapse devhost toolbar")).toHaveAttribute("aria-expanded", "true");
+  },
+};
+
 /** Unmounting removes the host and every page-level listener, so the page no longer reacts to devtools keys. */
 export const InjectedUnmount: Story = {
   beforeEach: setupInjectedDevtoolsStory,

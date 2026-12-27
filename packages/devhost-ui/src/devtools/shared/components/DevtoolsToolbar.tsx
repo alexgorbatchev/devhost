@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type JSX, type ReactNode } from "react";
 
 import { cn } from "../../../lib/utils";
+import { createSafeStorage } from "../createSafeStorage";
 import type { DevtoolsPosition } from "../devtoolsConfig";
 
 interface IDevtoolsToolbarProps {
@@ -8,11 +9,14 @@ interface IDevtoolsToolbarProps {
   collapsedIndicator: ReactNode;
   readout?: ReactNode;
   isMinimapVisible: boolean;
+  persistenceKey?: string;
   position: DevtoolsPosition;
   stackName: string;
   /** Reports how far the toolbar's segments reach from their viewport edge, where toolbar popups start. */
   onEdgeInsetChange?: (inset: number) => void;
 }
+
+const toolbarStorage = createSafeStorage(() => window.localStorage);
 
 /**
  * The single devtools toolbar anchored to the configured corner. Feature segments render as children; toolbar
@@ -20,7 +24,10 @@ interface IDevtoolsToolbarProps {
  * `--toolbar-edge-gap` that separates the toolbar from the right viewport edge.
  */
 export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
-  const [isCollapsed, setIsCollapsed] = useState<boolean>(false);
+  const { persistenceKey } = props;
+  const [isCollapsed, setIsCollapsed] = useState(
+    () => persistenceKey !== undefined && toolbarStorage.getItem(persistenceKey) === "true",
+  );
   const toggleLabel: string = `${isCollapsed ? "Expand" : "Collapse"} devhost toolbar`;
   const edgeReference = useRef<HTMLButtonElement | null>(null);
   const { onEdgeInsetChange, position } = props;
@@ -73,7 +80,9 @@ export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
           title={`${toggleLabel} (${props.stackName})`}
           type="button"
           onClick={(): void => {
-            setIsCollapsed((currentValue: boolean): boolean => !currentValue);
+            const nextIsCollapsed = !isCollapsed;
+            setIsCollapsed(nextIsCollapsed);
+            if (persistenceKey !== undefined) toolbarStorage.setItem(persistenceKey, String(nextIsCollapsed));
           }}
         >
           <span

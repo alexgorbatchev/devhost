@@ -33,7 +33,7 @@ Document injection preserves HTML's original character encoding, decodes gzip an
 
 ## The toolbar
 
-The toolbar sits at the bottom-right corner of the page; `[devtools.status].position = "top-right"` moves it up. It shows the stack name, service health, **Chat**, **Worktrees**, launchers for third-party devtools, and the readouts. Click the stack name to collapse it to a single health dot.
+The toolbar sits at the bottom-right corner of the page; `[devtools.status].position = "top-right"` moves it up. It shows the stack name, service health, **Chat**, **Worktrees**, launchers for third-party devtools, and the readouts. Click the stack name to collapse the toolbar to its mark and a health dot. Click the mark to expand it again. Your browser remembers the choice across reloads for each project directory and site origin.
 
 The toolbar stays out of your page's way:
 

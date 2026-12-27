@@ -278,6 +278,8 @@ function AppContent(): JSX.Element {
       ) : null}
       {shouldRenderToolbar ? (
         <DevtoolsToolbar
+          key={configuredProjectRootPath}
+          persistenceKey={`devhost:settings:toolbar:${configuredProjectRootPath}`}
           collapsedIndicator={
             <>
               <StackHealthIndicator errorMessage={errorMessage} services={services} />

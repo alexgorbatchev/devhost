@@ -226,10 +226,10 @@
     "src/devtools/features/serviceStatusPanel/components/ServiceCrashLog.tsx": "51be0d367e4e"
   },
   "T01": {
-    "src/devtools/shared/components/DevtoolsToolbar.tsx": "bb68e91c819d"
+    "src/devtools/shared/components/DevtoolsToolbar.tsx": "974cd7b8687d"
   },
   "T02": {
-    "src/devtools/shared/components/DevtoolsToolbar.tsx#<button": "d0dcbfcdd7af"
+    "src/devtools/shared/components/DevtoolsToolbar.tsx#<button": "d6df9b9a50e1"
   },
   "T03": {
     "src/devtools/shared/components/DevtoolsToolbar.tsx#{isCollapsed ? (": "a196429bff6f",
