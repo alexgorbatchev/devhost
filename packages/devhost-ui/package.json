@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@alexgorbatchev/devhost-design": "workspace:*",
-    "@alexgorbatchev/shadcn": "github:alexgorbatchev/shadcn#958c8490e52c9068c2bae99b1f830fb5c3d11af6",
+    "@alexgorbatchev/shadcn": "github:alexgorbatchev/shadcn#761682ea880073e370a1186e56bfbb3594473618",
     "@assistant-ui/react": "0.16.0",
     "@assistant-ui/react-markdown": "0.14.31",
     "@assistant-ui/store": "0.3.26",

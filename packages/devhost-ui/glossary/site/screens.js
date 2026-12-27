@@ -372,7 +372,7 @@ export const screens = [
       {
         "code": "C06",
         "x": 849,
-        "y": 352,
+        "y": 356,
         "width": 398,
         "height": 99
       },
@@ -388,7 +388,7 @@ export const screens = [
         "x": 849,
         "y": 258,
         "width": 398,
-        "height": 46
+        "height": 50
       }
     ]
   },

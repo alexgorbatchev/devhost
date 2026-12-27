@@ -44,13 +44,13 @@ export function useChatScrollPosition({
       isRestoring = false;
       observer.disconnect();
     };
+    // Let the thread measure its composer and handle focus before restoring the reader's position.
     const observer = new ResizeObserver(() => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(restore);
     });
     observer.observe(viewport);
     if (viewport.firstElementChild) observer.observe(viewport.firstElementChild);
-    frame = requestAnimationFrame(restore);
     const save = (): void => {
       if (isRestoring || viewport.clientHeight === 0) return;
       const scroll: IChatScrollPosition = {
