@@ -27,7 +27,7 @@ export interface IInjectedDevtoolsConfig {
   configEditorEnabled: boolean;
   editorEnabled: boolean;
   externalToolbarsEnabled: boolean;
-  minimapEnabled: boolean;
+  logsEnabled: boolean;
   resourcesEnabled: boolean;
   statusEnabled: boolean;
   restartServicesShortcut?: string;
@@ -48,7 +48,7 @@ const defaultInjectedDevtoolsConfig: IInjectedDevtoolsConfig = {
   configEditorEnabled: false,
   editorEnabled: true,
   externalToolbarsEnabled: true,
-  minimapEnabled: true,
+  logsEnabled: true,
   resourcesEnabled: false,
   statusEnabled: true,
   restartServicesShortcut: DEFAULT_RESTART_SERVICES_SHORTCUT,
@@ -93,7 +93,11 @@ function parseInjectedDevtoolsConfig(injectedConfig: object): IInjectedDevtoolsC
   const configEditorEnabled: boolean = readBooleanValue(injectedConfig, "configEditorEnabled", false);
   const editorEnabled: boolean = readBooleanValue(injectedConfig, "editorEnabled", true);
   const externalToolbarsEnabled: boolean = readBooleanValue(injectedConfig, "externalToolbarsEnabled", true);
-  const minimapEnabled: boolean = readBooleanValue(injectedConfig, "minimapEnabled", true);
+  const logsEnabled: boolean = readBooleanValue(
+    injectedConfig,
+    "logsEnabled",
+    readBooleanValue(injectedConfig, "minimapEnabled", true),
+  );
   const resourcesEnabled: boolean = readBooleanValue(
     injectedConfig,
     "resourcesEnabled",
@@ -117,7 +121,7 @@ function parseInjectedDevtoolsConfig(injectedConfig: object): IInjectedDevtoolsC
     stackName,
     editorEnabled,
     externalToolbarsEnabled,
-    minimapEnabled,
+    logsEnabled,
     resourcesEnabled,
     statusEnabled,
     restartServicesShortcut,

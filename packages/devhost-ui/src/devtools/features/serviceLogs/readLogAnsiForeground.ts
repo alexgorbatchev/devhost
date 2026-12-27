@@ -12,7 +12,7 @@ export function readLogAnsiForeground(element: HTMLElement, fragment: ILogAnsiFr
     throw new Error("ANSI contrast adjustment requires a 2D canvas.");
   }
 
-  // Use rendered backgrounds, including translucent focused/error rows and explicit ANSI backgrounds.
+  // Use rendered backgrounds, including translucent error rows and explicit ANSI backgrounds.
   // Native canvas accepts computed CSS color formats and performs the same sRGB compositing as the browser.
   const ancestors: Element[] = [];
   let current: Element | null = element;

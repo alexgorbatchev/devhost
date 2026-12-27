@@ -112,7 +112,7 @@ describe("parseHealthResponse", () => {
   test("retains the page configuration devhost sends with the health", () => {
     const payload = {
       services: [{ name: "web", managed: true, status: true }],
-      config: { stackName: "shop", minimapEnabled: false },
+      config: { stackName: "shop", logsEnabled: false },
     };
     expect(parseHealthResponse(JSON.stringify(payload))).toEqual(payload);
   });

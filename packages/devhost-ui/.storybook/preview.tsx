@@ -36,7 +36,7 @@ const storybookInjectedConfig: IInjectedDevtoolsConfig = {
   controlOrigin: "",
   editorEnabled: true,
   externalToolbarsEnabled: true,
-  minimapEnabled: true,
+  logsEnabled: true,
   resourcesEnabled: false,
   position: "bottom-right",
   projectRootPath: "storybook-workspace",

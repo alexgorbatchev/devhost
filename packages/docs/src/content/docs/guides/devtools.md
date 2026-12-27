@@ -19,7 +19,7 @@ The toolbar appears when at least one devtools feature is on, and most are on by
 | Setting                               | Default | Adds                                                            |
 | ------------------------------------- | ------- | --------------------------------------------------------------- |
 | `[devtools.status].enabled`           | `true`  | Service status, the Services panel, and the crash recovery view |
-| `[devtools.minimap].enabled`          | `true`  | The log minimap                                                 |
+| `[devtools.logs].enabled`             | `true`  | The [Logs button](#service-logs)                                |
 | `[devtools.chat].enabled`             | `true`  | [Chat with your coding agent](../annotations/)                  |
 | `[devtools.annotations].enabled`      | `true`  | Element selection and drawing for chat                          |
 | `[devtools.editor].enabled`           | `true`  | [Open component source](#open-component-source)                 |
@@ -33,7 +33,7 @@ Document injection preserves HTML's original character encoding, decodes gzip an
 
 ## The toolbar
 
-The toolbar sits at the bottom-right corner of the page; `[devtools.status].position = "top-right"` moves it up. It shows the stack name, service health, **Chat**, **Worktrees**, launchers for third-party devtools, and the readouts. Click the stack name to collapse the toolbar to its mark and a health dot. Click the mark to expand it again. Your browser remembers the choice across reloads for each project directory and site origin.
+The toolbar sits at the bottom-right corner of the page; `[devtools.status].position = "top-right"` moves it up. It shows the stack name, service health, **Logs**, **Chat**, **Worktrees**, launchers for third-party devtools, and the readouts. Click the stack name to collapse the toolbar to its mark and a health dot. Click the mark to expand it again. Your browser remembers the choice across reloads for each project directory and site origin.
 
 The toolbar stays out of your page's way:
 
@@ -101,9 +101,20 @@ When the page's own service crashes, or one it depends on, a full-screen view sh
 
 The **Worktrees** button switches the stack to another Git checkout; see [Git worktrees](../../stacks/worktrees/).
 
-## Log minimap
+## Service logs
 
-The log minimap shows output from every service as it arrives. Hover it to read the latest lines, with service names in a column and terminal colors kept readable in both themes. Set `[devtools.minimap].enabled = false` to hide it.
+The recording above shows the previous log strip.
+
+Click the terminal icon (**Logs**) in the toolbar to open a full-screen overlay with live output from every service. It opens at the latest line and follows new output while you stay at the bottom. Scroll up to read earlier lines. Each line shows its service name, preserves terminal colors, and marks error output. Press **Escape** or click **Close** to return to the page.
+
+The button is enabled by default. To hide it, set:
+
+```toml
+[devtools.logs]
+enabled = false
+```
+
+Devhost still accepts the older `[devtools.minimap].enabled` setting. When both specify `enabled`, `[devtools.logs]` takes precedence. Crash recovery still shows logs when the status feature is enabled.
 
 ## Host resource usage
 

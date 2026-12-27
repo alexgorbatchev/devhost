@@ -8,20 +8,24 @@ import { readLogAnsiForeground } from "../readLogAnsiForeground";
 
 interface ILogAnsiFragmentProps {
   fragment: ILogAnsiFragment;
-  isFocusedRow: boolean;
 }
 
-export function LogAnsiFragment({ fragment, isFocusedRow }: ILogAnsiFragmentProps): JSX.Element {
+export function LogAnsiFragment({ fragment }: ILogAnsiFragmentProps): JSX.Element {
   const colorScheme = useDevtoolsColorScheme();
   const elementReference = useRef<HTMLSpanElement | null>(null);
   const [foreground, setForeground] = useState<string>();
 
   // Measure actual CSS after the row/theme has committed and update before paint, avoiding an unreadable frame.
   useLayoutEffect(() => {
-    if (elementReference.current !== null) {
+    if (
+      elementReference.current !== null &&
+      (fragment.foregroundColor !== null || fragment.backgroundColor !== null || fragment.isDim)
+    ) {
       setForeground(readLogAnsiForeground(elementReference.current, fragment));
+    } else {
+      setForeground(undefined);
     }
-  }, [colorScheme, fragment, isFocusedRow]);
+  }, [colorScheme, fragment]);
 
   return (
     <span

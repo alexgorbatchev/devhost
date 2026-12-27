@@ -52,7 +52,7 @@ export function installServiceRecoveryMock(
     chatEnabled: false,
     editorEnabled: false,
     externalToolbarsEnabled: false,
-    minimapEnabled: false,
+    logsEnabled: false,
     routedServices: [{ ...pageService, host: window.location.hostname, path: "/" }],
     statusEnabled: true,
   };

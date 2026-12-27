@@ -21,7 +21,7 @@ Re-record only the demos whose footage or narration the change made wrong. List 
 
 | What changed | Re-record |
 | --- | --- |
-| Toolbar, log minimap, Services panel, worktree picker | `just demo guides devtools` and the promo |
+| Toolbar, service logs, Services panel, worktree picker | `just demo guides devtools` and the promo |
 | Native chat, selected page context, native tab sharing | `just demo guides annotations` and the promo |
 | TanStack Query devtools button or panel | `just demo guides devtools` and the promo |
 | React Highlight source-locator API | `just demo guides react-highlight` |

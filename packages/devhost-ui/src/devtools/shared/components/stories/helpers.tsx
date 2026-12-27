@@ -318,7 +318,6 @@ export function StoryContainer({ children, align = "center" }: IStoryContainerPr
 }
 
 export interface IResponsiveToolbarProps {
-  isMinimapVisible: boolean;
   position: DevtoolsPosition;
   stackName?: string;
   branchName?: string;
@@ -326,7 +325,6 @@ export interface IResponsiveToolbarProps {
 }
 
 export function ResponsiveToolbarScene({
-  isMinimapVisible,
   position,
   stackName = "demo-stack",
   branchName = "feature/mobile",
@@ -335,7 +333,6 @@ export function ResponsiveToolbarScene({
   return (
     <DevtoolsToolbar
       collapsedIndicator={<span role="img" aria-label="stack healthy" />}
-      isMinimapVisible={isMinimapVisible}
       position={position}
       stackName={stackName}
       readout={readout}

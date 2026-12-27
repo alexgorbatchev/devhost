@@ -28,7 +28,7 @@ function renderToolbarWithPopovers(
   return renderDevtoolsInStoryShadowRoot(
     <StorybookThemeProvider globals={globals}>
       <DevtoolsTopLayer>
-        <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position={position} stackName="demo-stack">
+        <DevtoolsToolbar collapsedIndicator={null} position={position} stackName="demo-stack">
           <ToolbarPopover
             panelLabel="Services"
             panelWidth="sm"
@@ -220,7 +220,7 @@ export const HeaderEnhancersAndPinnedFooter: Story = {
     renderDevtoolsInStoryShadowRoot(
       <StorybookThemeProvider globals={context.globals}>
         <DevtoolsTopLayer>
-          <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName="demo">
+          <DevtoolsToolbar collapsedIndicator={null} position="bottom-right" stackName="demo">
             <ToolbarPopover
               footer={<div className="px-2.5 py-2">Pinned actions</div>}
               headerEndEnhancer={<span>End action</span>}

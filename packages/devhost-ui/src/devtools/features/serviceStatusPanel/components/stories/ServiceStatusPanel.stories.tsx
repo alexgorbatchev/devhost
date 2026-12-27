@@ -24,7 +24,7 @@ const meta: Meta<typeof WorktreePanelHarness> = {
   render: (args, context) =>
     renderInDevtoolsStoryShadowRoot(
       <StorybookThemeProvider globals={context.globals}>
-        <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName="demo">
+        <DevtoolsToolbar collapsedIndicator={null} position="bottom-right" stackName="demo">
           <WorktreePanelHarness {...args} />
         </DevtoolsToolbar>
       </StorybookThemeProvider>,
@@ -376,7 +376,7 @@ export const HealthUpdatesKeepOrder: Story = {
   render: (args, context) =>
     renderInDevtoolsStoryShadowRoot(
       <StorybookThemeProvider globals={context.globals}>
-        <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName="demo">
+        <DevtoolsToolbar collapsedIndicator={null} position="bottom-right" stackName="demo">
           <ServiceHealthUpdatesHarness {...args} />
         </DevtoolsToolbar>
       </StorybookThemeProvider>,
@@ -464,7 +464,7 @@ export const WithStoppedServices: Story = {
   render: (args, context) =>
     renderInDevtoolsStoryShadowRoot(
       <StorybookThemeProvider globals={context.globals}>
-        <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName="demo">
+        <DevtoolsToolbar collapsedIndicator={null} position="bottom-right" stackName="demo">
           <StoppedServicesPanelHarness {...args} />
         </DevtoolsToolbar>
       </StorybookThemeProvider>,

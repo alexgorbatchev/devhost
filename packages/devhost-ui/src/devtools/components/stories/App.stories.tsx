@@ -139,7 +139,7 @@ export const App: Story = {
       expect(within(toolbar).getByRole("meter", { name: "CPU usage" })).toHaveValue(18);
       expect(within(toolbar).getByRole("meter", { name: "Disk usage" })).toHaveValue(41);
       expect(within(toolbar).getByRole("button", { name: "Chat" })).toBeVisible();
-      expect(shadowRoot.querySelector("[data-testid='LogMinimap--canvas']")).not.toBeNull();
+      expect(within(toolbar).getByRole("button", { name: "Logs" })).toBeVisible();
       expect(shadowRoot.querySelector("[data-testid='AnnotationSelectionOverlay']")).not.toBeNull();
     });
 
@@ -153,15 +153,33 @@ export const App: Story = {
     await userEvent.click(within(toolbar).getByRole("button", { name: "Chat" }));
     const chat = await shadowCanvas.findByRole("complementary", { name: "Agent chat" });
     await expect(chat).toBeVisible();
-    // Beside the minimap strip, chat ends where the toolbar does and leaves the whole strip in view.
-    const minimap = shadowRoot.querySelector("[data-testid='LogMinimap--canvas']");
     expect(chat.getBoundingClientRect().right).toBe(toolbar.getBoundingClientRect().right);
-    expect(chat.getBoundingClientRect().right).toBeLessThanOrEqual(minimap?.getBoundingClientRect().left ?? 0);
     expect(within(chat).getByRole("button", { name: "Move Chat Panel" })).toHaveAccessibleDescription(
       "Arrow keys move chat, Home returns it",
     );
+    const logsButton = within(toolbar).getByRole("button", { name: "Logs" });
+    await expect(shadowCanvas.queryByRole("dialog", { name: "Service logs" })).toBeNull();
+    await userEvent.click(logsButton);
+    const logs = await shadowCanvas.findByRole("dialog", { name: "Service logs" });
+    await expect(within(logs).getByRole("region", { name: "Log output" })).toHaveTextContent("Worker failed to start");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(logs).not.toBeVisible());
+    await waitFor(() => expect(shadowRoot.activeElement).toBe(logsButton));
+    await expect(chat).toBeVisible();
     await userEvent.click(shadowCanvas.getByRole("button", { name: "Collapse Chat" }));
     await expect(shadowCanvas.queryByRole("complementary", { name: "Agent chat" })).toBeNull();
+  },
+};
+
+/** When service logs are disabled, the toolbar omits the Logs button. */
+export const LogsDisabled: Story = {
+  parameters: { logsDisabled: true },
+  render: () => renderDevtoolsInStoryShadowRoot(<DevtoolsApp />),
+  play: async ({ canvasElement }): Promise<void> => {
+    const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    const toolbar = await shadowCanvas.findByRole("toolbar", { name: "devhost" });
+
+    await expect(within(toolbar).queryByRole("button", { name: "Logs" })).toBeNull();
   },
 };
 

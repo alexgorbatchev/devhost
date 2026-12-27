@@ -167,7 +167,7 @@ function TopLayerScene({
       <DevtoolsTopLayer>
         <DevtoolsToolbar
           collapsedIndicator={null}
-          isMinimapVisible={false}
+
           position="bottom-right"
           stackName="demo-stack"
         >

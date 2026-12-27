@@ -10,7 +10,7 @@ import { readContrastRatio } from "../../../../../../../../test-support/readCont
 import { LogAnsiFragment } from "../LogAnsiFragment";
 
 const meta: Meta<typeof LogAnsiFragment> = {
-  title: "@alexgorbatchev/devhost-ui/devtools/features/minimap/components/LogAnsiFragment",
+  title: "@alexgorbatchev/devhost-ui/devtools/features/serviceLogs/components/LogAnsiFragment",
   component: LogAnsiFragment,
   args: {
     fragment: {
@@ -23,7 +23,6 @@ const meta: Meta<typeof LogAnsiFragment> = {
       isUnderline: false,
       text: "service log text",
     },
-    isFocusedRow: false,
   },
   render: (args, context) =>
     renderInDevtoolsStoryShadowRoot(

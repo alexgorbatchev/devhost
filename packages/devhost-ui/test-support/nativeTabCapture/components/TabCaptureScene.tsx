@@ -24,7 +24,7 @@ export function TabCaptureScene({ target }: ITabCaptureSceneProps): JSX.Element 
         />
         <DevtoolsToolbar
           collapsedIndicator={null}
-          isMinimapVisible={false}
+
           position="bottom-right"
           stackName="native-capture"
         >

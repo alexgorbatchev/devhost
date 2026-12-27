@@ -126,7 +126,7 @@ pub struct FeatureToggles {
     pub config_editor_enabled: bool,
     pub editor_enabled: bool,
     pub external_toolbars_enabled: bool,
-    pub minimap_enabled: bool,
+    pub logs_enabled: bool,
     pub status_enabled: bool,
 }
 
@@ -144,7 +144,7 @@ pub struct InjectedConfig {
     pub stack_name: String,
     pub editor_enabled: bool,
     pub external_toolbars_enabled: bool,
-    pub minimap_enabled: bool,
+    pub logs_enabled: bool,
     pub status_enabled: bool,
     pub resources_enabled: bool,
     pub annotation_enabled: bool,

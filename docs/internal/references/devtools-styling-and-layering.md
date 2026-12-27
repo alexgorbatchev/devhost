@@ -1,6 +1,6 @@
 ---
 created_on: 2026-12-26 05:23
-last_modified: 2026-12-26 05:23
+last_modified: 2026-12-27 17:56
 status: current
 ---
 
@@ -45,7 +45,7 @@ Maintained internal reference for `packages/devhost-ui/src/devtools/`. Covers Sh
   1. `overlay` — cursor highlights
   2. `popover` — component-source menu
   3. `dock` — toolbar
-  4. `edge` — minimap and chat panel
+  4. `edge` — chat panel
   5. `modal` — modal windows (config editor, and chat dialog container when `devhost` target has marks or an armed tool so dialogs can be marked)
   6. `annotation` — element selection and drawings (in chat's layer with `devhost` target; with `project` target they use their own `below-devtools` top-layer entry)
   7. `annotation-controls` — floating tools and hint
@@ -62,6 +62,6 @@ Maintained internal reference for `packages/devhost-ui/src/devtools/`. Covers Sh
   - Icon-only raw buttons use a visually hidden `sr-only` text child rather than `aria-label`.
   - Children reacting to parent state use `group` variants on the child, not parent selectors.
   - Use `shared/components/FloatingSurface` for viewport-coordinate popups, `shared/components/PanelActions` for panel-level actions, and `Button`'s `joinedEdge` for joined neighbors.
-- Exception (ANSI minimap): `LogAnsiFragment` receives dynamic ANSI foreground/background colors, measures the rendered background before paint, and uses `use-color` to adjust only the foreground to 4.5:1 while keeping ANSI backgrounds opaque and dimming text only. Recompute on theme and focused-row changes.
+- Exception (ANSI service logs): `LogAnsiFragment` receives dynamic ANSI foreground/background colors, measures the rendered background before paint, and uses `use-color` to adjust only the foreground to 4.5:1 while keeping ANSI backgrounds opaque and dimming text only. Recompute when the theme changes.
 - Exception (Redux monitor): the upstream Redux DevTools App owns its Emotion styles inside its separate monitor window document; never load them into the host document or restyle the upstream panel.
 - Keyboard retargeting: keyboard events leaving the shadow root retarget to its host, so host shortcuts cannot tell a devtools field has focus. `DevtoolsTopLayer` stops propagation of every `keydown`, `keypress`, and `keyup` from inside devtools at the shadow root. Devtools listeners on `document` or `window` that must see those keys (e.g. `Escape` ending selection or cancelling a drawing move) must listen in the capture phase. Third-party document listeners reading `event.target` see the shadow host and must read `composedPath()[0]` instead.

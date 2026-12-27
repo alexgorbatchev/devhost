@@ -30,7 +30,7 @@ const meta: Meta<typeof DevtoolsToolbar> = {
       <StorybookThemeProvider globals={context.globals}>
         <DevtoolsToolbar
           collapsedIndicator={<span aria-label="stack healthy" role="img" className="size-2 rounded-full bg-success" />}
-          isMinimapVisible={false}
+
           position="bottom-right"
           stackName="demo-stack"
         >
@@ -66,7 +66,7 @@ export const DrawsFocusRingsInsideTheBar: Story = {
   render: (_args, context) =>
     renderInDevtoolsStoryShadowRoot(
       <StorybookThemeProvider globals={context.globals}>
-        <ResponsiveToolbarScene isMinimapVisible={false} position="bottom-right" />
+        <ResponsiveToolbarScene position="bottom-right" />
       </StorybookThemeProvider>,
     ),
   play: async ({ canvasElement }): Promise<void> => {
@@ -118,13 +118,13 @@ export const Collapsed: Story = {
   },
 };
 
-/** All toolbar groups remain available beside the minimap on a narrow phone. */
+/** All toolbar groups remain available on a narrow phone. */
 export const Mobile: Story = {
   globals: { viewport: { value: "toolbarMobile", isRotated: false } },
   render: (_args, context) =>
     renderInDevtoolsStoryShadowRoot(
       <StorybookThemeProvider globals={context.globals}>
-        <ResponsiveToolbarScene isMinimapVisible position="bottom-right" />
+        <ResponsiveToolbarScene position="bottom-right" />
       </StorybookThemeProvider>,
     ),
   play: async ({ canvasElement }): Promise<void> => {

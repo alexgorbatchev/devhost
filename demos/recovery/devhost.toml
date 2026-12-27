@@ -9,7 +9,7 @@ enabled = false
 [devtools.externalToolbars]
 enabled = false
 
-[devtools.minimap]
+[devtools.logs]
 enabled = false
 
 [devtools.resources]

@@ -11,7 +11,7 @@ export function VueLauncherHarness(): JSX.Element {
   );
   const { launchers, toggleLauncher } = useExternalDevtoolsLaunchers(isEnabled);
   return (
-    <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName="Vue fixture">
+    <DevtoolsToolbar collapsedIndicator={null} position="bottom-right" stackName="Vue fixture">
       <button onClick={() => setIsEnabled((current) => !current)}>Toggle aggregation</button>
       <ExternalDevtoolsPanel launchers={launchers} onToggleLauncher={toggleLauncher} />
     </DevtoolsToolbar>

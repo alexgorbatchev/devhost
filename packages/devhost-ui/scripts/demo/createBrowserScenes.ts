@@ -6,7 +6,7 @@ import type { IBrowserScene } from "./types";
 
 export function createBrowserScenes(): IBrowserScene[] {
   return [
-    { id: "overview", caption: "Hover the minimap to see live output from your services.", record: recordOverview },
+    { id: "overview", caption: "Open Logs to see live output from your services.", record: recordOverview },
     { id: "query", caption: "Native Query devtools are here when you need them.", record: recordQuery },
     // Follows Query, as in the promo: the scenes share one page, and this one changes its heading for the rest of the run.
     {

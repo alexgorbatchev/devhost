@@ -17,6 +17,7 @@ type DevhostStoryStackFactory = () => IDevhostStoryStack;
 
 interface IDevhostStackDecoratorProps {
   createStack: DevhostStoryStackFactory;
+  logsDisabled?: boolean;
   Story: ComponentType;
 }
 
@@ -45,19 +46,33 @@ export function withDevhostMock(Story: ComponentType, context: StoryContext): JS
   if (context.parameters.designOverview === true) {
     return <DevhostStackDecorator Story={Story} createStack={factory_designOverviewStack} />;
   }
-  return <DevhostStackDecorator Story={Story} createStack={factory_appStack} />;
+  return (
+    <DevhostStackDecorator
+      Story={Story}
+      createStack={factory_appStack}
+      logsDisabled={context.parameters.logsDisabled === true}
+    />
+  );
 }
 
-function DevhostStackDecorator({ createStack, Story }: IDevhostStackDecoratorProps): JSX.Element | null {
+function DevhostStackDecorator({
+  createStack,
+  Story,
+  logsDisabled = false,
+}: IDevhostStackDecoratorProps): JSX.Element | null {
   const [mock, setMock] = useState<IDevhostStackMock | null>(null);
 
   useEffect(() => {
-    const installedMock: IDevhostStackMock = installDevhostStackMock(createStack());
+    const stack = createStack();
+    const installedMock: IDevhostStackMock = installDevhostStackMock({
+      ...stack,
+      config: { ...stack.config, logsEnabled: stack.config.logsEnabled && !logsDisabled },
+    });
 
     setMock(installedMock);
 
     return installedMock.uninstall;
-  }, [createStack]);
+  }, [createStack, logsDisabled]);
 
   return mock === null ? null : <Story />;
 }

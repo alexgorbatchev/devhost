@@ -20,7 +20,7 @@
 # - `[devtools.configEditor]` (optional; edit the configuration from the browser, off by default)
 # - `[devtools.editor]` (optional; Alt + right-click opens component source, enabled by default)
 # - `[devtools.externalToolbars]` (optional; third-party devtools launchers, enabled by default)
-# - `[devtools.minimap]` (optional; log minimap, enabled by default)
+# - `[devtools.logs]` (optional; Logs button, enabled by default)
 # - `[devtools.resources]` (optional; host CPU, memory, and disk readouts, enabled by default)
 # - `[devtools.status]` (optional; service status and toolbar position, enabled by default)
 # - `[devtools.shortcuts]` (optional; restart shortcut)
@@ -173,10 +173,10 @@ ide = "vscode"
 # The panels stay the tools' own; devhost only collects their launchers.
 enabled = true
 
-[devtools.minimap]
-# `enabled` controls whether the injected log minimap UI is shown.
-# - `true` (default): show the log minimap in the overlay.
-# - `false`: hide the log minimap.
+[devtools.logs]
+# `enabled` controls whether the toolbar includes the Logs button.
+# - `true` (default): show the Logs button for the full-screen service logs.
+# - `false`: hide the Logs button.
 enabled = true
 
 [devtools.resources]

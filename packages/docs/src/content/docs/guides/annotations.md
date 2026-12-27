@@ -105,7 +105,7 @@ Stopping devhost ends every conversation's process. devhost keeps the history it
 
 ## Activity in the terminal
 
-The stack's terminal and the minimap's `chat` entries log each conversation's activity: sessions starting and closing, messages delivered, turns and tools with their outcomes and timings, approval waits, token counts or cost estimates where the CLI reports them, and errors. A turn with no agent output for 30 seconds logs a heartbeat. These lines never include your messages, screenshots, tool input or output, or answers to approvals. See the [Chat API](../../reference/chat-api/#activity-logs) for each field.
+The stack's terminal and the `chat` entries in [Service logs](../devtools/#service-logs) log each conversation's activity: sessions starting and closing, messages delivered, turns and tools with their outcomes and timings, approval waits, token counts or cost estimates where the CLI reports them, and errors. A turn with no agent output for 30 seconds logs a heartbeat. These lines never include your messages, screenshots, tool input or output, or answers to approvals. See the [Chat API](../../reference/chat-api/#activity-logs) for each field.
 
 ## Chat about devhost itself
 

@@ -12,7 +12,7 @@ export function ReduxLauncherHarness(): JSX.Element {
   return (
     <DevtoolsToolbar
       collapsedIndicator={null}
-      isMinimapVisible={false}
+
       position="bottom-right"
       stackName="Redux fixture"
     >

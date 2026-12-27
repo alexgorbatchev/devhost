@@ -60,7 +60,7 @@ interface IPageChatProps {
   onTrackedRequestSettled?: () => void;
   toolbarPosition?: DevtoolsPosition;
   toolbarEdgeInset?: number | null;
-  isMinimapVisible?: boolean;
+  isLogsOpen?: boolean;
 }
 
 export function PageChat({
@@ -78,7 +78,7 @@ export function PageChat({
   onTrackedRequestSettled,
   toolbarPosition,
   toolbarEdgeInset,
-  isMinimapVisible,
+  isLogsOpen = false,
 }: IPageChatProps): JSX.Element {
   const sharing = useTabShare();
   const screenshotSelection = useScreenshotSelection(sharing.stream);
@@ -108,7 +108,7 @@ export function PageChat({
   }, [onOpenChange, selectedTargets.length]);
   useEffect(() => {
     const stop = (event: KeyboardEvent): void => {
-      if (event.key === "Escape" && (tool !== null || isSelectionMode)) {
+      if (!isLogsOpen && event.key === "Escape" && (tool !== null || isSelectionMode)) {
         event.preventDefault();
         event.stopImmediatePropagation();
         setTool(null);
@@ -118,7 +118,7 @@ export function PageChat({
     // Captured: keys typed into devtools fields, such as the composer, end their propagation at the shadow root.
     document.addEventListener("keydown", stop, true);
     return () => document.removeEventListener("keydown", stop, true);
-  }, [isSelectionMode, stopSelection, tool]);
+  }, [isLogsOpen, isSelectionMode, stopSelection, tool]);
 
   const beforeSend: ChatBeforeSend = useCallback(
     (text) =>
@@ -219,7 +219,7 @@ export function PageChat({
       {isAnnotatingDevhost ? null : (
         <AnnotationTopLayer
           ref={marksReference}
-          isVisible={hasPageMarks}
+          isVisible={!isLogsOpen && hasPageMarks}
           placement="below-devtools"
           coverReference={annotationReference}
         >
@@ -228,7 +228,7 @@ export function PageChat({
       )}
       <AnnotationTopLayer
         ref={annotationReference}
-        isVisible={isOpen || hasPageMarks || screenshotSelection.snapshot !== null}
+        isVisible={!isLogsOpen && (isOpen || hasPageMarks || screenshotSelection.snapshot !== null)}
       >
         <div
           ref={portalReference}
@@ -276,7 +276,6 @@ export function PageChat({
           composerInputRef={composerInputReference}
           toolbarPosition={toolbarPosition}
           toolbarEdgeInset={toolbarEdgeInset}
-          isMinimapVisible={isMinimapVisible}
           headerControls={
             onTargetChange ? (
               <ChatTargetToggle target={target} isDisabled={chat.isPreparing} onTargetChange={onTargetChange} />

@@ -16,7 +16,7 @@ export function ResourceUsageWidthScene({ hasSingleReadout = false }: IResourceU
 
   return (
     <>
-      <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName="demo">
+      <DevtoolsToolbar collapsedIndicator={null} position="bottom-right" stackName="demo">
         <ResourceUsagePanel usage={hasSingleReadout ? { cpu: usage.cpu } : usage} />
       </DevtoolsToolbar>
       {[0, 5, 70, 90, 100].map((value) => (

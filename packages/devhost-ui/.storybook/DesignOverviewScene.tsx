@@ -217,7 +217,7 @@ export function DesignOverviewScene(): JSX.Element {
               <span>All 6 microservices operational</span>
             </div>
             <p style={{ margin: 0, fontSize: "11px", color: "#94a3b8", lineHeight: 1.4 }}>
-              Active logs are being streamed dynamically into the visual minimap on the right.
+              Open Logs in the devhost toolbar to see live service output.
             </p>
           </div>
 

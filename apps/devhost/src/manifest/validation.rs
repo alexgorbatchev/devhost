@@ -56,6 +56,7 @@ const DEVTOOLS_KEYS: &[&str] = &[
     "editor",
     "externalToolbars",
     "idleTimeout",
+    "logs",
     "minimap",
     "resources",
     "status",
@@ -101,7 +102,8 @@ pub(crate) fn editor_schema() -> serde_json::Value {
         "worktrees":TOGGLE_KEYS, "devtools":DEVTOOLS_KEYS,
         "devtools.annotations":TOGGLE_KEYS, "devtools.chat":CHAT_KEYS,
         "devtools.configEditor":TOGGLE_KEYS, "devtools.editor":EDITOR_KEYS,
-        "devtools.externalToolbars":TOGGLE_KEYS, "devtools.minimap":TOGGLE_KEYS,
+        "devtools.externalToolbars":TOGGLE_KEYS, "devtools.logs":TOGGLE_KEYS,
+        "devtools.minimap":TOGGLE_KEYS,
         "devtools.resources":RESOURCES_KEYS,
         "devtools.resources.*":RESOURCE_KEYS, "devtools.status":STATUS_KEYS,
         "devtools.shortcuts":SHORTCUT_KEYS, "services.*":SERVICE_KEYS,
@@ -321,7 +323,9 @@ fn validate_devtools(raw: Option<&Value>, schema: &mut Vec<String>) -> DevtoolsC
         &mut result.external_toolbars_enabled,
         schema,
     );
-    read_devtools_toggle(table, "minimap", &mut result.minimap_enabled, schema);
+    // Preserve existing manifests; an explicit logs setting takes precedence.
+    read_devtools_toggle(table, "minimap", &mut result.logs_enabled, schema);
+    read_devtools_toggle(table, "logs", &mut result.logs_enabled, schema);
 
     if let Some(raw_status) = table.get("status") {
         if let Some(status) = raw_status.as_table() {

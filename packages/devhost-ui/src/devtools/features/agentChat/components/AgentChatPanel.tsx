@@ -40,8 +40,6 @@ interface IAgentChatPanelProps {
   toolbarPosition?: DevtoolsPosition;
   /** How far the toolbar reaches from that edge, null while no toolbar has reported it. */
   toolbarEdgeInset?: number | null;
-  /** Whether the minimap strip takes the window's right edge. */
-  isMinimapVisible?: boolean;
 }
 
 export function AgentChatPanel({
@@ -55,7 +53,6 @@ export function AgentChatPanel({
   sharing,
   toolbarPosition = "bottom-right",
   toolbarEdgeInset = null,
-  isMinimapVisible = false,
 }: IAgentChatPanelProps): JSX.Element {
   const isExpanded = useStore(chat.settingsStore, (state) => state.chat.isExpanded);
   const side = useStore(chat.settingsStore, (state) => state.chat.side);
@@ -115,13 +112,9 @@ export function AgentChatPanel({
           (toolbarPosition === "top-right"
             ? "bottom-20 max-sm:bottom-auto max-sm:h-[65dvh]"
             : "top-20 max-sm:top-auto max-sm:h-[65dvh]"),
-        // Chat ends where the toolbar ends: at the window's edge, or beside the minimap strip.
-        isMinimapVisible
-          ? "w-[min(448px,calc(100vw-var(--devhost-minimap-collapsed-width)-var(--spacing)*4))]"
-          : "w-[min(448px,calc(100vw-var(--spacing)*4))]",
+        "w-[min(448px,calc(100vw-var(--spacing)*4))]",
         side === "left" && "left-2",
-        side === "right" &&
-          (isMinimapVisible ? "right-[calc(var(--devhost-minimap-collapsed-width)+var(--spacing)*2)]" : "right-2"),
+        side === "right" && "right-2",
         !isOpen && "hidden",
       )}
     >

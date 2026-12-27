@@ -21,7 +21,7 @@ export const groups = {
 };
 
 // Codes of removed entries. Never give one to something else.
-export const retired = [];
+export const retired = ["L01", "L02", "L04"];
 
 export const entries = [
   {
@@ -348,30 +348,9 @@ export const entries = [
     keywords: "error worktree did not start retry return",
   },
   {
-    code: "L01",
-    name: "Log Strip",
-    description:
-      "The narrow column at the edge of the window. Each stroke is one line of the stack's output; errors are red.",
-    adjustments: [
-      ["Side", "On the right edge now; it could be on the left."],
-      ["Services", "All share one strip now; each could have a column of its own."],
-    ],
-    keywords: "minimap logs sidebar output console",
-  },
-  {
-    code: "L02",
-    name: "Log Preview",
-    description: "Shows the lines under the pointer at full size, with the service each one came from.",
-    adjustments: [
-      ["Long lines", "They are cut at the edge now; they could wrap."],
-      ["Time", "None shows now; each line could begin with one."],
-    ],
-    keywords: "tooltip popup output zoom magnifier console",
-  },
-  {
     code: "L03",
     name: "Error Line",
-    description: "A line a service wrote to its error output. A red bar and tint set it apart from ordinary output.",
+    description: "A line a service wrote to standard error. A red bar and tinted background set it apart.",
     adjustments: [
       ["Extent", "The bar, the tint and the text are red now; the bar alone could mark it."],
       ["Longer errors", "Each line is marked by itself now; the lines of one error could be joined."],
@@ -379,15 +358,25 @@ export const entries = [
     keywords: "stderr red log failure",
   },
   {
-    code: "L04",
-    name: "Log Strip Opening",
-    description: "The strip widens as the pointer enters it, and the preview follows the pointer up and down.",
+    code: "L05",
+    name: "Logs Button",
+    description: "The terminal icon in the toolbar opens live output from the stack's services.",
     adjustments: [
-      ["Trigger", "It opens as soon as the pointer enters now; it could wait for a click."],
-      ["Open width", "It covers a small part of the page now; it could widen until the strokes are readable."],
+      ["Label", "An icon alone now; the word Logs could sit beside it."],
+      ["Availability", "On by default; the manifest can turn it off."],
     ],
-    keywords: "minimap hover expand animation scrub",
-    clip: true,
+    keywords: "terminal stdout stderr output toolbar",
+  },
+  {
+    code: "L06",
+    name: "Service Logs Overlay",
+    description:
+      "Live service output fills the window. It follows new lines at the bottom and lets you scroll back through earlier output.",
+    adjustments: [
+      ["Size", "Fills the window now; it could open in a smaller panel."],
+      ["Service names", "Every line has a label now; a filter could select one service."],
+    ],
+    keywords: "terminal console live output full screen scroll",
   },
   {
     code: "C01",

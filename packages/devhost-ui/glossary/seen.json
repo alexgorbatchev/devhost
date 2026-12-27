@@ -30,7 +30,7 @@
     "src/devtools/features/visualAnnotations/components/AnnotationCanvas.tsx": "c0e517ac6738"
   },
   "C01": {
-    "src/devtools/features/agentChat/components/AgentChatPanel.tsx#<aside": "0c814d1711ea",
+    "src/devtools/features/agentChat/components/AgentChatPanel.tsx#<aside": "4a07bb8e3821",
     "src/devtools/features/agentChat/components/CompactChat.tsx": "61cef2d1c13a"
   },
   "C02": {
@@ -43,7 +43,7 @@
     "src/devtools/features/agentChat/components/ChatComposerActions.tsx": "1b22931f1086"
   },
   "C05": {
-    "src/devtools/features/agentChat/components/AgentChatPanel.tsx#<aside": "0c814d1711ea"
+    "src/devtools/features/agentChat/components/AgentChatPanel.tsx#<aside": "4a07bb8e3821"
   },
   "C06": {
     "src/devtools/features/agentChat/groupSequentialToolCalls.ts": "b453875d6642"
@@ -100,18 +100,14 @@
     "src/devtools/features/reactHighlight/reactHighlightOverlay.ts#const reactHighlightOverlayClassName": "553617e36828",
     "src/devtools/features/reactHighlight/reactHighlightOverlay.ts#export async function highlightReactElements": "c1ea2f6003b7"
   },
-  "L01": {
-    "src/devtools/features/minimap/components/LogMinimap.tsx#<aside": "64d50ca975bf",
-    "src/devtools/features/minimap/components/LogMinimap.tsx#const renderCanvas = (): void => {": "c4f684939767"
-  },
-  "L02": {
-    "src/devtools/features/minimap/components/LogMinimap.tsx#{props.isHovered && previewLayout !== null": "10efda10d226"
-  },
   "L03": {
-    "src/devtools/features/minimap/components/LogMinimap.tsx#{previewRows.map((row: IVisibleLogRow": "cbbefc0ba6b4"
+    "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#{entries.map((entry) => {": "799817578757"
   },
-  "L04": {
-    "src/devtools/features/minimap/components/LogMinimap.tsx#<aside": "64d50ca975bf"
+  "L05": {
+    "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#<DialogTrigger": "d816251b0f5e"
+  },
+  "L06": {
+    "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#<DialogContent size=\"fullscreen\"": "fa787d973351"
   },
   "N01": {
     "src/devtools/features/reloadHold/components/ReloadBlockedNotice.tsx": "a0a0339f33ec"
@@ -226,7 +222,7 @@
     "src/devtools/features/serviceStatusPanel/components/ServiceCrashLog.tsx": "51be0d367e4e"
   },
   "T01": {
-    "src/devtools/shared/components/DevtoolsToolbar.tsx": "974cd7b8687d"
+    "src/devtools/shared/components/DevtoolsToolbar.tsx": "c8025656f6d8"
   },
   "T02": {
     "src/devtools/shared/components/DevtoolsToolbar.tsx#<button": "d6df9b9a50e1"
@@ -285,7 +281,7 @@
     "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<footer className=\"shrink-0": "1e2390f31533"
   },
   "shared": {
-    "src/devtools/shared/devtools.css": "ba4e56da6833",
+    "src/devtools/shared/devtools.css": "8773a8fe6fa8",
     "src/statusPages/statusPages.css": "0c595301b26e",
     "../design/tokens.css": "e77bae2545fa"
   }

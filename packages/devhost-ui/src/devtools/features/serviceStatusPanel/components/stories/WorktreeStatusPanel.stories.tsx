@@ -21,7 +21,7 @@ const meta: Meta<typeof WorktreeStatusPanel> = {
   render: (args, context) =>
     renderInDevtoolsStoryShadowRoot(
       <StorybookThemeProvider globals={context.globals}>
-        <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName="demo">
+        <DevtoolsToolbar collapsedIndicator={null} position="bottom-right" stackName="demo">
           <WorktreeStatusPanel {...args} />
         </DevtoolsToolbar>
       </StorybookThemeProvider>,

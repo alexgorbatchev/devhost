@@ -172,7 +172,7 @@ Before a screenshot is sent, the page shows a preview. Choosing an area sends on
 
 ## Activity logs
 
-Chat activity appears in the stack's terminal and under `chat` in the log minimap. Every line carries the devhost session ID and harness; CLI turn and tool IDs appear where the CLI supplies them, and Claude Code turns get IDs local to the session.
+Chat activity appears in the stack's terminal and under `chat` in [Service logs](../../guides/devtools/#service-logs). Every line carries the devhost session ID and harness; CLI turn and tool IDs appear where the CLI supplies them, and Claude Code turns get IDs local to the session.
 
 | Record               | Includes                                                                                                                                     |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |

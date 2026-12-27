@@ -36,7 +36,7 @@ const meta: Meta<typeof RunningAgentsPanel> = {
   render: (args, context) =>
     renderInDevtoolsStoryShadowRoot(
       <StorybookThemeProvider globals={context.globals}>
-        <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName="demo">
+        <DevtoolsToolbar collapsedIndicator={null} position="bottom-right" stackName="demo">
           <RunningAgentsPanel {...args} />
         </DevtoolsToolbar>
       </StorybookThemeProvider>,

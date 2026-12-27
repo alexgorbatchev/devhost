@@ -513,7 +513,7 @@
             <option value="top-right">top-right</option>
           </select>
         </label>
-        <label><input type="checkbox" id="pc-minimap" checked /> Log minimap</label>
+        <label><input type="checkbox" id="pc-logs" checked /> Logs button</label>
         <label><input type="checkbox" id="pc-react" /> React highlight (Neovim cursor)</label>
         <label><input type="checkbox" id="pc-worktrees" checked /> Worktrees enabled ([worktrees].enabled)</label>
         <label
@@ -605,7 +605,7 @@
           --dh-row-h: 24px;
           --dh-bar-h: 26px;
           /* Bottom to top: page highlights, annotation drafts and menus, the toolbar, edge-docked surfaces (the
-             minimap), terminal windows. Chatting in the devhost checkout moves page highlights to --dh-z-annotation,
+             chat panel), terminal windows. Chatting in the devhost checkout moves page highlights to --dh-z-annotation,
              above every devhost surface, because devhost's UI is then what they mark. Chat's dialogs open at
              --dh-z-annotation-modal, over the annotation tools, unless they are being marked. At most six significant
              digits: the production CSS minifier rounds numbers to six, which would collapse neighbouring layers. */
@@ -617,7 +617,6 @@
           --dh-z-annotation: 2147460000;
           --dh-z-annotation-controls: 2147470000;
           --dh-z-annotation-modal: 2147480000;
-          --dh-minimap-collapsed-width: 12px;
           --dh-duration-fade: 120ms;
           --dh-color-scheme: dark;
         }
@@ -989,10 +988,6 @@
           top: 8px;
           bottom: auto;
           flex-direction: column;
-        }
-        .dock[data-minimap="true"] {
-          right: calc(var(--dh-minimap-collapsed-width) + 8px);
-          max-width: calc(100vw - var(--dh-minimap-collapsed-width) - 16px);
         }
         .native-readout {
           display: flex;
@@ -1788,11 +1783,6 @@
           border: 0;
           box-shadow: none;
         }
-        /* A fullscreen terminal leaves the collapsed minimap strip uncovered. */
-        .term.fullscreen[data-minimap="true"] {
-          right: var(--dh-minimap-collapsed-width);
-          width: auto;
-        }
         .term-head {
           display: flex;
           align-items: center;
@@ -1937,89 +1927,71 @@
           display: contents;
         }
 
-        /* ================================================================
-         * LOG MINIMAP: always-visible opaque strip; widens on hover.
-         * ================================================================ */
-        .minimap {
+        .logs[open] {
+          display: flex;
           position: fixed;
-          top: 0;
-          right: 0;
-          bottom: 0;
-          z-index: var(--dh-z-edge);
-          width: var(--dh-minimap-collapsed-width);
+          inset: 0;
+          width: 100vw;
+          height: 100dvh;
+          max-width: none;
+          max-height: none;
+          box-sizing: border-box;
+          flex-direction: column;
+          gap: 16px;
+          margin: 0;
+          padding: 16px;
+          border: 0;
           background: var(--dh-surface);
-          border-left: 1px solid var(--dh-edge);
-          box-shadow: -1px 0 0 var(--dh-halo);
-          transition: width 0.12s ease-out;
+          color: var(--dh-fg);
         }
-        .minimap:hover {
-          width: 96px;
+        .logs header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
         }
-        .minimap canvas {
-          display: block;
-          width: 100%;
-          height: 100%;
-          pointer-events: none;
+        .logs h2 {
+          margin: 0;
+          font-size: 1rem;
+          font-weight: 600;
         }
-        .mm-window {
-          position: absolute;
-          left: 0;
-          right: 0;
-          pointer-events: none;
-          background: color-mix(in srgb, var(--dh-accent) 18%, transparent);
-          box-shadow: inset 0 0 0 1px var(--dh-accent);
+        .logs header .btn {
+          min-height: 32px;
         }
-        .mm-preview {
-          position: absolute;
-          right: calc(100% + 7px);
-          width: calc(100vw - 100% - 13px);
-          overflow: hidden;
-          pointer-events: none;
+        .logs [role="region"] {
+          flex: 1;
+          min-height: 0;
+          overflow: auto;
+          border: 1px solid var(--dh-edge);
+          border-radius: 4px;
+          background: var(--dh-surface-2);
+          font: 0.875rem / 1.4 monospace;
         }
-        .mm-preview ol {
-          display: grid;
-          grid-template-columns: max-content minmax(0, 1fr);
-          column-gap: var(--dh-space-4);
+        .logs ol {
           list-style: none;
           margin: 0;
-          padding: var(--dh-space-2) 0;
+          padding: 0;
         }
-        .mm-preview li {
+        .logs li {
           display: grid;
-          grid-column: span 2;
-          grid-template-columns: subgrid;
-          gap: var(--dh-space-4);
-          height: 18px;
-          padding: 0 var(--dh-space-4);
-          line-height: 18px;
-          white-space: pre;
+          grid-template-columns: minmax(0, clamp(3.5rem, 16vw, 8rem)) minmax(0, 1fr);
+          gap: var(--dh-space-3);
+          padding: 2px var(--dh-space-2);
+          border-left: 2px solid transparent;
+        }
+        .logs li .svc {
           overflow: hidden;
-        }
-        .mm-preview li.mm-sizing {
-          visibility: hidden;
-          height: 0;
-        }
-        .mm-sizing > span {
-          display: grid;
-          height: 0;
-        }
-        .mm-preview li .svc {
+          text-overflow: ellipsis;
+          white-space: nowrap;
           color: var(--dh-fg-faint);
         }
-        .mm-preview li > span:last-child {
-          min-width: 0;
-          overflow: hidden;
+        .logs li > span:last-child {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
         }
-        .mm-preview li.stderr {
+        .logs li.stderr {
+          border-left-color: var(--dh-danger);
           color: var(--dh-danger);
-          background: color-mix(in srgb, var(--dh-danger) 5%, transparent);
-          box-shadow: inset 2px 0 0 var(--dh-danger);
-        }
-        .mm-preview li.focus {
-          background: var(--dh-surface-3);
-        }
-        .mm-preview li.stderr.focus {
-          background: color-mix(in srgb, var(--dh-danger) 10%, transparent);
+          background: color-mix(in srgb, var(--dh-danger) 8%, transparent);
         }
         .crash {
           pointer-events: auto;
@@ -2334,7 +2306,7 @@
         configRejected: false,
         sessions: [],
         expandedSessionId: null,
-        minimap: true,
+        logsEnabled: true,
         reactHighlight: false,
         selecting: false,
         hoverEl: null,
@@ -2347,7 +2319,7 @@
         actionMenuOpen: false,
         appendToActive: true,
         componentMenu: null,
-        minimapHoverY: null,
+        logsOpen: false,
         sessionChipLimit: Infinity,
         panelAnchor: null,
       };
@@ -2462,7 +2434,7 @@
       addSession("editor", { component: "OrderTable", src: "src/components/OrderTable.tsx:52:5" });
       state.sessions[1].status = "finished";
 
-      // Log entries for the minimap.
+      // Log entries for the service logs and crash recovery.
       const LOG_SERVICES = ["web", "api", "worker"];
       const LOG_SAMPLES = [
         ["stdout", "GET /api/products 200 in 14ms"],
@@ -2520,7 +2492,12 @@
           <!-- Must follow the bar: an anchor has to be laid out before the element anchored to it. -->
           <section class="panel frame fade" data-surface="panel" hidden></section>
         </div>
-        <div data-region="minimap"></div>
+        <dialog class="logs" data-surface="logs" aria-labelledby="logs-title">
+          <header><h2 id="logs-title">Service logs</h2>
+            <button class="btn" type="button" data-action="logs-close">${icon("x")}Close</button>
+          </header>
+          <div role="region" aria-label="Log output" tabindex="0"><ol></ol></div>
+        </dialog>
         <div class="backdrop fade" data-surface="backdrop" data-action="session-minimize" hidden></div>
         <section class="term frame fade" data-surface="term" role="dialog" hidden></section>
         <div class="backdrop fade" data-surface="config-backdrop" data-action="config-close" hidden></div>
@@ -2529,6 +2506,12 @@
       shadow.appendChild(rootElement);
       const region = (name) => rootElement.querySelector(`[data-region="${name}"]`);
       const surface = (name) => rootElement.querySelector(`[data-surface="${name}"]`);
+      surface("logs").addEventListener("close", () => {
+        if (state.logsOpen) {
+          state.logsOpen = false;
+          renderDockFitted();
+        }
+      });
       surface("crash").addEventListener("cancel", (event) => event.preventDefault());
 
       // `inert` drops a fading-out surface from focus, pointer and a11y trees
@@ -2578,8 +2561,8 @@
         setSurfaceVisible(surface("hint"), state.selecting && state.markers.length === 0);
         renderComposer();
         renderOverlay();
-        renderMinimap();
         renderCrashOverlay();
+        renderLogs();
       }
 
       function renderCrashOverlay() {
@@ -2684,6 +2667,13 @@
               `<button class="btn icon ghost" type="button" data-action="restart-changed" aria-label="Restart changed services" title="Restart changed services" ${disabled ? "disabled" : ""}>${icon("restart")}</button>`,
             );
           }
+        }
+
+        if (state.logsEnabled) {
+          segments.push(`<span class="seg tight" role="group" aria-label="Service logs">
+            <button class="btn icon" type="button" title="Logs" aria-label="Logs" aria-haspopup="dialog"
+              aria-expanded="${state.logsOpen}" data-action="logs-open" data-focus-key="logs-open">${icon("terminal")}</button>
+          </span>`);
         }
 
         if (state.worktreesEnabled && state.repositories.length > 0) {
@@ -2877,7 +2867,6 @@
         const dock = surface("dock");
         const bar = surface("bar");
         dock.dataset.position = state.position;
-        dock.dataset.minimap = String(state.minimap);
         state.sessionChipLimit = Infinity;
         patch(bar, renderDock());
         let visibleCount = bar.querySelectorAll(".chip").length;
@@ -3270,7 +3259,6 @@
         setSurfaceVisible(surface("backdrop"), session !== undefined && !session.fullscreen);
         if (session !== undefined) {
           termElement.classList.toggle("fullscreen", session.fullscreen);
-          termElement.dataset.minimap = String(state.minimap);
           termElement.setAttribute("aria-label", `${session.title} terminal`);
           patch(termElement, renderTerminalContent(session));
         }
@@ -3555,81 +3543,24 @@ ${running ? `<span class="t-dim">… thinking</span>` : `<span class="t-ok">✓ 
         region("overlay").innerHTML = parts.join("");
       }
 
-      // --- Minimap ----------------------------------------------------------
-      function renderMinimap() {
-        const target = region("minimap");
-        if (!state.minimap) {
-          target.innerHTML = "";
+      function renderLogs() {
+        const dialog = surface("logs");
+        if (!state.logsOpen || surface("crash").open) {
+          if (dialog.open) dialog.close();
           return;
         }
-        if (!target.querySelector(".minimap")) {
-          target.innerHTML = `<aside class="minimap" aria-hidden="true"><canvas></canvas><div data-mm-overlay></div></aside>`;
-          const aside = target.querySelector(".minimap");
-          aside.addEventListener("mousemove", (event) => {
-            state.minimapHoverY = event.clientY - aside.getBoundingClientRect().top;
-            drawMinimapPreview();
-          });
-          aside.addEventListener("mouseleave", () => {
-            state.minimapHoverY = null;
-            drawMinimapPreview();
-          });
-          aside.addEventListener("transitionend", drawMinimapCanvas);
-        }
-        drawMinimapCanvas();
-      }
-      const MM_ROW = 3;
-      function drawMinimapCanvas() {
-        const canvas = region("minimap").querySelector("canvas");
-        if (!canvas) return;
-        const width = canvas.clientWidth;
-        const height = canvas.clientHeight;
-        const dpr = Math.max(1, devicePixelRatio || 1);
-        canvas.width = Math.round(width * dpr);
-        canvas.height = Math.round(height * dpr);
-        const context = canvas.getContext("2d");
-        context.scale(dpr, dpr);
-        const styles = getComputedStyle(hostElement);
-        const stdout = styles.getPropertyValue("--dh-fg-faint").trim();
-        const stderr = styles.getPropertyValue("--dh-danger").trim();
-        const visible = logEntries.slice(-Math.floor(height / MM_ROW));
-        visible.forEach((entry, index) => {
-          context.fillStyle = entry.stream === "stderr" ? stderr : stdout;
-          const lineWidth =
-            entry.stream === "stderr"
-              ? width - 2
-              : Math.max(2, Math.min(width - 2, (entry.line.length / 80) * (width - 2)));
-          context.fillRect(1, index * MM_ROW, lineWidth, MM_ROW - 1);
-        });
-      }
-      function drawMinimapPreview() {
-        const overlay = region("minimap").querySelector("[data-mm-overlay]");
-        const canvas = region("minimap").querySelector("canvas");
-        if (!overlay || !canvas) return;
-        if (state.minimapHoverY === null) {
-          overlay.innerHTML = "";
-          return;
-        }
-        const visible = logEntries.slice(-Math.floor(canvas.clientHeight / MM_ROW));
-        const hovered = Math.min(visible.length - 1, Math.max(0, Math.floor(state.minimapHoverY / MM_ROW)));
-        // Odd so the hovered line sits in the middle, matching the app (7 rows of context on each side).
-        const span = 15;
-        const start = Math.max(0, Math.min(visible.length - span, hovered - Math.floor(span / 2)));
-        const rows = visible.slice(start, start + span);
-        const previewHeight = span * 18 + 10;
-        const previewTop = Math.min(
-          Math.max(8, state.minimapHoverY - previewHeight / 2),
-          canvas.clientHeight - previewHeight - 8,
-        );
-        overlay.innerHTML = `
-          <div class="mm-window" style="top:${start * MM_ROW}px;height:${span * MM_ROW}px"></div>
-          <div class="mm-preview frame" style="top:${previewTop}px">
-            <ol><li class="mm-sizing" aria-hidden="true"><span>${[...new Set([...state.services.map((service) => service.name), ...logEntries.map((entry) => entry.serviceName)])].map((name) => `<span>${esc(name)}</span>`).join("")}</span></li>${rows
-              .map(
-                (row, index) =>
-                  `<li class="${row.stream} ${start + index === hovered ? "focus" : ""}"><span class="svc">${esc(row.serviceName)}</span><span>${esc(row.line.startsWith(`[${row.serviceName}] `) ? row.line.slice(row.serviceName.length + 3) : row.line)}</span></li>`,
-              )
-              .join("")}</ol>
-          </div>`;
+        const viewport = dialog.querySelector('[role="region"]');
+        const follow = !dialog.open || viewport.scrollHeight - viewport.clientHeight - viewport.scrollTop <= 1;
+        const list = viewport.querySelector("ol");
+        list.innerHTML = logEntries
+          .map((row) => {
+            const prefix = `[${row.serviceName}] `;
+            const line = row.line.startsWith(prefix) ? row.line.slice(prefix.length) : row.line;
+            return `<li class="${row.stream}"><span class="svc" title="${esc(row.serviceName)}">${esc(row.serviceName)}</span><span>${esc(line)}</span></li>`;
+          })
+          .join("");
+        if (!dialog.open) dialog.showModal();
+        if (follow) viewport.scrollTop = viewport.scrollHeight;
       }
 
       // ======================================================================
@@ -3855,6 +3786,12 @@ ${running ? `<span class="t-dim">… thinking</span>` : `<span class="t-ok">✓ 
         const { action, id, panel, name, index } = trigger.dataset;
         const ui = state.queueUi;
         switch (action) {
+          case "logs-open":
+            state.logsOpen = true;
+            break;
+          case "logs-close":
+            state.logsOpen = false;
+            break;
           case "toggle-dock":
             state.dockCollapsed = !state.dockCollapsed;
             state.openPanel = null;
@@ -4083,6 +4020,7 @@ ${running ? `<span class="t-dim">… thinking</span>` : `<span class="t-ok">✓ 
       document.addEventListener(
         "keydown",
         (event) => {
+          if (surface("logs").open) return;
           if (event.key === "Alt" && !state.selecting) {
             state.selecting = true;
             render();
@@ -4249,8 +4187,9 @@ ${running ? `<span class="t-dim">… thinking</span>` : `<span class="t-ok">✓ 
         state.position = e.target.value;
         render();
       });
-      bind("pc-minimap", "change", (e) => {
-        state.minimap = e.target.checked;
+      bind("pc-logs", "change", (e) => {
+        state.logsEnabled = e.target.checked;
+        if (!state.logsEnabled) state.logsOpen = false;
         render();
       });
       bind("pc-react", "change", (e) => {

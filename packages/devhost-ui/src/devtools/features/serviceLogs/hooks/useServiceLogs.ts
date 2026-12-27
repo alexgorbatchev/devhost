@@ -1,20 +1,15 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { LOGS_WEBSOCKET_PATH, maximumRetainedLogEntries } from "../../../shared/constants";
 import { createDevtoolsWebSocketUrl } from "../../../shared/createDevtoolsWebSocketUrl";
 import { openReconnectingWebSocket } from "../../../shared/openReconnectingWebSocket";
 import type { ServiceLogEntry, ServiceLogMessage } from "../../../shared/types";
 
-export function useServiceLogs(isPaused: boolean): ServiceLogEntry[] {
+export function useServiceLogs(isEnabled: boolean): ServiceLogEntry[] {
   const [entries, setEntries] = useState<ServiceLogEntry[]>([]);
-  const entriesReference = useRef<ServiceLogEntry[]>(entries);
-  const isPausedReference = useRef<boolean>(isPaused);
-  const pendingEntriesReference = useRef<ServiceLogEntry[] | null>(null);
-
-  entriesReference.current = entries;
-  isPausedReference.current = isPaused;
-
   useEffect(() => {
+    if (!isEnabled) return;
+
     const handleMessage = (event: MessageEvent): void => {
       if (typeof event.data !== "string") {
         return;
@@ -27,16 +22,11 @@ export function useServiceLogs(isPaused: boolean): ServiceLogEntry[] {
       }
 
       if (message.type === "snapshot") {
-        applyIncomingEntries(limitRetainedLogEntries(message.entries));
+        setEntries(limitRetainedLogEntries(message.entries));
         return;
       }
 
-      const nextEntries: ServiceLogEntry[] = limitRetainedLogEntries([
-        ...(pendingEntriesReference.current ?? entriesReference.current),
-        message.entry,
-      ]);
-
-      applyIncomingEntries(nextEntries);
+      setEntries((current) => limitRetainedLogEntries([...current, message.entry]));
     };
 
     // The entries shown stay while the stream is down; a reopened stream starts with a fresh snapshot.
@@ -45,27 +35,9 @@ export function useServiceLogs(isPaused: boolean): ServiceLogEntry[] {
     });
 
     return stream.close;
-  }, []);
-
-  useEffect(() => {
-    if (isPaused || pendingEntriesReference.current === null) {
-      return;
-    }
-
-    setEntries(pendingEntriesReference.current);
-    pendingEntriesReference.current = null;
-  }, [isPaused]);
+  }, [isEnabled]);
 
   return entries;
-
-  function applyIncomingEntries(nextEntries: ServiceLogEntry[]): void {
-    if (isPausedReference.current) {
-      pendingEntriesReference.current = nextEntries;
-      return;
-    }
-
-    setEntries(nextEntries);
-  }
 }
 
 function limitRetainedLogEntries(entries: ServiceLogEntry[]): ServiceLogEntry[] {

@@ -53,7 +53,7 @@ pub(crate) fn injected_config(handle: &RuntimeHandle) -> InjectedConfig {
         stack_name: manifest.name.clone(),
         editor_enabled: features.editor.enabled,
         external_toolbars_enabled: features.external_toolbars_enabled,
-        minimap_enabled: features.minimap_enabled,
+        logs_enabled: features.logs_enabled,
         status_enabled: features.status.enabled,
         resources_enabled: features.resources.enabled
             && (features.resources.cpu.enabled
@@ -76,7 +76,7 @@ pub(crate) fn injects(manifest: &ResolvedManifest, name: &str) -> bool {
         || features.config_editor_enabled
         || features.editor.enabled
         || features.external_toolbars_enabled
-        || features.minimap_enabled
+        || features.logs_enabled
         || features.status.enabled)
         && service
             .path

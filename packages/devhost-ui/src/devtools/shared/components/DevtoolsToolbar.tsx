@@ -8,7 +8,6 @@ interface IDevtoolsToolbarProps {
   children: ReactNode;
   collapsedIndicator: ReactNode;
   readout?: ReactNode;
-  isMinimapVisible: boolean;
   persistenceKey?: string;
   position: DevtoolsPosition;
   stackName: string;
@@ -55,9 +54,7 @@ export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
         "group/toolbar pointer-events-auto fixed z-(--devhost-z-dock) flex max-h-[calc(100vh-var(--spacing)*4)] items-end gap-1",
         props.position === "top-right" ? "flex-col" : "flex-col-reverse",
         props.position === "top-right" ? "top-2" : "bottom-2",
-        props.isMinimapVisible
-          ? "[--toolbar-edge-gap:calc(var(--devhost-minimap-collapsed-width)+var(--spacing)*2)]"
-          : "[--toolbar-edge-gap:calc(var(--spacing)*2)]",
+        "[--toolbar-edge-gap:calc(var(--spacing)*2)]",
         "right-(--toolbar-edge-gap) max-w-[calc(100vw-var(--toolbar-edge-gap)-var(--spacing)*2)]",
       )}
       data-position={props.position}

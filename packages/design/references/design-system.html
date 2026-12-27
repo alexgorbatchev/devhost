@@ -1293,74 +1293,6 @@
       .t-err {
         color: var(--dh-danger);
       }
-      .mm-demo {
-        display: flex;
-        align-items: stretch;
-        gap: 6px;
-        max-width: 100%;
-      }
-      .mm-demo .mm-preview {
-        flex: 0 1 60ch;
-        min-width: 0;
-      }
-      .mm-demo .mm-strip {
-        flex: none;
-      }
-      .mm-preview ol {
-        list-style: none;
-        margin: 0;
-        padding: var(--dh-space-2) 0;
-      }
-      .mm-preview li {
-        display: flex;
-        gap: var(--dh-space-4);
-        height: 18px;
-        padding: 0 var(--dh-space-4);
-        line-height: 18px;
-        white-space: pre;
-        overflow: hidden;
-      }
-      .mm-preview li .svc {
-        flex: none;
-        width: 7ch;
-        color: var(--dh-fg-faint);
-      }
-      .mm-preview li.stderr {
-        color: var(--dh-danger);
-        background: color-mix(in srgb, var(--dh-danger) 5%, transparent);
-        box-shadow: inset 2px 0 0 var(--dh-danger);
-      }
-      .mm-preview li.focus {
-        background: var(--dh-surface-3);
-      }
-      .mm-preview li.stderr.focus {
-        background: color-mix(in srgb, var(--dh-danger) 10%, transparent);
-      }
-      .mm-strip {
-        position: relative;
-        width: 96px;
-        background: var(--dh-surface);
-        border-left: 1px solid var(--dh-edge);
-        box-shadow: -1px 0 0 var(--dh-halo);
-      }
-      .mm-strip i {
-        display: block;
-        height: 2px;
-        margin: 0 1px 1px;
-        background: var(--dh-fg-faint);
-      }
-      .mm-strip i.e {
-        background: var(--dh-danger);
-      }
-      .mm-window {
-        position: absolute;
-        left: 0;
-        right: 0;
-        pointer-events: none;
-        background: color-mix(in srgb, var(--dh-accent) 18%, transparent);
-        box-shadow: inset 0 0 0 1px var(--dh-accent);
-      }
-
       /* Host overlays over simulated host pixels. Scene colors are host content, not design tokens. */
       .hosts {
         display: grid;
@@ -2164,16 +2096,12 @@
                 <td>Search hit <code>&lt;mark&gt;</code> (docs)</td>
               </tr>
               <tr>
-                <td><code>accent 18%</code> → transparent</td>
-                <td>Minimap viewport window (devtools)</td>
-              </tr>
-              <tr>
                 <td><code>mark 10%</code> / <code>mark-alt 10%</code> → transparent</td>
                 <td>Annotation / React highlight box fill (devtools)</td>
               </tr>
               <tr>
-                <td><code>danger 5%</code> / <code>danger 10%</code> → transparent</td>
-                <td>Normal / focused stderr line in the minimap preview (devtools)</td>
+                <td><code>--dh-danger-soft</code></td>
+                <td>Stderr row background in the service logs overlay (devtools)</td>
               </tr>
               <tr>
                 <td><code>on-accent 35%</code> → transparent</td>
@@ -2216,7 +2144,7 @@
         <p>
           The terminal is a framed modal over <code>--dh-backdrop</code>, sized at
           <code>min(1100px, 100vw − 32px)</code> × <code>min(700px, 100vh − 32px)</code>. Editor (Neovim) sessions open
-          fullscreen with radius, border, and shadow removed, and they leave the collapsed minimap strip uncovered.
+          fullscreen with radius, border, and shadow removed.
         </p>
         <div class="dt">
           <section class="term frame" aria-label="Claude terminal">
@@ -2512,11 +2440,6 @@
                     <td>Toolbar, terminal header, hint</td>
                   </tr>
                   <tr>
-                    <td><code>--dh-minimap-collapsed-width</code></td>
-                    <td>12px (96px on hover)</td>
-                    <td>Log minimap strip</td>
-                  </tr>
-                  <tr>
                     <td>Panel widths</td>
                     <td>300 / 360 / 440px</td>
                     <td>Services / sessions / queues</td>
@@ -2618,14 +2541,9 @@
                 <td>Toolbar and its panels</td>
               </tr>
               <tr>
-                <td><code>--dh-z-edge</code></td>
-                <td>2147470000</td>
-                <td>Edge-docked minimap</td>
-              </tr>
-              <tr>
                 <td><code>--dh-z-modal</code></td>
                 <td>2147480000</td>
-                <td>Terminal window and backdrop, above every other layer</td>
+                <td>Terminal window, service logs, and modal backdrops</td>
               </tr>
             </tbody>
           </table>
@@ -2675,7 +2593,7 @@
         <h3>Frame</h3>
         <p>
           Everything that floats over content uses the frame: the toolbar, panels, hint, composer, menus, component
-          source menu, terminal, minimap preview, and the docs search dialog. It has an opaque
+          source menu, terminal, service logs, and the docs search dialog. It has an opaque
           <code>--dh-surface</code> fill, a 1px <code>--dh-edge</code> border of opposite lightness, a 1px
           <code>--dh-halo</code> outer ring, and <code>--dh-shadow</code>. On a dark page the light edge separates the
           frame. On a light page the dark halo (dark theme) or dark edge (light theme) separates it. In-flow docs
@@ -2730,11 +2648,6 @@
                 <td>Pulse</td>
                 <td>1.2s ease-in-out infinite, opacity → 0.35</td>
                 <td>Running session LED only</td>
-              </tr>
-              <tr>
-                <td>Width</td>
-                <td>0.12s ease-out</td>
-                <td>Minimap strip widening on hover</td>
               </tr>
               <tr>
                 <td>Rotate</td>
@@ -3389,41 +3302,14 @@
             <div class="hl-badge" style="left: 24px; top: 44px">2</div>
           </div>
         </div>
-        <h3>Log minimap</h3>
+        <h3>Service logs</h3>
         <p>
-          The minimap is an opaque 12px strip on the right edge that widens to 96px on hover. stdout lines are drawn in
-          <code>fg-faint</code> and stderr lines in <code>danger</code>. Hovering shows a framed 15-line preview
-          centered on the hovered line. The viewport window is an <code>accent</code> 18% tint with an
-          <code>accent</code> inset ring. Preview text preserves ANSI backgrounds and decorations. ANSI foregrounds are
-          adjusted against the rendered background to meet 4.5:1 in both themes, including focused and stderr rows. Dim
-          text is softened only as far as that contrast requirement permits.
+          The toolbar’s terminal icon opens a fullscreen dialog with a labeled Close button. A separate service column
+          aligns the live lines, and long messages wrap within the scrollable output. Stderr uses a
+          <code>--dh-danger</code> marker and a <code>--dh-danger-soft</code> fill. The overlay preserves ANSI
+          backgrounds and decorations and adjusts text against the rendered background to meet 4.5:1 in both themes. See
+          the <a href="devtools.html">service logs specimen</a>.
         </p>
-        <div class="dt-stage dt">
-          <div class="mm-demo">
-            <div class="mm-preview frame">
-              <ol>
-                <li><span class="svc">web</span><span>GET /api/products 200 in 14ms</span></li>
-                <li><span class="svc">api</span><span>POST /api/cart/items 201 in 31ms</span></li>
-                <li class="stderr focus">
-                  <span class="svc">worker</span><span>TypeError: Cannot read properties of undefined</span>
-                </li>
-                <li class="stderr"><span class="svc">web</span><span> at ProductCard (ProductCard.tsx:24:31)</span></li>
-                <li class="focus">
-                  <span class="svc">api</span><span>hmr update /src/components/ProductCard.tsx</span>
-                </li>
-                <li><span class="svc">worker</span><span>job email.send completed in 220ms</span></li>
-              </ol>
-            </div>
-            <div class="mm-strip" aria-hidden="true">
-              <i style="width: 60%"></i><i style="width: 80%"></i><i class="e"></i><i class="e"></i
-              ><i style="width: 40%"></i><i style="width: 70%"></i><i style="width: 30%"></i><i style="width: 90%"></i
-              ><i class="e"></i><i style="width: 50%"></i><i style="width: 65%"></i><i style="width: 20%"></i
-              ><i style="width: 75%"></i><i style="width: 45%"></i><i style="width: 85%"></i><i class="e"></i
-              ><i style="width: 35%"></i><i style="width: 55%"></i>
-              <div class="mm-window" style="top: 3px; height: 18px"></div>
-            </div>
-          </div>
-        </div>
       </section>
 
       <!-- ============================================================
@@ -3790,7 +3676,7 @@
         text: [
           ["fg", "Primary text, headings, current item"],
           ["fg-muted", "Secondary text, meta, ghost buttons, default tags, links in navigation"],
-          ["fg-faint", "Placeholders, breadcrumbs, disabled text, comments, stdout in the minimap"],
+          ["fg-faint", "Placeholders, breadcrumbs, disabled text, and comments"],
         ],
         lines: [
           ["line", "1px rules, row separators, in-flow borders, disabled dashes"],

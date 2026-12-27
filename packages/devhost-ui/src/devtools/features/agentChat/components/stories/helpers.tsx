@@ -204,7 +204,7 @@ export function installChatReloadServer(
     devhostSourceRootPath,
     chatEnabled: true,
     statusEnabled: false,
-    minimapEnabled: false,
+    logsEnabled: false,
     editorEnabled: false,
     externalToolbarsEnabled: false,
   });
@@ -287,7 +287,7 @@ export function installChatTargetServer(): VoidFunction {
     devhostSourceRootPath: fixture_devhostSession.projectRootPath,
     chatEnabled: true,
     statusEnabled: false,
-    minimapEnabled: false,
+    logsEnabled: false,
     editorEnabled: false,
     externalToolbarsEnabled: false,
   });
@@ -521,7 +521,7 @@ export function ShadowPageChatScene({
           {hasNativeLayers ? (
             <DevtoolsToolbar
               collapsedIndicator={null}
-              isMinimapVisible={false}
+
               position="bottom-right"
               stackName="native-layers"
             >

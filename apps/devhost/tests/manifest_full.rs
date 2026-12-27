@@ -32,7 +32,7 @@ enabled = false
 enabled = true
 [devtools.externalToolbars]
 enabled = false
-[devtools.minimap]
+[devtools.logs]
 enabled = false
 [devtools.editor]
 enabled = true
@@ -89,6 +89,7 @@ http = "http://127.0.0.1:3001/ok"
     assert_eq!(manifest.devtools.status.position, "top-right");
     assert_eq!(manifest.devtools.restart_shortcut, "alt+r");
     assert!(manifest.devtools.config_editor_enabled);
+    assert!(!manifest.devtools.logs_enabled);
     assert!(!manifest.devtools.chat.enabled);
     assert_eq!(manifest.devtools.chat.prompt, "be concise");
     assert_eq!(manifest.services["web"].path.as_deref(), Some("/"));
@@ -118,6 +119,29 @@ http = "http://127.0.0.1:3001/ok"
             .unwrap();
         assert!(out.status.success());
         assert!(String::from_utf8_lossy(&out.stderr).contains(tag));
+    }
+}
+
+#[test]
+fn service_logs_are_enabled_by_default_and_the_new_setting_takes_precedence() {
+    let fixture = tempfile::tempdir().unwrap();
+    let path = fixture.path().join("devhost.toml");
+    let base = "name = 'logs'\n[services.web]\ncommand = ['web']\nport = 3000\n";
+    for (settings, expected) in [
+        ("", true),
+        ("[devtools.minimap]\nenabled = false", false),
+        (
+            "[devtools.logs]\nenabled = true\n[devtools.minimap]\nenabled = false",
+            true,
+        ),
+        (
+            "[devtools.logs]\nenabled = false\n[devtools.minimap]\nenabled = true",
+            false,
+        ),
+    ] {
+        fs::write(&path, format!("{base}{settings}")).unwrap();
+        let manifest = read_manifest(fixture.path(), None).unwrap();
+        assert_eq!(manifest.devtools.logs_enabled, expected, "{settings}");
     }
 }
 

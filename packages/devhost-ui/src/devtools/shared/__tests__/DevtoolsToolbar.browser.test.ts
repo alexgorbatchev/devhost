@@ -30,10 +30,10 @@ function expectControlsWithinToolbar(toolbar: HTMLElement): void {
 
 describe("responsive toolbar", () => {
   test.each<DevtoolsPosition>(["bottom-right", "top-right"])(
-    "keeps controls reachable while resizing the %s dock beside the minimap",
+    "keeps controls reachable while resizing the %s dock",
     async (position) => {
       await settleToolbar(async () => page.viewport(1280, 720));
-      const view = await renderResponsiveToolbar({ isMinimapVisible: true, position });
+      const view = await renderResponsiveToolbar({ position });
       const canvas = await readDevtoolsStoryShadowCanvas(view.container);
       const toolbar = canvas.getByRole("toolbar", { name: "devhost" });
       expect(toolbar.getBoundingClientRect().height).toBe(26);
@@ -42,7 +42,7 @@ describe("responsive toolbar", () => {
         await settleToolbar(async () => page.viewport(width, 768));
         await waitFor(() => expectControlsWithinToolbar(toolbar));
         expect(toolbar.getBoundingClientRect().left).toBeGreaterThanOrEqual(8);
-        expect(toolbar.getBoundingClientRect().right).toBeLessThan(width - 8);
+        expect(toolbar.getBoundingClientRect().right).toBeLessThanOrEqual(width - 8);
       }
       expect(toolbar.getBoundingClientRect().height).toBe(26);
 
@@ -65,7 +65,7 @@ describe("responsive toolbar", () => {
     "keeps the wrapped %s toolbar onscreen with a tall readout",
     async (position) => {
       await settleToolbar(async () => page.viewport(320, 480));
-      const view = await renderResponsiveToolbarWithReadout({ isMinimapVisible: true, position });
+      const view = await renderResponsiveToolbarWithReadout({ position });
       const canvas = await readDevtoolsStoryShadowCanvas(view.container);
       const dock = canvas.getByTestId("DevtoolsToolbar");
       const toolbar = canvas.getByRole("toolbar", { name: "devhost" });
@@ -82,7 +82,7 @@ describe("responsive toolbar", () => {
   test("separates segments within a row and draws no divider at the start of a wrapped row", async () => {
     // Low enough for the runner to show the page unscaled, so one CSS pixel is one pixel of the screenshot.
     await settleToolbar(async () => page.viewport(320, 480));
-    const view = await renderResponsiveToolbar({ isMinimapVisible: true, position: "bottom-right" });
+    const view = await renderResponsiveToolbar({ position: "bottom-right" });
     const canvas = await readDevtoolsStoryShadowCanvas(view.container);
     const toolbar = canvas.getByRole("toolbar", { name: "devhost" });
     const left = toolbar.getBoundingClientRect().left + toolbar.clientLeft;
@@ -108,7 +108,7 @@ describe("responsive toolbar", () => {
 
   test("fills a usage meter over its whole height", async () => {
     await settleToolbar(async () => page.viewport(320, 480));
-    const view = await renderResponsiveToolbar({ isMinimapVisible: true, position: "bottom-right" });
+    const view = await renderResponsiveToolbar({ position: "bottom-right" });
     const canvas = await readDevtoolsStoryShadowCanvas(view.container);
     const bounds = canvas.getByRole("meter", { name: "Disk usage" }).getBoundingClientRect();
     const x = bounds.left + bounds.width / 5;
@@ -122,10 +122,9 @@ describe("responsive toolbar", () => {
     expect(bottom).not.toBe(track);
   });
 
-  test("fits long stack and branch names on a narrow screen without the minimap", async () => {
+  test("fits long stack and branch names on a narrow screen", async () => {
     await settleToolbar(async () => page.viewport(320, 768));
     const view = await renderResponsiveToolbar({
-      isMinimapVisible: false,
       position: "bottom-right",
       stackName: "a-very-long-project-name-that-exceeds-the-mobile-viewport",
       branchName: "feature/a-very-long-branch-name-that-exceeds-the-mobile-viewport",

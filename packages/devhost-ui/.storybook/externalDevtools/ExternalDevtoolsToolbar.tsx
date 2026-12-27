@@ -17,7 +17,7 @@ export function ExternalDevtoolsToolbar({ globals, isEnabled, stackName }: IExte
 
   return (
     <StorybookThemeProvider globals={globals}>
-      <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName={stackName}>
+      <DevtoolsToolbar collapsedIndicator={null} position="bottom-right" stackName={stackName}>
         <ExternalDevtoolsPanel launchers={launchers} onToggleLauncher={toggleLauncher} />
       </DevtoolsToolbar>
     </StorybookThemeProvider>

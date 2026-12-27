@@ -8,10 +8,10 @@ This directory contains isolated, feature-specific modules for the injected devt
 
 ## Conventions
 
-- **Folder structure:** Every feature must live inside its own directory (e.g., `features/annotationComposer/`, `features/minimap/`).
+- **Folder structure:** Every feature must live inside its own directory (e.g., `features/annotationComposer/`, `features/serviceLogs/`).
 - **Encapsulation:** Feature folders should not cross-import from other feature folders unless explicitly creating an integration boundary.
-- **Components:** Place feature-owned React components in `components/` and keep their matching Storybook files in `components/stories/` (e.g., `features/minimap/components/LogMinimap.tsx` and `features/minimap/components/stories/LogMinimap.stories.tsx`).
-- **Hooks:** Place exported hooks in direct-child `hooks/use*.ts[x]` files and keep their matching tests in `hooks/__tests__/` (e.g., `features/minimap/hooks/useServiceLogs.ts` and `features/minimap/hooks/__tests__/useServiceLogs.test.ts`).
+- **Components:** Place feature-owned React components in `components/` and keep their matching Storybook files in `components/stories/` (e.g., `features/serviceLogs/components/ServiceLogs.tsx` and `features/serviceLogs/components/stories/ServiceLogs.stories.tsx`).
+- **Hooks:** Place exported hooks in direct-child `hooks/use*.ts[x]` files and keep their matching tests in `hooks/__tests__/` (e.g., `features/serviceLogs/hooks/useServiceLogs.ts` and `features/serviceLogs/hooks/__tests__/useServiceLogs.test.ts`).
 - **Pure tests:** Keep tests for pure helpers, reducers, parsers, and adapters in a feature-level `__tests__/` directory beside the source helpers they exercise.
 - **Host DOM integrations:** If a feature must inspect or coordinate with third-party UI already mounted on the host page, isolate that logic behind feature-local adapters or pure state helpers instead of scattering selectors and host DOM assumptions through UI components.
 

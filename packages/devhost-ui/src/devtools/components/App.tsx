@@ -23,7 +23,7 @@ import { ExternalDevtoolsPanel, useExternalDevtoolsLaunchers } from "../features
 import { HotReloadNotice, createDisableHotReloadMessage, useHotReloadClient } from "../features/hotReloadNotice";
 import { ReloadBlockedNotice, ReloadHoldToggle, useReloadHold } from "../features/reloadHold";
 import { RunningAgentsPanel, useRunningAgents } from "../features/runningAgents";
-import { LogMinimap, useServiceLogs } from "../features/minimap";
+import { ServiceLogs, useServiceLogs } from "../features/serviceLogs";
 import { useReactHighlightOverlay } from "../features/reactHighlight";
 import { ResourceUsagePanel, useResourceUsage } from "../features/resourceUsage";
 import {
@@ -67,7 +67,7 @@ function AppContent(): JSX.Element {
     editorEnabled,
     externalToolbarsEnabled,
     homeDirectoryPath,
-    minimapEnabled,
+    logsEnabled,
     position: devtoolsPosition,
     projectRootPath: configuredProjectRootPath,
     resourcesEnabled,
@@ -101,7 +101,8 @@ function AppContent(): JSX.Element {
   const { launchers: externalDevtoolsLaunchers, toggleLauncher } =
     useExternalDevtoolsLaunchers(externalToolbarsEnabled);
   const resourceUsage = useResourceUsage(resourcesEnabled);
-  const [isMinimapHovered, setIsMinimapHovered] = useState<boolean>(false);
+  const logsPortalReference = useRef<HTMLDivElement | null>(null);
+  const [isLogsOpen, setIsLogsOpen] = useState(false);
   const settingsStore = useMemo(
     () =>
       createDevtoolsSettingsStore(
@@ -153,7 +154,8 @@ function AppContent(): JSX.Element {
       : `${controlOrigin}/__devhost__/agents/activity?${new URLSearchParams({ pageURL: window.location.href, chatTarget })}`;
   const [toolbarEdgeInset, setToolbarEdgeInset] = useState<number | null>(null);
   useStatusPageToolbarInset(devtoolsPosition, toolbarEdgeInset);
-  const shouldRenderToolbar: boolean = statusEnabled || externalToolbarsEnabled || chatEnabled || configEditorEnabled;
+  const shouldRenderToolbar: boolean =
+    statusEnabled || externalToolbarsEnabled || chatEnabled || configEditorEnabled || logsEnabled;
   const hotReloadClient = useHotReloadClient();
   const isHotReloadNoticeDismissed = useStore(settingsStore, (state) => state.chat.isHotReloadNoticeDismissed);
   const [isHotReloadDisableRequested, setIsHotReloadDisableRequested] = useState(false);
@@ -193,7 +195,7 @@ function AppContent(): JSX.Element {
     ),
     currentRoutedService,
   );
-  const logEntries = useServiceLogs(isMinimapHovered && exitedServices.length === 0);
+  const logEntries = useServiceLogs(logsEnabled || statusEnabled);
   useReactHighlightOverlay({
     enabled: editorEnabled,
     overlayRootReference: appRootReference,
@@ -241,7 +243,10 @@ function AppContent(): JSX.Element {
   const openConfigEditor = useCallback((): void => {
     setIsConfigEditorOpen(true);
   }, []);
-  const shouldRenderMinimap: boolean = minimapEnabled && logEntries.length > 0;
+  const shouldShowCrashOverlay = statusEnabled && exitedServices.length > 0;
+  const canShowLogs = logsEnabled && !shouldShowCrashOverlay;
+  if (isLogsOpen && !canShowLogs) setIsLogsOpen(false);
+  const areLogsVisible = canShowLogs && isLogsOpen;
   return (
     <DevtoolsTopLayer ref={appRootReference}>
       {chatEnabled ? (
@@ -261,7 +266,7 @@ function AppContent(): JSX.Element {
           onTrackedRequestSettled={settleHotReloadRequest}
           toolbarPosition={devtoolsPosition}
           toolbarEdgeInset={toolbarEdgeInset}
-          isMinimapVisible={shouldRenderMinimap}
+          isLogsOpen={areLogsVisible}
         />
       ) : null}
       {displayedComponentMenu !== null ? (
@@ -310,7 +315,6 @@ function AppContent(): JSX.Element {
               </>
             ) : undefined
           }
-          isMinimapVisible={shouldRenderMinimap}
           position={devtoolsPosition}
           stackName={stackName}
           onEdgeInsetChange={setToolbarEdgeInset}
@@ -332,6 +336,14 @@ function AppContent(): JSX.Element {
             onRefreshWorktrees={refreshWorktrees}
             onSwitchWorktree={switchWorktree}
           />
+          {logsEnabled ? (
+            <ServiceLogs
+              entries={logEntries}
+              isOpen={areLogsVisible}
+              portalContainer={logsPortalReference}
+              onOpenChange={setIsLogsOpen}
+            />
+          ) : null}
           {resourcesEnabled ? <ResourceUsagePanel usage={resourceUsage} /> : null}
           {configEditorEnabled ? (
             <ConfigEditorButton
@@ -382,17 +394,8 @@ function AppContent(): JSX.Element {
           }}
         />
       ) : null}
-      {shouldRenderMinimap ? (
-        <LogMinimap
-          entries={logEntries}
-          serviceNames={[...services, ...stoppedServices].map((service) => service.name)}
-          isHovered={isMinimapHovered}
-          onHoveredChange={setIsMinimapHovered}
-        />
-      ) : null}
-      {statusEnabled && exitedServices.length > 0 ? (
-        <ServiceCrashOverlay services={exitedServices} entries={logEntries} />
-      ) : null}
+      <div ref={logsPortalReference} className="pointer-events-auto relative z-(--devhost-z-modal)" />
+      {shouldShowCrashOverlay ? <ServiceCrashOverlay services={exitedServices} entries={logEntries} /> : null}
     </DevtoolsTopLayer>
   );
 }

@@ -13,7 +13,7 @@ import { useServiceLogs } from "../useServiceLogs";
 type ServerAction = () => void;
 
 interface IServiceLogsProps {
-  isPaused: boolean;
+  isEnabled: boolean;
 }
 
 interface IConnectedServiceLogs {
@@ -42,9 +42,9 @@ async function settle(action?: ServerAction): Promise<void> {
   });
 }
 
-async function connectServiceLogs(isPaused: boolean = false): Promise<IConnectedServiceLogs> {
-  const hook = renderHook((props: IServiceLogsProps): ServiceLogEntry[] => useServiceLogs(props.isPaused), {
-    initialProps: { isPaused },
+async function connectServiceLogs(isEnabled: boolean = true): Promise<IConnectedServiceLogs> {
+  const hook = renderHook((props: IServiceLogsProps): ServiceLogEntry[] => useServiceLogs(props.isEnabled), {
+    initialProps: { isEnabled },
   });
 
   await settle();
@@ -72,7 +72,7 @@ describe("useServiceLogs", () => {
     expect(connection.url.href).toBe(`ws://${window.location.host}/__devhost__/ws/logs`);
     expect(hook.result.current).toEqual([]);
 
-    hook.rerender({ isPaused: false });
+    hook.rerender({ isEnabled: true });
     await settle();
     expect(webSocket.connections).toHaveLength(1);
   });
@@ -105,32 +105,27 @@ describe("useServiceLogs", () => {
     expect(readEntryIds(hook).at(-1)).toBe(lastSnapshotId + 1);
   });
 
-  test("holds entries that arrive while paused and shows them all on resume", async () => {
+  test("keeps every entry delivered in the same render batch", async () => {
     const { connection, hook } = await connectServiceLogs();
 
-    await settle(() => connection.send({ entries: [logEntry(1)], type: "snapshot" }));
-    hook.rerender({ isPaused: true });
-
-    await settle(() => connection.send({ entry: logEntry(2), type: "entry" }));
-    await settle(() => connection.send({ entry: logEntry(3), type: "entry" }));
-    expect(readEntryIds(hook)).toEqual([1]);
-
-    hook.rerender({ isPaused: false });
+    await settle(() => {
+      connection.send({ entries: [logEntry(1)], type: "snapshot" });
+      connection.send({ entry: logEntry(2), type: "entry" });
+      connection.send({ entry: logEntry(3), type: "entry" });
+    });
     expect(readEntryIds(hook)).toEqual([1, 2, 3]);
-
-    await settle(() => connection.send({ entry: logEntry(4), type: "entry" }));
-    expect(readEntryIds(hook)).toEqual([1, 2, 3, 4]);
   });
 
-  test("holds a snapshot that arrives while paused and builds on it", async () => {
-    const { connection, hook } = await connectServiceLogs(true);
+  test("opens and closes the stream when enabled changes", async () => {
+    const hook = renderHook(useServiceLogs, { initialProps: false });
 
-    await settle(() => connection.send({ entries: [logEntry(5), logEntry(6)], type: "snapshot" }));
-    await settle(() => connection.send({ entry: logEntry(7), type: "entry" }));
-    expect(readEntryIds(hook)).toEqual([]);
-
-    hook.rerender({ isPaused: false });
-    expect(readEntryIds(hook)).toEqual([5, 6, 7]);
+    await settle();
+    expect(webSocket.connections).toHaveLength(0);
+    hook.rerender(true);
+    await settle();
+    expect(webSocket.connections).toHaveLength(1);
+    hook.rerender(false);
+    expect(webSocket.connections[0]?.readClientClosure()).toEqual({ code: 1000, reason: "devtools unmounted" });
   });
 
   test("ignores frames that are not log messages", async () => {

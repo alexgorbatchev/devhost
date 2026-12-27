@@ -11,26 +11,15 @@ export interface ILogAnsiFragment {
   text: string;
 }
 
-export interface IParsedAnsiLogLine {
-  fragments: ILogAnsiFragment[];
-  text: string;
-}
-
-export function parseAnsiLogLine(line: string): IParsedAnsiLogLine {
+export function parseAnsiLogLine(line: string): ILogAnsiFragment[] {
   const segments: Anser.AnserJsonEntry[] = Anser.ansiToJson(line, { remove_empty: true });
-  const parsedLine: IParsedAnsiLogLine = {
-    fragments: [],
-    text: "",
-  };
+  const fragments: ILogAnsiFragment[] = [];
 
   for (const segment of segments) {
-    const fragment: ILogAnsiFragment = createAnsiFragment(segment);
-
-    appendAnsiFragment(parsedLine, fragment);
-    parsedLine.text += fragment.text;
+    appendAnsiFragment(fragments, createAnsiFragment(segment));
   }
 
-  return parsedLine;
+  return fragments;
 }
 
 function createAnsiFragment(segment: Anser.AnserJsonEntry): ILogAnsiFragment {
@@ -48,19 +37,19 @@ function createAnsiFragment(segment: Anser.AnserJsonEntry): ILogAnsiFragment {
   };
 }
 
-function appendAnsiFragment(parsedLine: IParsedAnsiLogLine, fragment: ILogAnsiFragment): void {
+function appendAnsiFragment(fragments: ILogAnsiFragment[], fragment: ILogAnsiFragment): void {
   if (fragment.text.length === 0) {
     return;
   }
 
-  const previousFragment: ILogAnsiFragment | undefined = parsedLine.fragments.at(-1);
+  const previousFragment: ILogAnsiFragment | undefined = fragments.at(-1);
 
   if (previousFragment !== undefined && areAnsiFragmentsEquivalent(previousFragment, fragment)) {
     previousFragment.text += fragment.text;
     return;
   }
 
-  parsedLine.fragments.push(fragment);
+  fragments.push(fragment);
 }
 
 function areAnsiFragmentsEquivalent(left: ILogAnsiFragment, right: ILogAnsiFragment): boolean {

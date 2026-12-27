@@ -59,11 +59,10 @@ const drag = async (page, from, to, steps = 1) => {
   await page.mouse.move(...to, { steps });
   await page.mouse.up();
 };
-/** Reads the logs at the given height of the strip, which opens under the pointer. */
-const pointAtLogs = async (page, x, y) => {
-  await page.locator(testId("LogMinimap")).waitFor();
-  await page.mouse.move(x, y - 1);
-  await page.mouse.move(x, y);
+const openLogs = async (page) => {
+  await press("Logs")(page);
+  await page.getByRole("region", { name: "Log output" }).getByRole("listitem").last().waitFor();
+  await leave(page);
 };
 /** How far a movement from one moment of a clip to another has come at the moment `t`, from 0 to 1. */
 const progress = (t, from, to) => Math.min(Math.max((t - from) / (to - from), 0), 1);
@@ -84,7 +83,7 @@ const stepTransitions = (page, ms) =>
       if (ms < endTime) animation.currentTime = ms;
       else animation.finish();
     }
-    await drawn(); // The log strip redraws its strokes after its width changed.
+    await drawn();
   }, ms);
 /** Lets later transitions stand almost still, so that a slow frame can't end one before `stepTransitions` sees it. */
 const holdTransitions = async (page) => {
@@ -140,7 +139,7 @@ const port = await new Promise((resolve, reject) => {
 
 const serviceStatus = devtools("serviceStatusPanel/components/ServiceStatusPanel.tsx");
 const worktreePicker = devtools("serviceStatusPanel/components/WorktreePicker.tsx");
-const minimap = devtools("minimap/components/LogMinimap.tsx");
+const serviceLogs = devtools("serviceLogs/components/ServiceLogs.tsx");
 const chatPanel = devtools("agentChat/components/AgentChatPanel.tsx");
 const configEditor = devtools("configEditor/components/ConfigEditorPanel.tsx");
 const recoveryPage = pages("RecoveryPage.tsx");
@@ -442,45 +441,24 @@ const captures = drawAfresh({
     spotlight: true,
   },
 
-  L01: {
-    source: [`${minimap}#<aside`, `${minimap}#const renderCanvas = (): void => {`],
-    target: testId("LogMinimap"),
-    padding: 0,
+  L03: {
+    source: `${serviceLogs}#{entries.map((entry) => {`,
+    target: '[role="dialog"] li:has-text("payment provider") >> nth=-1',
+    viewport: { width: 780, height: 480 },
+    prepare: openLogs,
+    spotlight: true,
+  },
+  L05: {
+    source: `${serviceLogs}#<DialogTrigger`,
+    target: `${segment("ServiceLogs")} button`,
     viewport: low,
     spotlight: true,
   },
-  L02: {
-    source: `${minimap}#{props.isHovered && previewLayout !== null`,
-    target: testId("LogMinimap--preview"),
+  L06: {
+    source: `${serviceLogs}#<DialogContent size="fullscreen"`,
+    target: '[role="dialog"][data-slot="dialog-content"]',
     viewport: { width: 780, height: 480 },
-    prepare: (page) => pointAtLogs(page, 772, 380),
-    spotlight: true,
-  },
-  L03: {
-    source: `${minimap}#{previewRows.map((row: IVisibleLogRow`,
-    target: `${testId("LogMinimap--preview")} li:has-text("payment provider") >> nth=0`,
-    viewport: { width: 780, height: 480 },
-    prepare: (page) => pointAtLogs(page, 772, 380),
-    spotlight: true,
-  },
-  L04: {
-    source: `${minimap}#<aside`,
-    target: testId("LogMinimap"),
-    viewport: { width: 780, height: 468 },
-    prepare: async (page) => {
-      await page.locator(testId("LogMinimap")).waitFor();
-      await rebuildToolbar(page);
-      await holdTransitions(page);
-    },
-    seconds: 5,
-    poster: 0.6,
-    frame: async (page, t) => {
-      const [enter, leave] = [0.1, 0.9];
-      if (t < enter) return;
-      if (t < leave) await moveBetween(page, [772, 170], [772, 400], progress(t, 0.25, 0.75));
-      else await page.mouse.move(300, 60);
-      await stepTransitions(page, (t - (t < leave ? enter : leave)) * 5000);
-    },
+    prepare: openLogs,
   },
 
   C01: {
@@ -944,7 +922,7 @@ const page = (name, parts, more) =>
   screen(parts, { path: `/pages/${name}`, viewport: { width: 1000, height: 640 }, ...more });
 
 const screens = {
-  Toolbar: screen(["T01", "T02", "T04", "T06", "T07", "T08", "T09", "T11", "T12", "L01"], { path: scene("editor") }),
+  Toolbar: screen(["T01", "T02", "T04", "T06", "T07", "T08", "T09", "T11", "T12", "L05"], { path: scene("editor") }),
   Notices: screen(["N01", "N02", "N03"], {
     path: "/?scene=rejected&client=webpack",
     prepare: captures.N01.prepare,
@@ -957,7 +935,7 @@ const screens = {
   "Service exited": screen(["S11"], { path: scene("crashed") }),
   Worktrees: screen(["W01", "W02", "W03"], { prepare: captures.W03.prepare }),
   "Failed switch": screen(["W05"], { path: scene("worktreeError"), prepare: openWorktrees }),
-  Logs: screen(["L01", "L02", "L03"], { prepare: (page) => pointAtLogs(page, 1272, 640) }),
+  Logs: screen(["L06", "L03"], { prepare: openLogs }),
   "Running agents": screen(["T10"], { path: scene("agents"), prepare: captures.T10.prepare }),
   Chat: screen(["C01", "C02", "C03", "C04", "A01"], { path: scene("", "finished"), prepare: openConversation }),
   "Expanded chat": screen(["C05", "C06", "C13", "C16"], {

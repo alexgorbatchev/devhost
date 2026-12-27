@@ -16,7 +16,7 @@ export const config = {
   editorEnabled: true,
   externalToolbarsEnabled: true,
   homeDirectoryPath: "",
-  minimapEnabled: true,
+  logsEnabled: true,
   position: "bottom-right",
   primaryService: "web",
   projectRootPath: root,

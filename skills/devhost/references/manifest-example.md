@@ -76,8 +76,8 @@ ide = "vscode"
 # Tested versions, setup, and panel identification: https://alexgorbatchev.github.io/devhost/guides/devtools/#third-party-devtools
 enabled = true
 
-[devtools.minimap]
-# `enabled` controls whether the injected log minimap UI is shown (default: true).
+[devtools.logs]
+# `enabled` controls whether the toolbar includes the Logs button (default: true).
 enabled = true
 
 [devtools.resources]

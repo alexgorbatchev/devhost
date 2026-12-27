@@ -45,7 +45,7 @@ function IntegratedPanel({ globals }: IIntegratedPanelProps) {
   return (
     <>
       <StorybookThemeProvider globals={globals}>
-        <DevtoolsToolbar collapsedIndicator={null} isMinimapVisible={false} position="bottom-right" stackName="demo">
+        <DevtoolsToolbar collapsedIndicator={null} position="bottom-right" stackName="demo">
           <ExternalDevtoolsPanel launchers={launchers} onToggleLauncher={toggleLauncher} />
         </DevtoolsToolbar>
       </StorybookThemeProvider>

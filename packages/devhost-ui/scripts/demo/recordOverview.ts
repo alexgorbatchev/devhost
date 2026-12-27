@@ -11,17 +11,13 @@ export async function recordOverview(
   changeCaption: ChangeCaption,
 ): Promise<void> {
   await page.waitForTimeout(1_000);
-  const minimap = page.getByTestId("LogMinimap");
-  await minimap.waitFor();
-  const rectangle = await minimap.boundingBox();
-  assert(rectangle, "The log minimap has no visible bounds");
-  await minimap.hover({ position: { x: 5, y: rectangle.height - 5 } });
-  await page.getByTestId("LogMinimap--preview").waitFor();
-  assert((await page.getByTestId("LogMinimap--preview-line").count()) > 0, "The minimap has no service output");
-  await page.screenshot({ path: join(runtime.directoryPath, "minimap.png") });
+  await clickWithIndicator(page, page.getByRole("button", { name: "Logs", exact: true }));
+  const logs = page.getByRole("dialog", { name: "Service logs", exact: true });
+  await logs.getByRole("listitem").first().waitFor();
+  await page.screenshot({ path: join(runtime.directoryPath, "service-logs.png") });
   await page.waitForTimeout(4_000);
-  await page.mouse.move(640, 360);
-  await page.getByTestId("LogMinimap--preview").waitFor({ state: "hidden" });
+  await clickWithIndicator(page, logs.getByRole("button", { name: "Close", exact: true }));
+  await logs.waitFor({ state: "hidden" });
   await changeCaption("Your stack and services are right in the toolbar.");
   const services = page.getByRole("button", { name: "Services: 2 of 2 up", exact: true });
   await clickWithIndicator(page, services);

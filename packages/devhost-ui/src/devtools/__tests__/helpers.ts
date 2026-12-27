@@ -55,7 +55,7 @@ export async function startBuiltDevtoolsHost(chat?: IChatSnapshot): Promise<IBui
               annotationEnabled: false,
               editorEnabled: false,
               externalToolbarsEnabled: false,
-              minimapEnabled: false,
+              logsEnabled: false,
               statusEnabled: true,
             },
             { headers: { "Cache-Control": "no-store" } },
