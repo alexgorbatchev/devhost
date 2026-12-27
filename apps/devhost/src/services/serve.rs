@@ -22,8 +22,12 @@ use super::{
     stack::{StartStackError, StartStackOptions, start_stack},
 };
 use crate::{
+    Failure,
+    config::MachineConfig,
     files::FileHandler,
-    manifest::{DevtoolsConfig, ServiceLifecycleConfig, WorktreesConfig, is_valid_host},
+    manifest::{
+        DevtoolsConfig, ServiceLifecycleConfig, WorktreesConfig, is_valid_host, is_valid_host_label,
+    },
     paths,
 };
 
@@ -133,17 +137,81 @@ impl Drop for FileServer {
     }
 }
 
+/// The hostname a files or existing-port session is published at, and the relay that publishes it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ServeRoute {
+    pub host: String,
+    /// The machine suffix a short label resolved with; empty for an exact hostname.
+    pub domain_suffix: String,
+    pub remote: Option<crate::remote::Settings>,
+}
+
+/// Which routing a short `--domain` label uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ServeRouting {
+    /// The relay when the machine configures one, local routing otherwise.
+    Configured,
+    Local,
+    Remote,
+}
+
+/// A full hostname is local and stays exactly as given, so it never reads the machine config. A short label takes the
+/// suffix of the routing in effect, like a manifest's `host`.
+pub fn resolve_serve_route(
+    domain: &str,
+    routing: ServeRouting,
+    read_config: impl FnOnce() -> Result<(PathBuf, MachineConfig), String>,
+) -> Result<ServeRoute, Failure> {
+    if is_valid_host(domain) {
+        if routing == ServeRouting::Remote {
+            return Err(format!(
+                "--domain {domain:?} must be a single DNS label for remote previews; use a name such as notes and let remote.domainSuffix supply the domain"
+            )
+            .into());
+        }
+        return Ok(ServeRoute {
+            host: domain.to_owned(),
+            domain_suffix: String::new(),
+            remote: None,
+        });
+    }
+    if !is_valid_host_label(domain) {
+        return Err(
+            "--domain requires a hostname without scheme, port, or path, e.g. notes.localhost, or a short label, e.g. notes"
+                .to_owned()
+                .into(),
+        );
+    }
+    let (config_path, shared) = read_config()?;
+    let remote = match routing {
+        ServeRouting::Local => None,
+        ServeRouting::Configured => shared.remote,
+        ServeRouting::Remote => Some(
+            shared
+                .remote
+                .ok_or_else(|| crate::remote::missing_settings(&config_path))?,
+        ),
+    };
+    let domain_suffix = remote.as_ref().map_or(shared.domain_suffix, |settings| {
+        settings.domain_suffix.clone()
+    });
+    let host = format!("{domain}{domain_suffix}");
+    if !is_valid_host(&host) {
+        return Err(format!("--domain {domain:?} resolves to an invalid hostname {host:?}").into());
+    }
+    Ok(ServeRoute {
+        host,
+        domain_suffix,
+        remote,
+    })
+}
+
 pub fn start_serve(
     directory: &Path,
-    domain: &str,
+    route: ServeRoute,
     port: Option<u16>,
     mut options: StartStackOptions,
 ) -> Result<i32, StartStackError> {
-    if !is_valid_host(domain) {
-        return Err(
-            format!("invalid domain {domain:?}; use a hostname such as notes.localhost").into(),
-        );
-    }
     let directory = if directory.is_absolute() {
         paths::clean(directory)
     } else {
@@ -171,29 +239,29 @@ pub fn start_serve(
         options.runtime_errors = server.errors.take();
     }
     options.serve_session = true;
-    let mut manifest = serve_manifest(directory, domain, port);
+    let mut manifest = serve_manifest(directory, route, port);
     start_stack(&mut manifest, &["serve".to_owned()], options)
 }
 
-pub(super) fn serve_manifest(directory: PathBuf, domain: &str, port: u16) -> ResolvedManifest {
+pub(super) fn serve_manifest(directory: PathBuf, route: ServeRoute, port: u16) -> ResolvedManifest {
     let service = external_service(
         directory.clone(),
         "serve",
         "127.0.0.1",
         port,
-        vec![domain.to_owned()],
+        vec![route.host.clone()],
     );
     ResolvedManifest {
-        remote: None,
+        remote: route.remote,
         configuration: None,
         requested: Vec::new(),
         caddy: crate::config::CaddySettings::default(),
-        domain_suffix: String::new(),
+        domain_suffix: route.domain_suffix,
         devtools: DevtoolsConfig::default(),
         worktrees: WorktreesConfig::default(),
         manifest_directory: directory,
         manifest_path: PathBuf::new(),
-        name: format!("serve-{domain}"),
+        name: format!("serve-{}", route.host),
         primary_service: "serve".to_owned(),
         service_order: vec!["serve".to_owned()],
         services: BTreeMap::from([("serve".to_owned(), service)]),
@@ -236,5 +304,74 @@ pub(super) fn external_service(
         port: Some(port),
         port_source: String::new(),
         watch: Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::config::CaddySettings;
+
+    fn config(remote: bool) -> Result<(PathBuf, MachineConfig), String> {
+        Ok((
+            PathBuf::from("/config.toml"),
+            MachineConfig {
+                domain_suffix: "-box.test".to_owned(),
+                caddy: CaddySettings::default(),
+                remote: remote.then(|| crate::remote::Settings {
+                    server_url: "https://relay.test".to_owned(),
+                    credential_file: PathBuf::from("/credentials"),
+                    fingerprint: "fingerprint".to_owned(),
+                    remote_port: 18081,
+                    domain_suffix: "--laptop.test".to_owned(),
+                }),
+            },
+        ))
+    }
+
+    #[test]
+    fn short_labels_follow_the_selected_routing() {
+        for (routing, enrolled, host, remote) in [
+            (ServeRouting::Configured, false, "notes-box.test", false),
+            (ServeRouting::Configured, true, "notes--laptop.test", true),
+            (ServeRouting::Local, true, "notes-box.test", false),
+            (ServeRouting::Remote, true, "notes--laptop.test", true),
+        ] {
+            let route = resolve_serve_route("notes", routing, || config(enrolled)).unwrap();
+            assert_eq!(route.host, host, "{routing:?}");
+            assert_eq!(format!("notes{}", route.domain_suffix), host);
+            assert_eq!(route.remote.is_some(), remote, "{routing:?}");
+        }
+        let missing =
+            resolve_serve_route("notes", ServeRouting::Remote, || config(false)).unwrap_err();
+        assert_eq!(
+            missing.message,
+            "remote previews are not configured in /config.toml"
+        );
+        assert!(missing.hint.is_some());
+        let long = "a".repeat(60);
+        assert!(resolve_serve_route(&long, ServeRouting::Local, || config(false)).is_err());
+    }
+
+    #[test]
+    fn full_hostnames_stay_exact_and_local_without_reading_the_config() {
+        let unread = || -> Result<_, String> { panic!("an exact hostname read the config") };
+        for host in ["notes.localhost", "localhost", "notes.example.test"] {
+            for routing in [ServeRouting::Configured, ServeRouting::Local] {
+                let route = resolve_serve_route(host, routing, unread).unwrap();
+                assert_eq!(
+                    route,
+                    ServeRoute {
+                        host: host.to_owned(),
+                        domain_suffix: String::new(),
+                        remote: None,
+                    }
+                );
+            }
+            assert!(resolve_serve_route(host, ServeRouting::Remote, unread).is_err());
+        }
+        for invalid in ["", "Notes", "notes:443", "https://notes"] {
+            assert!(resolve_serve_route(invalid, ServeRouting::Configured, unread).is_err());
+        }
     }
 }

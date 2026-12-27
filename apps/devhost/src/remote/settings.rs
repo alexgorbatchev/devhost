@@ -33,10 +33,26 @@ fn empty_path(path: &std::path::Path) -> bool {
 
 pub struct Options {
     pub state_directory: PathBuf,
+    /// Identifies the owner among those one supervisor hosts: the root manifest, or a serve session's launch identity.
     pub manifest_path: PathBuf,
     pub settings: Settings,
     pub hosts: Vec<String>,
     pub backend: Backend,
+}
+
+/// The failure of a start that requires a relay `config_path` does not configure.
+pub fn missing_settings(config_path: &std::path::Path) -> crate::Failure {
+    crate::Failure {
+        message: format!(
+            "remote previews are not configured in {}",
+            config_path.display()
+        ),
+        summary: None,
+        hint: Some(
+            "Configure the [remote] table in the devhost machine config before starting with --remote."
+                .to_owned(),
+        ),
+    }
 }
 
 pub(super) fn read_credentials(path: &std::path::Path) -> io::Result<String> {

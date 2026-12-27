@@ -361,19 +361,10 @@ fn run_start(args: &clap::ArgMatches, mode: Mode) -> Result<ExitCode, Box<dyn Er
         Err(err) => return Ok(write_failure(mode, err.into())?),
     };
     if remote && shared.remote.is_none() {
-        let cfg_path = config::path()
-            .map(|p| p.display().to_string())
-            .unwrap_or_default();
+        let cfg_path = config::path().unwrap_or_default();
         return Ok(write_failure(
             mode,
-            Failure {
-                message: format!("remote previews are not configured in {cfg_path}"),
-                summary: None,
-                hint: Some(
-                    "Configure the [remote] table in the devhost machine config before starting with --remote."
-                        .to_owned(),
-                ),
-            },
+            devhost::remote::missing_settings(&cfg_path),
         )?);
     }
 

@@ -4,7 +4,7 @@ description: Use when running devhost, serving static files or Markdown, launchi
 author: alexgorbatchev
 metadata:
   created_on: 2026-06-26 14:23
-  last_modified: 2026-12-27 00:48
+  last_modified: 2026-12-27 01:47
   status: current
 ---
 
@@ -39,7 +39,7 @@ Exit 0 on success and 1 on failure. A foreground `devhost start` ended by a sign
 - `devhost stack list`: one line per manifest-backed stack, the supervisor PID, a tab, and the absolute manifest path (which may contain spaces). Signaling that PID stops every stack it hosts, so stop stacks with `devhost stop --manifest "$(devhost stack list | fzf | cut -f2)"`. `--sessions` lists serve sessions as PID, tab, session name.
 - `devhost stack find <query>`: stacks matching a URL (exact hostname), a hostname, stack name or manifest path substring, in the `stack list` format; no match prints nothing and exits 0.
 - `devhost restart`: after installing a new binary, replace every stack and serve session in the state directory with ones running the new executable; run it from a separate terminal. `devhost stack restart` (`--all`, `-a` names the current project explicitly) restarts one project stack. Replacements keep their service selection, flags and worktree choice, run in the background with logs under `<state>/restart-<random>/`, and are stopped with `devhost stop` or `devhost stop --session <name>`. Any failed replacement exits 1.
-- `devhost serve`: serves the current directory, `--dir <directory>`, or routes `--port <port>` on `127.0.0.1`, at the required `--domain <hostname>` (such as `notes.localhost`). Markdown renders with GitHub styling; directories serve `index.html`, `index.md`, `README.md`, then a listing. Dotfiles and paths outside the root are hidden.
+- `devhost serve`: serves the current directory, `--dir <directory>`, or routes `--port <port>` on `127.0.0.1`, at the required `--domain`: a full hostname (`notes.localhost`) is exact and local; a short label (`notes`) uses the configured `[remote]` relay and suffix, else the machine's local `domainSuffix`. A relay failure exits 1. Markdown renders with GitHub styling; directories serve `index.html`, `index.md`, `README.md`, then a listing. Dotfiles and paths outside the root are hidden.
 - `devhost serve [command...]`: runs a quoted shell command through `/bin/sh -c`, or argv after `--`, and routes every HTTP listener in its process tree as `<name>-<id><suffix>` (`<name>-<id>-<port><suffix>` for several). `--name`, `-n` overrides the inferred app name; `--startup-timeout` bounds the wait for the first listener. With `--detach` it prints the session ID, URLs, log path and stop command. Address sessions with `devhost stack info --session <name>` and `devhost stop --session <name>`.
 - `devhost caddy start` / `devhost caddy stop`: the shared proxy, which outlives stacks. `devhost caddy trust`, `devhost caddy print-root-cert`, `devhost caddy download`, `devhost caddy privileged-ports`, and on macOS `devhost caddy trust-remote [ssh-target]` (trusts another machine's Caddy certificate over SSH). A Linux permission failure on port 443 needs `devhost caddy privileged-ports`.
 - `devhost skill` prints the skill install command; `devhost skill install <dir>` Git-installs the skill into `<dir>/devhost`, refusing an existing one, and prints `installed: <path>`. `devhost help` and `devhost completion` are standard; `devhost`, `devhost caddy`, `devhost service`, `devhost stack` and `devhost completion` print help when run alone.
@@ -48,7 +48,7 @@ Exit 0 on success and 1 on failure. A foreground `devhost start` ended by a sign
 
 - `--manifest`, `-m` (path): the `devhost.toml` for `start`, `stop`, `stack info`, `stack restart`, `service list`. Default: `DEVHOST_MANIFEST`, else the nearest `devhost.toml` up to the Git root. Stacks are identified by the resolved file, so any path to it works.
 - `--detach` (bool, default false): `start` and command-mode `serve`, long form only.
-- `--remote`, `-r` / `--local`, `-l` (bool, default false): `start` only. A configured `[remote]` already selects remote mode; `--remote` requires it and `--local` routes locally. They are mutually exclusive.
+- `--remote`, `-r` / `--local`, `-l` (bool, default false): `start`, and file and port `serve` with a short `--domain` label. A configured `[remote]` already selects remote mode; `--remote` requires it and `--local` routes locally. They are mutually exclusive.
 - `--debug`, `-d` (bool, default false): `start` only, shows Caddy's output. On `serve`, `-d` is `--domain`.
 - `--idle-timeout`, `-i` (string duration such as `30s`): `start` only; stop after that long without traffic. Zero or negative disables it. Overrides `DEVHOST_IDLE_TIMEOUT`, which overrides `[devtools].idleTimeout`.
 - `--domain`, `-d` (string), `--dir` (path, default current directory), `--port`, `-p` (int32, 1-65535): file and port `serve`; `--dir` and `--port` are mutually exclusive.

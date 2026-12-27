@@ -74,11 +74,36 @@ impl Machine {
         fs::create_dir_all(project.join("public")).unwrap();
         fs::write(project.join("public/note.txt"), format!("{name} content")).unwrap();
         write_manifest(&project, name, name);
+        self.spawn_in(project, "start", args)
+    }
+
+    /// Runs `devhost serve` in a directory without a manifest and waits for its URL.
+    fn serve(&self, name: &str, args: &[&str]) -> Stack {
+        let mut session = self.spawn_serve(name, args);
+        wait(|| {
+            assert!(
+                session.child.try_wait().unwrap().is_none(),
+                "{}",
+                session.logs()
+            );
+            session.logs().contains(" (primary)\n")
+        });
+        session
+    }
+
+    fn spawn_serve(&self, name: &str, args: &[&str]) -> Stack {
+        let project = self.root.path().join(name);
+        fs::create_dir_all(&project).unwrap();
+        fs::write(project.join("note.txt"), format!("{name} content")).unwrap();
+        self.spawn_in(project, "serve", args)
+    }
+
+    fn spawn_in(&self, project: PathBuf, subcommand: &str, args: &[&str]) -> Stack {
         let stdout = fs::File::create(project.join("stdout.log")).unwrap();
         let stderr = fs::File::create(project.join("stderr.log")).unwrap();
         let child = self
             .command(&project)
-            .arg("start")
+            .arg(subcommand)
             .args(args)
             .stdin(Stdio::null())
             .stdout(stdout)
@@ -686,6 +711,137 @@ fn cli_stacks_share_connector_reload_hosts_and_withdraw_only_owned_routes() {
         .contains("local content")
     );
     local.stop();
+}
+
+fn interrupt(session: &mut Stack) {
+    // SAFETY: the child is an owned, unreaped process.
+    assert_eq!(
+        unsafe { libc::kill(session.child.id() as i32, libc::SIGINT) },
+        0
+    );
+    wait(|| session.child.try_wait().unwrap().is_some());
+    assert_eq!(
+        session.child.wait().unwrap().code(),
+        Some(130),
+        "{}",
+        session.logs()
+    );
+}
+
+fn failed_serve(machine: &Machine, name: &str, args: &[&str]) -> String {
+    let mut session = machine.spawn_serve(name, args);
+    wait(|| session.child.try_wait().unwrap().is_some());
+    assert_eq!(session.child.wait().unwrap().code(), Some(1));
+    session.logs()
+}
+
+#[test]
+fn serve_labels_publish_directories_and_ports_until_interrupted() {
+    let relay = Relay::start();
+    let machine = Machine::new(&relay);
+    let preview = |host: &str| request(relay.reverse_port, "GET", host, "/note.txt");
+    let mut files = machine.serve("files", &["--domain", "notes"]);
+    assert!(
+        files
+            .logs()
+            .contains("https://notes.preview.example.test (primary)\n"),
+        "{}",
+        files.logs()
+    );
+    wait(|| preview("notes.preview.example.test").contains("files content"));
+
+    // The second session proxies the first one's listener through its own preview.
+    let registrations = machine
+        .root
+        .path()
+        .join("state/caddy/routes/.registrations");
+    let port = fs::read_dir(registrations)
+        .unwrap()
+        .filter_map(|entry| fs::read(entry.unwrap().path()).ok())
+        .filter_map(|bytes| serde_json::from_slice::<serde_json::Value>(&bytes).ok())
+        .find(|record| record["host"] == "notes.preview.example.test")
+        .unwrap()["appPort"]
+        .to_string();
+    let mut proxied = machine.serve("proxied", &["-d", "app", "--port", &port, "--remote"]);
+    assert!(
+        proxied
+            .logs()
+            .contains("https://app.preview.example.test (primary)\n"),
+        "{}",
+        proxied.logs()
+    );
+    wait(|| preview("app.preview.example.test").contains("files content"));
+    assert!(preview("notes.preview.example.test").contains("files content"));
+
+    interrupt(&mut proxied);
+    assert!(preview("app.preview.example.test").starts_with("HTTP/1.1 404"));
+    assert!(preview("notes.preview.example.test").contains("files content"));
+
+    // An active connector keeps its settings, so a session that needs others cannot publish.
+    let config = machine.root.path().join("config/config.toml");
+    let enrolled = fs::read_to_string(&config).unwrap();
+    fs::write(&config, enrolled.replace(".preview.", ".other.")).unwrap();
+    let rejected = failed_serve(&machine, "rejected", &["--domain", "rejected"]);
+    assert!(
+        rejected.contains("ERROR start remote previews: remote connector settings changed"),
+        "{rejected}"
+    );
+    assert!(!rejected.contains("(primary)"), "{rejected}");
+    assert!(
+        !request(
+            machine.caddy.http_port,
+            "GET",
+            "rejected.other.example.test",
+            "/note.txt"
+        )
+        .contains("rejected content")
+    );
+
+    interrupt(&mut files);
+    machine.wait_stopped();
+}
+
+#[test]
+fn serve_routes_locally_without_a_relay_when_forced_and_for_full_hostnames() {
+    let relay = Relay::start();
+    let machine = Machine::new(&relay);
+    let local = |session: &Stack, host: &str| {
+        assert!(
+            session.logs().contains(&format!(
+                "https://{host}:{} (primary)\n",
+                machine.caddy.https_port
+            )),
+            "{}",
+            session.logs()
+        );
+        assert!(
+            !machine
+                .root
+                .path()
+                .join("state/remote/worker.json")
+                .exists()
+        );
+        request(machine.caddy.http_port, "GET", host, "/note.txt")
+    };
+    let mut forced = machine.serve("forced", &["--domain", "forced", "--local"]);
+    assert!(local(&forced, "forced.localhost").contains("forced content"));
+    interrupt(&mut forced);
+    let mut exact = machine.serve("exact", &["--domain", "exact.example.test"]);
+    assert!(local(&exact, "exact.example.test").contains("exact content"));
+    interrupt(&mut exact);
+
+    let config = machine.root.path().join("config/config.toml");
+    let enrolled = fs::read_to_string(&config).unwrap();
+    let (caddy, _) = enrolled.split_once("[remote]").unwrap();
+    fs::write(&config, format!("domainSuffix = '-box.test'\n{caddy}")).unwrap();
+    let mut fallback = machine.serve("fallback", &["--domain", "fallback"]);
+    assert!(local(&fallback, "fallback-box.test").contains("fallback content"));
+    interrupt(&mut fallback);
+    let missing = failed_serve(&machine, "missing", &["--domain", "missing", "--remote"]);
+    assert!(
+        missing.contains("ERROR remote previews are not configured in"),
+        "{missing}"
+    );
 }
 
 #[test]

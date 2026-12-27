@@ -13,7 +13,7 @@ A running stack prints its own messages and every service's output. Each line st
 - `[devhost]`: anything else, such as messages before the manifest is read.
 - `[web:48211]`: a line that concerns one process adds its PID. Every line a service prints carries its process's PID; so do detached starts, stops, and agent-mode restart diagnostics.
 
-A file or existing-port `devhost serve` session uses `serve-` followed by its `--domain` value, such as `serve-notes.localhost`. A command session uses its generated `<name>-<session-id>` label, and child output uses `command`. See [command sessions](../../start/serve/#launch-a-command) for naming and port discovery.
+A file or existing-port `devhost serve` session uses `serve-` followed by its full hostname, such as `serve-notes.localhost`. A command session uses its generated `<name>-<session-id>` label, and child output uses `command`. See [command sessions](../../start/serve/#launch-a-command) for naming and port discovery.
 
 After the tag, every line carries a level: `ERROR`, `WARN`, or `INFO`. devhost's `INFO` and `WARN` lines go to stdout, and its `ERROR` lines go to stderr. A line your service printed keeps the stream the service wrote it to and takes its level from that stream: `INFO` for stdout, `ERROR` for stderr. devhost cannot read how serious the line is, so a program that logs progress to stderr shows it as `ERROR`.
 

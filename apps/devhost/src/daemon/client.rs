@@ -1543,6 +1543,7 @@ mod tests {
                 directory: dir.path().to_path_buf(),
                 domain: "mock.localhost".to_owned(),
                 port: Some(12345),
+                remote: false,
             },
             cwd: dir.path().to_path_buf(),
             environment: Default::default(),

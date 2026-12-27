@@ -59,8 +59,11 @@ pub enum LaunchKind {
     },
     Serve {
         directory: PathBuf,
+        /// A full hostname, or a short label the supervisor resolves with the suffix of the routing `remote` selects.
         domain: String,
         port: Option<u16>,
+        #[serde(default)]
+        remote: bool,
     },
     ServeCommand {
         command: Vec<String>,

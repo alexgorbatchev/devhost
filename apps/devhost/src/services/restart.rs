@@ -738,6 +738,7 @@ fn legacy_launch_to_spec(
                     directory: serve_dir,
                     domain,
                     port,
+                    remote: stack.remote,
                 }
             }
         }
@@ -1489,6 +1490,7 @@ mod tests {
                 directory: PathBuf::from("/work"),
                 domain: "work".to_owned(),
                 port: None,
+                remote: false,
             })
             .is_none()
         );

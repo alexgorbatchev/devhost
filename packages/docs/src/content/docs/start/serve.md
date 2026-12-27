@@ -79,23 +79,40 @@ devhost serve --port 3000 --domain app.localhost
 
 This routes `https://app.localhost` to an HTTP server already listening on `127.0.0.1:3000`. devhost waits until the port accepts connections, then routes it like a stack service, including the devtools toolbar on HTML pages. It never starts, restarts, or stops that server. For a Docker container, publish its port on the host first.
 
-Use a [manifest](../../guides/stack-lifecycle/) for persistent service definitions, dependencies, explicit HTTP health checks, or remote previews.
+Use a [manifest](../../guides/stack-lifecycle/) for persistent service definitions, dependencies, or explicit HTTP health checks.
+
+## Choose the hostname
+
+A folder or existing port is published at its `--domain`:
+
+- A full hostname, such as `notes.localhost`, is used exactly as written and always routes locally.
+- A short label, such as `notes`, works like `host` in a manifest. It uses the `[remote]` relay and its `domainSuffix` when `config.toml` configures one, and otherwise the machine's top-level `domainSuffix` (default `.localhost`).
+
+```bash
+devhost serve --domain notes
+devhost serve --port 3000 --domain app --remote
+devhost serve --domain notes --local
+```
+
+The first command follows the machine configuration. `--remote` fails when no relay is configured, and `--local` ignores a configured relay. devhost prints the URL it published. A failed relay connection ends the session with an error instead of falling back to a local URL. See [Remote previews](../../stacks/remote-previews/) to set up a relay.
 
 ## Options
 
-| Option              | Meaning                                                                                                                                         |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--domain`, `-d`    | Required for files or an existing port. A hostname without scheme, port, or path that resolves to this machine. Incompatible with command mode. |
-| `--dir`             | Folder to serve. Defaults to the current directory.                                                                                             |
-| `--port`, `-p`      | Port of a running HTTP server on `127.0.0.1`, from `1` to `65535`. Cannot be combined with `--dir`.                                             |
-| `--name`, `-n`      | Command mode: override the inferred app name; the random session ID remains.                                                                    |
-| `--detach`          | Command mode: return after the first HTTP route is ready. Defaults to false.                                                                    |
-| `--startup-timeout` | Command mode: positive duration to wait for the first HTTP listener. Defaults to `30s`.                                                         |
+| Option              | Meaning                                                                                                                                                                                         |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--domain`, `-d`    | Required for files or an existing port. A full hostname that resolves to this machine, or a [short label](#choose-the-hostname), without scheme, port, or path. Incompatible with command mode. |
+| `--local`, `-l`     | Files or an existing port: route a short label locally, even when a relay is configured. Cannot be combined with `--remote`.                                                                    |
+| `--remote`, `-r`    | Files or an existing port: require the configured relay for a short label. Rejects full hostnames.                                                                                              |
+| `--dir`             | Folder to serve. Defaults to the current directory.                                                                                                                                             |
+| `--port`, `-p`      | Port of a running HTTP server on `127.0.0.1`, from `1` to `65535`. Cannot be combined with `--dir`.                                                                                             |
+| `--name`, `-n`      | Command mode: override the inferred app name; the random session ID remains.                                                                                                                    |
+| `--detach`          | Command mode: return after the first HTTP route is ready. Defaults to false.                                                                                                                    |
+| `--startup-timeout` | Command mode: positive duration to wait for the first HTTP listener. Defaults to `30s`.                                                                                                         |
 
-`devhost serve` ignores any `devhost.toml`, including one named by `DEVHOST_MANIFEST`. Files and port modes write nothing into the served folder; command mode runs the supplied application there. All modes use local routing, even when `config.toml` configures a [relay](../../stacks/remote-previews/). Command hostnames use the machine's top-level `domainSuffix` (default `.localhost`); explicit `--domain` values stay unchanged. To preview through a relay, [use a stack](#serve-a-folder-in-a-stack) under a single-label `host`.
+`devhost serve` ignores any `devhost.toml`, including one named by `DEVHOST_MANIFEST`. Files and port modes write nothing into the served folder; command mode runs the supplied application there. Command mode always routes locally: its hostnames use the machine's top-level `domainSuffix` (default `.localhost`), even when `config.toml` configures a [relay](../../stacks/remote-previews/).
 
 ## HTTPS and stopping
 
 `devhost serve` starts the shared Caddy when it is not running. The first time, devhost installs Caddy's local certificate authority, which can ask for your password; see [Route apps over HTTPS](../../guides/managed-caddy/#prepare-caddy).
 
-File and existing-port sessions run in the foreground. **Ctrl-C** removes their routes and stops the file server; Caddy and any external server keep running. A hostname held by another session or stack is rejected, so give these sessions different hostnames. `devhost stack list` shows manifest-backed stacks; `devhost stack list --sessions` shows serve sessions. Use `devhost stop --session <name>` to stop one, including a background replacement from [`devhost restart`](../../guides/stack-lifecycle/#restart-after-upgrading-devhost). Command replacements preserve their generated session names.
+File and existing-port sessions run in the foreground. **Ctrl-C** removes their routes, including a relayed one, and stops the file server; Caddy and any external server keep running. A hostname held by another session or stack is rejected, so give these sessions different hostnames. `devhost stack list` shows manifest-backed stacks; `devhost stack list --sessions` shows serve sessions. Use `devhost stop --session <name>` to stop one, including a background replacement from [`devhost restart`](../../guides/stack-lifecycle/#restart-after-upgrading-devhost). Command replacements preserve their generated session names.

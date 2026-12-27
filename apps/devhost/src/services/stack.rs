@@ -37,8 +37,8 @@ use crate::{
             send_signal_to_group, send_signal_to_pid,
         },
         detach::{
-            DETACHED_LOG_ENV, LaunchMetadata, STACK_LOG_ENV, record_detached_failure,
-            take_launch_metadata,
+            DETACHED_LOG_ENV, LaunchMetadata, STACK_LOG_ENV, launch_identity,
+            record_detached_failure, take_launch_metadata,
         },
         health::{
             HealthWaitError, probe_service_health, read_loopback_bind_host_ambiguity_warning,
@@ -2252,7 +2252,7 @@ fn remote_options(
         .to_owned();
     Ok(Some(crate::remote::Options {
         state_directory,
-        manifest_path: manifest.manifest_path.clone(),
+        manifest_path: launch_identity(&manifest.manifest_path, &manifest.name).into(),
         settings: settings.clone(),
         hosts: collect_claimed_hosts(&manifest.services),
         backend: crate::remote::Backend {

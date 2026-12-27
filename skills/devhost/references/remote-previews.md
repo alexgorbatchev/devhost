@@ -29,6 +29,8 @@ Use a single DNS label in each routed `host`, such as `"web"` or `["web", "admin
 3. Read the printed HTTPS URLs and log path. Readiness covers services, routes, and a connected relay. Verify the requested page through the public gateway, including browser authentication and expected content; check WebSockets when the preview depends on them. Return the verified URL from output, including its route path, rather than constructing one or sharing a loopback/local-only URL. If authentication prevents verification, report that precise gap instead of claiming the preview is verified.
 4. To recover the URLs, repeat detached startup with the same manifest, environment, selection, and remote mode; it reports the running stack and URLs. `devhost stack list` reports processes and manifests, not preview URLs. Stop a local stack before starting it in remote mode, and vice versa. Use `devhost stop` and `devhost stack restart` normally.
 
+For a folder or running port without a manifest, use `devhost serve --domain <label>` with `--dir` or `--port`; it selects the relay the same way and stays in the foreground.
+
 One connector per state directory serves all active remote stacks and forwards only their active hosts. Service selection, reloads, and worktree switches update the allowlist. Stopping the final remote stack removes the connector. Restart a remote stack to recover an unexpectedly exited connector. After upgrading devhost, stop all remote stacks before restarting them to replace the shared worker. Network changes trigger reconnects with stable URLs; open requests and WebSockets can require a reconnect, and the machine must stay awake to serve requests.
 
 ## Gateway and access boundary

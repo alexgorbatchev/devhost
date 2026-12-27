@@ -274,6 +274,8 @@ Run those commands on **both the laptop and the devbox**. Service selections wor
 
 Copy the URLs printed by devhost; they reflect your actual domain, service names, and route paths. A configured `[remote]` selects remote routing automatically; without it, startup uses local routing. Existing `just run` wrappers need no new remote flag. Use `--remote` (`-r`) to require enrollment explicitly, or `--local` (`-l`) to force local routing; the two flags are mutually exclusive. Invalid configuration or a failed relay connection stops startup with an error, without silently falling back to local URLs.
 
+To preview a folder or a running port without a manifest, run [`devhost serve`](../../start/serve/#choose-the-hostname) with a short `--domain` label.
+
 Detached startup waits for service health, registered routes, and the relay connection. That confirms the connector is ready; verify the printed URL separately to check public DNS, gateway routing, certificates, and browser login. Repeating the command reports the existing remote stack and its URLs. Switching a running stack between local and remote mode requires stopping it first.
 
 Open **both printed URLs** from your phone on mobile data: sign in when prompted, then confirm each shows the expected app (or “Remote preview works” for the sample). Check each in a private browser window to confirm anonymous visitors cannot see it. If your app uses HMR or live devtools, check those after login too; a working HTML response alone does not verify WebSockets. Disconnect the laptop's Wi-Fi and reconnect on another network, then reopen its same URL after the connector reconnects. The devbox preview should remain available throughout.

@@ -41,7 +41,7 @@ use crate::{
             PortResolutionOptions, resolve_service_order, resolve_service_ports,
             validate_requested_services,
         },
-        serve::start_serve,
+        serve::{ServeRouting, resolve_serve_route, start_serve},
         serve_command::{resolve_command_with_config, start_command},
         stack::{StartStackError, StartStackOptions, start_stack},
     },
@@ -1155,7 +1155,9 @@ fn spawn_hosted_stack(
             paths::clean(manifest_path).to_string_lossy().into_owned(),
             *remote,
         ),
-        LaunchKind::Serve { domain, .. } => (format!("serve-{domain}"), String::new(), false),
+        LaunchKind::Serve { domain, remote, .. } => {
+            (format!("serve-{domain}"), String::new(), *remote)
+        }
         LaunchKind::ServeCommand { session_name, .. } => {
             (session_name.clone(), String::new(), false)
         }
@@ -1306,14 +1308,7 @@ fn run_hosted_stack(
                 Err(err) => return failure_outcome(err.into()),
             };
             if remote && shared.remote.is_none() {
-                return failure_outcome(Failure {
-                    message: format!("remote previews are not configured in {}", config_path.display()),
-                    summary: None,
-                    hint: Some(
-                        "Configure the [remote] table in the devhost machine config before starting with --remote."
-                            .to_owned(),
-                    ),
-                });
+                return failure_outcome(crate::remote::missing_settings(&config_path));
             }
             let remote_settings = if local { None } else { shared.remote.clone() };
             let mut resolved = match resolve_service_ports(
@@ -1376,6 +1371,7 @@ fn run_hosted_stack(
             directory,
             domain,
             port,
+            remote,
         } => {
             let resolved_dir = if directory.is_absolute() {
                 paths::clean(&directory)
@@ -1383,13 +1379,24 @@ fn run_hosted_stack(
                 paths::clean(&spec.cwd.join(&directory))
             };
             let config_path = config::path_from_env(&spec.environment, &spec.cwd).ok();
-            let label = format!("serve-{domain}");
+            let routing = if remote {
+                ServeRouting::Remote
+            } else {
+                ServeRouting::Local
+            };
+            let route = match resolve_serve_route(&domain, routing, || {
+                config::read_from_env(&spec.environment, &spec.cwd)
+            }) {
+                Ok(route) => route,
+                Err(failure) => return failure_outcome(failure),
+            };
+            let label = format!("serve-{}", route.host);
             *hosted.name.lock().expect("stack name") = label.clone();
             let output =
                 sink.build_output(mode, spec_color, &[&label, "serve", "devhost", "caddy"]);
             start_serve(
                 &resolved_dir,
-                &domain,
+                route,
                 port,
                 StartStackOptions {
                     stack_id: hosted.stack_id.clone(),

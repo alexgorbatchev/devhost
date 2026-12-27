@@ -1441,6 +1441,7 @@ fn idle_exit_connect_race_retries_on_draining_daemon_and_succeeds() {
             directory: dir.path().to_path_buf(),
             domain: "retry.localhost".to_owned(),
             port: Some(12345),
+            remote: false,
         },
         cwd: dir.path().to_path_buf(),
         environment: BTreeMap::new(),

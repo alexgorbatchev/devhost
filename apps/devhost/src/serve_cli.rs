@@ -1,4 +1,5 @@
 use super::*;
+use devhost::services::serve::{ServeRouting, resolve_serve_route};
 
 pub(super) use devhost::cli::serve_command as command;
 
@@ -27,14 +28,27 @@ pub(super) fn run(args: &clap::ArgMatches, mode: Mode) -> Result<ExitCode, Box<d
         .get_one::<String>("domain")
         .map(String::as_str)
         .unwrap_or_default();
-    if !manifest::is_valid_host(domain) {
-        return Ok(write_failure(
-            mode,
-            "--domain requires a hostname without scheme, port, or path, e.g. notes.localhost"
-                .to_owned()
-                .into(),
-        )?);
-    }
+    let routing = match (args.get_flag("local"), args.get_flag("remote")) {
+        (true, true) => {
+            return Ok(write_failure(
+                mode,
+                "--local and --remote are mutually exclusive"
+                    .to_owned()
+                    .into(),
+            )?);
+        }
+        (true, false) => ServeRouting::Local,
+        (false, true) => ServeRouting::Remote,
+        (false, false) => ServeRouting::Configured,
+    };
+    let route = match resolve_serve_route(domain, routing, || {
+        let path = config::path()?;
+        let shared = config::read_from(&path)?;
+        Ok((path, shared))
+    }) {
+        Ok(route) => route,
+        Err(failure) => return Ok(write_failure(mode, failure)?),
+    };
     let port = match args.get_one::<i32>("port") {
         Some(port) if (1..=65535).contains(port) => Some(*port as u16),
         Some(_) => {
@@ -65,6 +79,7 @@ pub(super) fn run(args: &clap::ArgMatches, mode: Mode) -> Result<ExitCode, Box<d
             directory,
             domain: domain.to_owned(),
             port,
+            remote: route.remote.is_some(),
         },
         cwd,
         environment: devhost::environment::sanitized_unicode(),
@@ -89,7 +104,7 @@ fn run_command(
     mode: Mode,
 ) -> Result<ExitCode, Box<dyn Error>> {
     use devhost::services::serve_command::resolve_command;
-    for flag in ["dir", "port", "domain"] {
+    for flag in ["dir", "port", "domain", "local", "remote"] {
         if args.value_source(flag) == Some(clap::parser::ValueSource::CommandLine) {
             return Err(format!("command serving and --{flag} are mutually exclusive").into());
         }

@@ -121,6 +121,12 @@ fn serve_rejects_invalid_domains_ports_and_conflicting_inputs() {
             "--dir",
             ".",
         ],
+        vec!["serve", "--domain", "Notes"],
+        vec!["serve", "--domain", "notes", "--local", "--remote"],
+        vec!["serve", "--domain", "notes.localhost", "--remote"],
+        vec!["serve", "--domain", "localhost", "--remote"],
+        vec!["serve", "--local", "true"],
+        vec!["serve", "--remote", "true"],
     ] {
         let output = invoke(&args, "1", "80");
         assert_eq!(output.status.code(), Some(1), "{args:?}: {output:?}");

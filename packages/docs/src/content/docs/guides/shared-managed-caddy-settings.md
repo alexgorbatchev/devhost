@@ -33,7 +33,7 @@ domainSuffix = "--devbox.example.com"
 httpsPort = 443
 ```
 
-This makes `web` resolve to `web--devbox.example.com` for local routing; configure DNS to point that name at this machine. Full hostnames remain valid for local-only routing. A configured `[remote]` selects its own public suffix automatically; `devhost start --local` explicitly selects the local suffix. See [Remote previews](../../stacks/remote-previews/) for enrollment and migration from `remote.localSuffix`.
+This makes `web` resolve to `web--devbox.example.com` for local routing; configure DNS to point that name at this machine. Full hostnames remain valid for local-only routing. A configured `[remote]` selects its own public suffix automatically; `--local` on `devhost start` or `devhost serve` explicitly selects the local suffix. See [Remote previews](../../stacks/remote-previews/) for enrollment and migration from `remote.localSuffix`.
 
 A dotfiles manager can own this file and link it into the selected config directory. Its repository layout is your choice; explicit `DEVHOST_CONFIG_DIR` and `XDG_CONFIG_HOME` overrides retain the precedence above. Credentials and enrollment belong to each machine, separate from project manifests.
 
