@@ -1,7 +1,5 @@
-import type { StorybookConfig } from "@storybook/react-vite";
-import { mergeConfig } from "vite";
-import { optimizeDependencyEntries } from "../vite.config";
-import { browserDependencies } from "./browserDependencies";
+import { mergeRsbuildConfig } from "@rsbuild/core";
+import type { StorybookConfig } from "storybook-react-rsbuild";
 
 function readStorybookAllowedHosts(): string[] {
   const allowedHostsText = process.env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS;
@@ -26,10 +24,10 @@ const config: StorybookConfig = {
     allowedHosts: storybookAllowedHosts,
   },
   framework: {
-    name: "@storybook/react-vite",
+    name: "storybook-react-rsbuild",
     options: {
       builder: {
-        viteConfigPath: "vite.config.ts",
+        rsbuildConfigPath: "rsbuild.config.ts",
       },
     },
   },
@@ -39,27 +37,31 @@ const config: StorybookConfig = {
     "../test-support/**/*.stories.@(ts|tsx)",
   ],
   addons: [],
-  viteFinal(existingConfig) {
-    return mergeConfig(existingConfig, {
-      optimizeDeps: {
-        include: [...optimizeDependencyEntries, ...browserDependencies],
-        noDiscovery: true,
-        rolldownOptions: {
-          output: {
-            strictExecutionOrder: true,
-            codeSplitting: {
-              groups: [
-                { name: "tanstack-query-devtools", test: /[/\\]@tanstack[/\\]query-devtools[/\\]/ },
-                { name: "tanstack-router-devtools", test: /[/\\]@tanstack[/\\]router-devtools-core[/\\]/ },
-                { name: "tanstack-table-devtools", test: /[/\\]@tanstack[/\\]table-devtools[/\\]/ },
-                { name: "tanstack-devtools-utils", test: /[/\\]@tanstack[/\\]devtools-utils[/\\]/ },
-              ],
-            },
+  rsbuildFinal(existingConfig) {
+    return mergeRsbuildConfig(existingConfig, {
+      dev:
+        process.env.SB_RSBUILD_TEST_MINIMAL_DEV === "true"
+          ? {
+              hmr: false,
+              liveReload: false,
+            }
+          : {},
+      server: {
+        cors: true,
+      },
+      tools: {
+        rspack: {
+          module: {
+            rules: [
+              {
+                parser: {
+                  dynamicImportMode: "eager",
+                },
+                test: /[/\\]@tanstack[/\\].*devtools/,
+              },
+            ],
           },
         },
-      },
-      server: {
-        allowedHosts: storybookAllowedHosts,
       },
     });
   },

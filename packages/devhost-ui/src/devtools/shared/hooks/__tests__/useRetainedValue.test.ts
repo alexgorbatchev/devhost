@@ -1,5 +1,6 @@
+import "../../../../../test-support/setupBrowserTests";
 import { renderHook } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import { useRetainedValue } from "../useRetainedValue";
 

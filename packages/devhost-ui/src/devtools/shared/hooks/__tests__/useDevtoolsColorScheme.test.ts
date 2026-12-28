@@ -1,5 +1,6 @@
+import "../../../../../test-support/setupBrowserTests";
 import { renderHook } from "@testing-library/react";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import { useDevtoolsColorScheme } from "../useDevtoolsColorScheme";
 import { factory_colorSchemeWrapper } from "./fixtures";

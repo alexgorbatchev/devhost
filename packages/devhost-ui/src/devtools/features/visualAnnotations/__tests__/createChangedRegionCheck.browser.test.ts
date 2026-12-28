@@ -1,4 +1,5 @@
-import { expect, test } from "vitest";
+import "../../../../../test-support/setupBrowserTests";
+import { expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
 import { createChangedRegionCheck } from "../createChangedRegionCheck";
 
 test("maps clipped viewport regions to video pixels and ignores encoding noise and unrelated animation", () => {

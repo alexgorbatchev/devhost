@@ -1,6 +1,16 @@
 import { act, renderHook } from "@testing-library/react";
-import { assert, beforeEach, describe, expect, onTestFinished, test, vi, type Mock } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import {
+  assert,
+  beforeEach,
+  describe,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "@alexgorbatchev/bun-browser-test/runtime";
+import { page, userEvent } from "@alexgorbatchev/bun-browser-test/browser";
+import "../../../../../../test-support/setupBrowserTests";
+import { wheelElement } from "../../../../../../test-support/wheelElement";
 
 import {
   addDevtoolsButton,
@@ -23,7 +33,7 @@ type HostClickListener = (event: MouseEvent) => void;
 type PendingCandidate = PromiseWithResolvers<IAnnotationSelectionCandidate | null>;
 
 interface IObservedSelectionPlugin extends IAnnotationSelectionPlugin {
-  resolveCandidate: Mock<ResolveCandidate>;
+  resolveCandidate: ReturnType<typeof vi.fn<ResolveCandidate>>;
 }
 
 const cursorStyleSelector: string = "#devhost-annotation-cursor-style";
@@ -543,7 +553,7 @@ describe("usePageSelection", () => {
     await click(saveButton);
 
     await act(async (): Promise<void> => {
-      await userEvent.wheel(saveButton, { delta: { y: 150 } });
+      await wheelElement(saveButton, { y: 150 });
       await vi.waitFor(() => expect(window.scrollY).toBe(150));
     });
     await passAnimationFrame();

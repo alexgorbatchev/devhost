@@ -1,16 +1,17 @@
+import { page } from "@alexgorbatchev/bun-browser-test/browser";
+import { afterEach, beforeEach, expect, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 import { cleanup } from "@testing-library/react";
-import { afterEach, assert, beforeAll, beforeEach, vi, type MockInstance } from "vitest";
 
-let consoleError: MockInstance<typeof console.error>;
+type ConsoleErrorSpy = ReturnType<typeof vi.spyOn<Console, "error">>;
 
-// Testing Library registers these itself only where the runner exposes its hooks as globals, which Vitest does not.
-beforeAll((): void => {
-  Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
-});
+let consoleError: ConsoleErrorSpy;
+
+Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
 
 // React reports a state update outside `act`, and its other development warnings, through `console.error`. The
 // runner prints those and passes anyway, so a test that causes one fails here.
-beforeEach((): void => {
+beforeEach(async (): Promise<void> => {
+  await page.viewport(1024, 768);
   consoleError = vi.spyOn(console, "error");
 });
 
@@ -21,5 +22,5 @@ afterEach((): void => {
   const reportedErrors: unknown[][] = consoleError.mock.calls;
 
   consoleError.mockRestore();
-  assert.deepStrictEqual(reportedErrors, []);
+  expect(reportedErrors).toEqual([]);
 });

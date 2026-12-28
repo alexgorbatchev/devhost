@@ -1,5 +1,6 @@
+import "../../../../../test-support/setupBrowserTests";
 import { renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import { useFollowLatest } from "../useFollowLatest";
 

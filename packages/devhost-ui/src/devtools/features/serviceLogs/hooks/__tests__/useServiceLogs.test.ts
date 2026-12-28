@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook, type RenderHookResult } from "@testing-library/react";
-import { afterEach, assert, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import type { IMockWebSocketConnection } from "../../../../../../test-support/createMockWebSocket";
 import {
@@ -144,7 +145,7 @@ describe("useServiceLogs", () => {
   });
 
   test("keeps its entries while the stream is down and takes the snapshot of the reopened stream", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers();
     const { connection, hook } = await connectServiceLogs();
 
     await settle(() => connection.send({ entries: [logEntry(1), logEntry(2)], type: "snapshot" }));
@@ -174,7 +175,7 @@ describe("useServiceLogs", () => {
   test("leaves a stream the server already closed alone when it unmounts", async () => {
     const { connection, hook } = await connectServiceLogs();
 
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers();
     await settle(() => connection.close(1006));
     hook.unmount();
     await settle(() => vi.advanceTimersByTime(60_000));

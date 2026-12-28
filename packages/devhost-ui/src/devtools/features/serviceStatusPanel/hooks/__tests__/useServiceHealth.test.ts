@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, assert, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import type { IMockWebSocketConnection } from "../../../../../../test-support/createMockWebSocket";
 import { installMockFetch, type IInstalledMockFetch } from "../../../../../../test-support/installMockFetch";
@@ -226,7 +227,7 @@ describe("useServiceHealth", () => {
   });
 
   test("reopens the stream a second after it drops and shows the health the server sends", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers();
     const { connection, hook } = await connectServiceHealth();
 
     await settle(() => connection.send({ services: [apiService] }));
@@ -251,7 +252,7 @@ describe("useServiceHealth", () => {
   });
 
   test("waits twice as long after each failed attempt, up to ten seconds, and starts over once connected", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers();
     const { connection } = await connectServiceHealth();
     const attemptCounts: number[] = [];
 
@@ -280,7 +281,7 @@ describe("useServiceHealth", () => {
   });
 
   test("does not reopen a stream the server closed normally", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers();
     const { connection } = await connectServiceHealth();
 
     await settle(() => connection.close(1000));
@@ -290,7 +291,7 @@ describe("useServiceHealth", () => {
   });
 
   test("stops reconnecting when it unmounts", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers();
     const { connection, hook } = await connectServiceHealth();
 
     await settle(() => connection.close(1006));

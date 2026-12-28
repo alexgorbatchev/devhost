@@ -1,5 +1,6 @@
+import "../../../../../test-support/setupBrowserTests";
 import { renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import { STATUS_PAGE_ATTRIBUTE_NAME, TOOLBAR_INSET_PROPERTY_NAMES } from "../../constants";
 import type { DevtoolsPosition } from "../../devtoolsConfig";

@@ -1,4 +1,5 @@
-import { assert, describe, expect, it } from "vitest";
+import { assert, describe, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
+import "../../../../../test-support/setupBrowserTests";
 
 import { placeElement } from "../../../../../test-support/hostPageUtils";
 import { collectElementSnapshot, identifyElement, isElementFixed } from "../collectElementSnapshot";
@@ -26,7 +27,7 @@ function snapshot(element: HTMLElement) {
 }
 
 describe("annotation element identity", () => {
-  it.each([
+  test.each([
     ['<button data-element="Pay now">Checkout</button>', "Pay now"],
     ['<button aria-label="Confirm payment">Pay</button>', "button [Confirm payment]"],
     ["<button>Pay</button>", 'button "Pay"'],
@@ -61,7 +62,7 @@ describe("annotation element identity", () => {
     expect(identifyElement(selectElement(markup)).name).toBe(name);
   });
 
-  it("keeps a useful path across a shadow boundary and strips generated class suffixes", () => {
+  test("keeps a useful path across a shadow boundary and strips generated class suffixes", () => {
     const host = selectElement('<div id="payment-widget"></div>');
     const root = host.attachShadow({ mode: "open" });
     root.innerHTML = '<button class="pay_ABCDE pay_FGHIJ">Pay</button>';
@@ -79,7 +80,7 @@ describe("annotation element identity", () => {
 });
 
 describe("annotation snapshot context", () => {
-  it("captures accessibility and adjacent context without losing the selected element", () => {
+  test("captures accessibility and adjacent context without losing the selected element", () => {
     const parent = selectElement(
       '<div class="actions_ABCDE"><p>Review order</p><button id="pay" role="button" aria-label="Pay now" aria-describedby="terms" tabindex="0" aria-hidden="true">Pay</button><a class="cancel_ABCDE" href="/cart">Cancel</a><span>Help</span><hr><p>Terms</p></div>',
     );
@@ -94,7 +95,7 @@ describe("annotation snapshot context", () => {
     expect(result.fullPath).toBe("body > section#fixture > div.actions > button#pay");
   });
 
-  it("captures a detached element without inventing parent or sibling context", () => {
+  test("captures a detached element without inventing parent or sibling context", () => {
     const element = document.createElement("button");
     const result = snapshot(element);
     expect(result.nearbyElements).toBe("");
@@ -103,7 +104,7 @@ describe("annotation snapshot context", () => {
     expect(result.cssClasses).toBe("");
   });
 
-  it.each(["fixed", "sticky"])("recognizes a %s ancestor and records the real bounds", (position) => {
+  test.each(["fixed", "sticky"])("recognizes a %s ancestor and records the real bounds", (position) => {
     const parent = selectElement("<div><button>Pay</button></div>");
     parent.style.position = position;
     const button = parent.querySelector("button");
@@ -115,7 +116,7 @@ describe("annotation snapshot context", () => {
     expect(snapshot(button).boundingBox).toEqual({ x: rect.left, y: rect.top, width: 140, height: 40 });
   });
 
-  it("records document coordinates for an ordinary element", () => {
+  test("records document coordinates for an ordinary element", () => {
     const element = selectElement("<p>Receipt</p>");
     expect(isElementFixed(element)).toBe(false);
     const rect = element.getBoundingClientRect();
@@ -127,7 +128,7 @@ describe("annotation snapshot context", () => {
     });
   });
 
-  it.each([
+  test.each([
     ["p", "fontSize", "font-size", "23px"],
     ["button", "padding", "padding", "7px"],
     ["input", "padding", "padding", "9px"],

@@ -1,4 +1,5 @@
-import { describe, expect, onTestFinished, test } from "vitest";
+import "../../../../../test-support/setupBrowserTests";
+import { describe, expect, onTestFinished, test } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import type { IReactFiberNode, IStandardSourceShape } from "../../../shared/reactSourceInspection";
 import {

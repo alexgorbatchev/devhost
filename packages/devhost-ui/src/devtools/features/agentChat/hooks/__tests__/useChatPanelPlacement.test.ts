@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
 import { installMockFetch, type IInstalledMockFetch } from "../../../../../../test-support/installMockFetch";
 import { useChatPanelPlacement } from "../useChatPanelPlacement";
 

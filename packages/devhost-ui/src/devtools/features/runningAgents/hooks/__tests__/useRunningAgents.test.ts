@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, assert, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, assert, beforeEach, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 import { installMockFetch, type IInstalledMockFetch } from "../../../../../../test-support/installMockFetch";
 import type { RunningAgent } from "../../../../shared/readRunningAgents";
 import { AGENT_LIST_REFRESH_MS } from "../../constants";
@@ -19,13 +20,17 @@ const answer = (agents: readonly RunningAgent[]): void => {
   mockFetch.fetch.mockImplementation(async () => Response.json({ agents }));
 };
 function setVisibility(state: DocumentVisibilityState): void {
-  vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+  Object.defineProperty(document, "visibilityState", {
+    configurable: true,
+    get: (): DocumentVisibilityState => state,
+  });
 }
 
 beforeEach(() => {
   mockFetch = installMockFetch();
 });
 afterEach(() => {
+  Reflect.deleteProperty(document, "visibilityState");
   vi.useRealTimers();
   vi.restoreAllMocks();
   mockFetch.restore();

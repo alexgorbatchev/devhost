@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook, type RenderHookResult } from "@testing-library/react";
-import { afterEach, assert, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import type { IMockWebSocketConnection } from "../../../../../../test-support/createMockWebSocket";
 import {
@@ -122,7 +123,7 @@ describe("useResourceUsage", () => {
   });
 
   test("drops stale readings while the stream is down and shows those of the reopened stream", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers();
     const { connection, hook } = await connectResourceUsage();
 
     await settle(() => connection.send(calmUsage));

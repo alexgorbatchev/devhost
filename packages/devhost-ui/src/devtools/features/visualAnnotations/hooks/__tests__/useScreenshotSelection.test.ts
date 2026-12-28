@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
 import { useScreenshotSelection } from "../useScreenshotSelection";
 import { createScreenshotFixture } from "../../../../../../test-support/createScreenshotFixture";
 import type { ITabSnapshot } from "../../types";

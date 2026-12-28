@@ -1,6 +1,6 @@
 # devhost UI package
 
-Local React workspace for the injected `devhost` browser UI, standalone status pages, and demo/architecture scripts, exercised through Bun, Vitest browser tests, and Storybook.
+Local React workspace for the injected `devhost` browser UI, standalone status pages, and demo/architecture scripts, exercised through Bun, `bun-browser-test`, and Storybook.
 
 ## Subtree instructions and references
 
@@ -12,14 +12,14 @@ Load the owning guide before editing or debugging its area:
 - `src/devtools/features/agentChat/AGENTS.md` — Native agent chat, assistant-ui slots/scroll, store scoping, panel placement, and tab capture
 - `src/devtools/features/configEditor/AGENTS.md` — CodeMirror 6 TOML editor chunk, versioned saves, and shadow-root typing rules
 - `scripts/demo/AGENTS.md` & [Refreshing the devhost demo](../../docs/internal/references/demo-recording.md) — Promo/guide recordings, HyperFrames, ElevenLabs narration, and media publishing
-- [UI testing, coverage, and third-party browser fixtures](../../docs/internal/references/ui-testing-and-fixtures.md) — Unified coverage merge, Vitest Chromium input rules, Storybook mock/mount patterns, `createOwnedBrowserEnvironment`, native tab capture, and TanStack/Jotai/Vue/Redux fixture invariants
+- [UI testing, coverage, and third-party browser fixtures](../../docs/internal/references/ui-testing-and-fixtures.md) — Unified coverage merge, Chromium browser-test input rules, Storybook mock/mount patterns, `createOwnedBrowserEnvironment`, native tab capture, and TanStack/Jotai/Vue/Redux fixture invariants
 - [External devtools internals](../../docs/internal/references/external-devtools-internals.md) — Host-mounted launcher aggregation and upstream library contracts
 
 ## Commands
 
 - Package validation (TypeScript, `ts-unused`, glossary check, all tests, 90% coverage gate): `just ui check`
-- Unit, Vitest browser, and Storybook play tests (each writing LCOV under `.cache/coverage/`): `just ui test`
-- Vitest Chromium hook and `*.browser.test.ts` tests: `just ui test-browser [path]`
+- Unit, Chromium browser, and Storybook play tests (each writing coverage under `.cache/coverage/`): `just ui test`
+- Chromium hook and `*.browser.test.ts` tests (`bun-browser-test`): `just ui test-browser [path]`
 - Storybook play tests (`NODE_ENV=development`, Bun + Playwright): `just ui test-stories [pattern]`
 - Merged line coverage of the last `just ui test` (90% floor): `just ui coverage`
 - Interactive Storybook server (manual inspection only): `just ui storybook`
@@ -42,7 +42,7 @@ Load the owning guide before editing or debugging its area:
 - **Rust embedded bundles:** `apps/devhost/dist/{devtools,statuspage}/` are ignored compile-time artifacts; rebuild with `just devhost build-devtools-bundle`, `check`, or `compile` instead of committing them. Shared `oxfmt`/`oxlint` run from the repo root, not `just ui check`.
 - **Config loading & control API:** The browser entry awaits uncached `/__devhost__/config.json` before rendering (keep instance data out of the static bundle). Every health message carries current `config`; `useServiceHealth` updates the injected config via `updateInjectedConfig` only when changed. Control requests are token-free, preserve session IDs/instance routing, and require `content-type: application/json` for bodies (415 otherwise). Load the heavy native chat `Thread` through its React lazy boundary while keeping page-selection listeners synchronous.
 - **Browser tests, Storybook & native fixtures:** Always read [UI testing, coverage, and third-party browser fixtures](../../docs/internal/references/ui-testing-and-fixtures.md) before changing browser/hook tests, Storybook setup, or third-party integrations. Key rules:
-  - Name DOM-touching unit tests `*.browser.test.ts` (and keep hook tests under `hooks/__tests__/`) so they run in Chromium via `vitest.browser.config.ts`—never fake DOM globals in `bun test`.
+  - Name DOM-touching unit tests `*.browser.test.ts` (and keep hook tests under `hooks/__tests__/`) so they run in Chromium via `browser-test.config.ts`—never fake DOM globals in `bun test`.
   - Keep `NODE_ENV=development` for `just ui test-stories` (native TanStack clients are no-ops under `NODE_ENV=test`).
   - Pass `createOwnedBrowserEnvironment(runDir)` from root `test-support/` as Chromium's `env` (never the launcher process's `env`); use `--disable-gpu` for `*.native.test.ts` tab capture and `ControlOrMeta` for platform shortcuts.
   - All test recipes run under `test-support/runTests.sh`; fixtures still own teardown, and `.cache/coverage/` must stay intact for `just ui coverage`.

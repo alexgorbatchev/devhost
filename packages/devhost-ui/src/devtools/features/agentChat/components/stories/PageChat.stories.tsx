@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor, within } from "storybook/test";
 import { nativeStoryInput as userEvent } from "../../../../../../test-support/nativeStoryInput";
 import { z } from "zod";

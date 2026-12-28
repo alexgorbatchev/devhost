@@ -1,4 +1,5 @@
-import { describe, expect, test, vi } from "vitest";
+import "../../../../../test-support/setupBrowserTests";
+import { describe, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import { captureTabSnapshot } from "../captureTabSnapshot";
 import { createAnimatedToolbarFixture, createSharedTabFixture, resizeSharedTab } from "./helpers";

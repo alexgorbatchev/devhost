@@ -1,6 +1,7 @@
+import "../../../../../test-support/setupBrowserTests";
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { afterEach, describe, expect, test, vi } from "vitest";
-import { cdp } from "vitest/browser";
+import { afterEach, describe, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
+import { cdp } from "@alexgorbatchev/bun-browser-test/browser";
 
 import type { DevtoolsColorScheme } from "../../DevtoolsColorScheme";
 import { useResolvedColorScheme } from "../useResolvedColorScheme";

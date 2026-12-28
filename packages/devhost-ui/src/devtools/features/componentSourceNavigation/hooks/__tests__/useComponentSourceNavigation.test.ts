@@ -1,6 +1,15 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi, type Mock } from "vitest";
-import { userEvent } from "vitest/browser";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "@alexgorbatchev/bun-browser-test/runtime";
+import { userEvent } from "@alexgorbatchev/bun-browser-test/browser";
+import "../../../../../../test-support/setupBrowserTests";
 
 import { addDevtoolsButton, addHostButton } from "../../../../../../test-support/hostPageUtils";
 import type { IWorktreeRepository } from "../../../../shared/types";
@@ -26,7 +35,7 @@ const repository: IWorktreeRepository = {
 };
 
 let saveButton: HTMLButtonElement;
-let writeClipboardText: Mock<WriteClipboardText>;
+let writeClipboardText: ReturnType<typeof vi.fn<WriteClipboardText>>;
 
 function navigationParams(overrides: Partial<NavigationParams> = {}): NavigationParams {
   return {

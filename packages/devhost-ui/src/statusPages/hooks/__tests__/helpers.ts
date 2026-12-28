@@ -1,10 +1,16 @@
-import { vi } from "vitest";
-import type { Mocked } from "vitest";
+import { vi } from "@alexgorbatchev/bun-browser-test/runtime";
 import type { IRecoveryClient, RecoveryState } from "../../types";
 
 interface IRecoveryFixture {
   state: RecoveryState;
-  client: Mocked<IRecoveryClient>;
+  client: {
+    readStatus: ReturnType<typeof vi.fn<IRecoveryClient["readStatus"]>>;
+    readWorktrees: ReturnType<typeof vi.fn<IRecoveryClient["readWorktrees"]>>;
+    probe: ReturnType<typeof vi.fn<IRecoveryClient["probe"]>>;
+    restart: ReturnType<typeof vi.fn<IRecoveryClient["restart"]>>;
+    switchWorktree: ReturnType<typeof vi.fn<IRecoveryClient["switchWorktree"]>>;
+    reload: ReturnType<typeof vi.fn<IRecoveryClient["reload"]>>;
+  };
 }
 
 export function createRecoveryFixture(): IRecoveryFixture {

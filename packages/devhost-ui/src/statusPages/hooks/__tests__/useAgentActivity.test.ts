@@ -1,5 +1,6 @@
+import "../../../../test-support/setupBrowserTests";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, assert, beforeEach, expect, test } from "vitest";
+import { afterEach, assert, beforeEach, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
 import { installMockWebSocket, type IInstalledMockWebSocket } from "../../../../test-support/installMockWebSocket";
 import { useAgentActivity, type AgentActivityEvent } from "../useAgentActivity";
 

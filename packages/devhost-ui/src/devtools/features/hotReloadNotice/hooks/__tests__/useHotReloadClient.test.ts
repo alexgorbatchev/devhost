@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
 import { useHotReloadClient } from "../useHotReloadClient";
 
 const addedElements: Element[] = [];

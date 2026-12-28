@@ -1,4 +1,5 @@
-import { expect, test } from "vitest";
+import "../../../../../test-support/setupBrowserTests";
+import { expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
 import { cropTabSnapshot } from "../cropTabSnapshot";
 import { createScreenshotFixture } from "../../../../../test-support/createScreenshotFixture";
 

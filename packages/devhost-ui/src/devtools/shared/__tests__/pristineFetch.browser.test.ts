@@ -1,4 +1,5 @@
-import { afterEach, expect, test, vi } from "vitest";
+import "../../../../test-support/setupBrowserTests";
+import { afterEach, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 import { activatePristineFetch, pristineFetch } from "../pristineFetch";
 
 const originalFrames = new Set(document.querySelectorAll("iframe"));

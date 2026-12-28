@@ -1,5 +1,5 @@
 import { render, type RenderResult } from "@testing-library/react";
-import { vi } from "vitest";
+import { vi } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import { renderInDevtoolsStoryShadowRoot } from "../../../shared/components/stories/helpers";
 import type { ConfigSaveResult, IConfigEditorClient, IConfigFile } from "../types";

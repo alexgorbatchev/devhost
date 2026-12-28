@@ -1,5 +1,5 @@
 import { placeElement } from "../../../../../../test-support/hostPageUtils";
-import { userEvent } from "vitest/browser";
+import { wheelElement } from "../../../../../../test-support/wheelElement";
 
 export async function scrollViewport(viewport: HTMLDivElement, deltaY: number): Promise<void> {
   const ended = Promise.withResolvers<void>();
@@ -10,7 +10,7 @@ export async function scrollViewport(viewport: HTMLDivElement, deltaY: number): 
     ended.resolve();
   };
   viewport.addEventListener("scrollend", onEnd);
-  await userEvent.wheel(viewport, { delta: { y: deltaY } });
+  await wheelElement(viewport, { y: deltaY });
   await ended.promise;
 }
 

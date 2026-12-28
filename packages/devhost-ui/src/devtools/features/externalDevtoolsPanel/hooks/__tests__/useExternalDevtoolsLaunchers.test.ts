@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { assert, describe, expect, test, vi } from "vitest";
+import { assert, describe, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import { waitForAnimationFrame } from "../../../../../../test-support/hostPageUtils";
 import type { IExternalDevtoolsLauncher } from "../../types";

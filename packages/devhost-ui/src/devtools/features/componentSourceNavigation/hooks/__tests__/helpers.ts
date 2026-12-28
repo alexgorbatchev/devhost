@@ -1,4 +1,4 @@
-import { onTestFinished } from "vitest";
+import { onTestFinished } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import { placeElement, type IViewportRectangle } from "../../../../../../test-support/hostPageUtils";
 import type { IReactFiberNode, IStandardSourceShape } from "../../../../shared/reactSourceInspection";

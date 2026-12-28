@@ -6,28 +6,27 @@ status: current
 
 # UI testing, coverage, and third-party browser fixtures
 
-Maintained internal reference for `packages/devhost-ui/`. Covers unified line coverage, Vitest Chromium browser/hook tests, Storybook play tests, owned browser environments, native tab capture, and real-library third-party fixtures (TanStack, Jotai, Vue 9, Redux).
+Maintained internal reference for `packages/devhost-ui/`. Covers unified line coverage, Chromium browser/hook tests (`bun-browser-test`), Storybook play tests (`storybook-react-rsbuild`), owned browser environments, native tab capture, and real-library third-party fixtures (TanStack, Jotai, Vue 9, Redux).
 
 See also: [Test artifact ownership](test-artifacts.md) and [External devtools internals](external-devtools-internals.md).
 
 ## Unified coverage (`just ui coverage`)
 
-- Coverage is one combined figure across the package: `bun test`, Vitest browser tests, and Storybook play tests each cover different code and write an LCOV report under `.cache/coverage/`.
+- Coverage is one combined figure across the package: `bun test` (LCOV), `bun-browser-test` (Istanbul JSON), and Storybook play tests (LCOV) each cover different code and write reports under `.cache/coverage/`.
 - `just ui coverage` (final step of `just ui check`) merges those reports with `scripts/lineCoverage/reportCoverage.ts`, prints one table covering `src/` and `scripts/` (excluding tests, stories, and fixtures), and fails below the 90% line floor in `packages/devhost-ui/justfile`.
 - A line counts as covered if any of the three runs executed it. Only lines are merged because Bun and V8 count functions and branches differently.
 - Raise the floor when coverage rises; lower it only with an explicit reason. Preserve `.cache/coverage/` for standalone `just ui coverage` after `just ui test` or `just ui check`.
 
-## Vitest Chromium tests (`vitest.browser.config.ts`)
+## Chromium browser tests (`browser-test.config.ts`)
 
-- Two test families run in real Chromium via `just ui test-browser [path]`:
+- Two test families run in real Chromium via `just ui test-browser [path]` (`@alexgorbatchev/bun-browser-test`):
   1. Every hook test (`src/**/hooks/__tests__/*.test.ts`), because hooks listen to the page, hit-test, measure layout, and observe media queries.
   2. Any `*.browser.test.ts` file whose module queries or mutates the DOM. Build real elements; never fake `document`, elements, or browser globals in `bun test`.
-- `bunfig.toml` excludes `hooks/__tests__/` and `*.browser.test.ts` from `bun test` automatically so new browser tests require no registration. They import from `vitest` and `@testing-library/react`.
+- `bunfig.toml` excludes `hooks/__tests__/` and `*.browser.test.ts` from `bun test` automatically so new browser tests require no registration. They import from `@alexgorbatchev/bun-browser-test/runtime`, `@alexgorbatchev/bun-browser-test/browser`, `@testing-library/react`, and `test-support/setupBrowserTests`.
 - Hook tests fail on any `console.error` (such as React state updates outside `act`); fix test timing instead of silencing console output.
-- The browser-test optimizer prebundles `@alexgorbatchev/shadcn` with React and all `@codemirror/*` packages in `vitest.browser.config.ts` so late discovery never reloads the browser or splits the React runtime.
 - Driving real browser input:
-  - Viewport is 1024 × 768. `test-support/hostPageUtils.ts` pins elements at explicit rectangles for exact layout and hit testing.
-  - Drive hooks with real input via `userEvent` from `vitest/browser` inside `await act(async () => ...)` (keys, button/modifier clicks, hover, wheel; Vitest releases held keys after each test).
+  - Viewport is reset to 1024 × 768 in `test-support/setupBrowserTests.ts`. `test-support/hostPageUtils.ts` pins elements at explicit rectangles for exact layout and hit testing.
+  - Drive hooks with real input via `userEvent` from `@alexgorbatchev/bun-browser-test/browser` (and `wheelElement` from `test-support/wheelElement.ts`) inside `await act(async () => ...)`.
   - Trigger window events through their real causes: wheel on a scrollable page for `scroll`, `page.viewport()` for `resize` (restore 1024 × 768 afterward), click inside `addHostFrame()` for `blur`.
   - Verify event cancellation via outcomes (a cancelled click does not move focus; a listener added after the hook reads `defaultPrevented`). Dispatch synthetic events only for inputs no user action produces (e.g., page-script document dispatch), and document why in the test.
   - Switch system color scheme via `cdp()` and await the media query's `change` event inside `act`; record navigations via the Navigation API (`location.assign` is non-configurable); spy on `navigator.clipboard.writeText` (headless Chromium blocks clipboard writes on unfocused pages).
@@ -35,8 +34,8 @@ See also: [Test artifact ownership](test-artifacts.md) and [External devtools in
 
 ## Storybook play tests (`just ui test-stories`)
 
-- Storybook 11 uses Vite 8.4.6; Vitest browser tests also use Vite 8 / Rolldown. Keep dependency optimization configured through public package entries (including React and native TanStack panels). Preserve lazy mounting, abort/disposal behavior, original browser assertions, and lookup budgets; never substitute warmed stories, private imports, or longer waits.
-- `just ui test-stories` runs through Bun and Playwright with command-scoped `NODE_ENV=development` (native TanStack event clients/panels become no-ops under `NODE_ENV=test`; Vite `--mode` does not set `NODE_ENV`).
+- Storybook 11 uses `storybook-react-rsbuild` (`rsbuild.config.ts`) with `@tailwindcss/postcss`. Preserve lazy mounting, abort/disposal behavior, original browser assertions, and lookup budgets; never substitute warmed stories, private imports, or longer waits.
+- `just ui test-stories` runs through Bun and Playwright with command-scoped `NODE_ENV=development` (native TanStack event clients/panels become no-ops under `NODE_ENV=test`).
 - `preview.beforeAll` sets a shared 5-second budget for Testing Library async queries/assertions; wait on observable readiness and popover visibility without sleeps, retries, or per-story timeout overrides.
 - Storybook discovers stories in both `src/**` and `scripts/**`, and clears only the devhost settings storage namespace between stories.
 - Mocks and mounting:

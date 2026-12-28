@@ -1,4 +1,5 @@
-import { afterEach, assert, beforeEach, expect, test, vi } from "vitest";
+import "../../../../../test-support/setupBrowserTests";
+import { afterEach, assert, beforeEach, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 import { readHotReloadClient } from "../readHotReloadClient";
 
 let frame: HTMLIFrameElement;

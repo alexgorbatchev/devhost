@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 import { z } from "zod";
 import { installMockFetch, type IInstalledMockFetch } from "../../../../../../test-support/installMockFetch";
 import {
@@ -13,6 +14,42 @@ import { useAgentChat } from "../useAgentChat";
 let mockFetch: IInstalledMockFetch;
 let sockets: IInstalledMockWebSocket;
 const session: IChatSession = { id: "chat-one", harness: "codex", projectRootPath: "/project", status: "idle" };
+
+beforeEach(() => {
+  for (const key of Object.keys(localStorage).filter((key) => key.startsWith("devhost:settings:")))
+    localStorage.removeItem(key);
+  mockFetch = installMockFetch();
+  Reflect.set(globalThis, "fetch", answerAgentList(mockFetch.fetch));
+  sockets = installMockWebSocket();
+  mockFetch.fetch.mockResolvedValueOnce(
+    Response.json({
+      harnesses: [
+        {
+          id: "codex",
+          label: "Codex",
+          available: true,
+          models: [
+            {
+              id: "native-model",
+              label: "Native model",
+              description: "Installed",
+              metadata: { supportedReasoningEfforts: ["high"] },
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  mockFetch.fetch.mockResolvedValueOnce(Response.json({ sessions: [] }));
+});
+
+afterEach(async () => {
+  cleanup();
+  await Promise.resolve();
+  sockets.restore();
+  mockFetch.restore();
+  vi.useRealTimers();
+});
 
 test.each(["running", "requires_action"] as const)(
   "sends multiple annotated follow-ups while the native session stays %s",
@@ -139,33 +176,6 @@ test("image-only composer attachments reach native input and return after reject
   });
   await waitFor(() => expect(hook.result.current.sendError).toBe("Native image rejected"));
   expect(hook.result.current.runtime.thread.composer.getState().attachments).toMatchObject([{ name: "pasted.png" }]);
-});
-beforeEach(() => {
-  for (const key of Object.keys(localStorage).filter((key) => key.startsWith("devhost:settings:")))
-    localStorage.removeItem(key);
-  mockFetch = installMockFetch();
-  Reflect.set(globalThis, "fetch", answerAgentList(mockFetch.fetch));
-  sockets = installMockWebSocket();
-  mockFetch.fetch.mockResolvedValueOnce(
-    Response.json({
-      harnesses: [
-        {
-          id: "codex",
-          label: "Codex",
-          available: true,
-          models: [
-            {
-              id: "native-model",
-              label: "Native model",
-              description: "Installed",
-              metadata: { supportedReasoningEfforts: ["high"] },
-            },
-          ],
-        },
-      ],
-    }),
-  );
-  mockFetch.fetch.mockResolvedValueOnce(Response.json({ sessions: [] }));
 });
 
 test("a fresh chat runtime restores the draft and model without sending them", async () => {
@@ -306,13 +316,6 @@ test("reload reattaches the saved session and receives history without replaying
   expect(reloaded.result.current.isHistoryReady).toBe(true);
   expect(sockets.connections[1]?.readSentFrames()).toEqual([]);
   expect(mockFetch.fetch).toHaveBeenCalledTimes(4);
-});
-afterEach(async () => {
-  cleanup();
-  await Promise.resolve();
-  sockets.restore();
-  mockFetch.restore();
-  vi.useRealTimers();
 });
 
 test("server rejection restores the native composer draft using the matching command ID", async () => {

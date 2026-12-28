@@ -1,6 +1,7 @@
-import { act, waitFor, within } from "@testing-library/react";
-import { afterEach, describe, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import "../../../../../test-support/setupBrowserTests";
+import { act, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
+import { page, userEvent } from "@alexgorbatchev/bun-browser-test/browser";
 
 import { readDevtoolsStoryShadowCanvas } from "../../../shared/components/stories/helpers";
 import { isEventTargetEditingSurface } from "../../../shared/isEventTargetEditingSurface";
@@ -30,7 +31,7 @@ describe("ConfigEditorPanel", () => {
     document.addEventListener("keydown", recordKeyTarget, true);
 
     // Real input reaches the editor inside the shadow root, unlike synthetic events.
-    await act(async () => userEvent.click(within(editor).getByText('"shop"')));
+    await act(async () => userEvent.click(page.getByText('"shop"')));
     await act(async () => userEvent.keyboard("{End}{Enter}# saved"));
     await waitFor(() => expect(canvas.getByRole("button", { name: "Save" })).toBeEnabled());
     await act(async () => userEvent.keyboard("{ControlOrMeta>}s{/ControlOrMeta}"));

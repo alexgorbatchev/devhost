@@ -1,6 +1,7 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook, type RenderHookResult } from "@testing-library/react";
 import type { RefObject } from "react";
-import { afterEach, assert, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import type { IMockWebSocketConnection } from "../../../../../../test-support/createMockWebSocket";
 import {
@@ -288,7 +289,7 @@ describe("useReactHighlightOverlay", () => {
   });
 
   test("clears the highlight when the stream drops and follows the editor again once it reopens", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers();
     const renderer = new HighlightRenderer();
     const overlayRoot = createOverlayRoot();
 
@@ -319,7 +320,7 @@ describe("useReactHighlightOverlay", () => {
   });
 
   test("drops a highlight that resolves after the stream dropped", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers();
     const renderer = new HighlightRenderer(true);
     const overlayRoot = createOverlayRoot();
 
@@ -340,7 +341,7 @@ describe("useReactHighlightOverlay", () => {
   });
 
   test("stops reopening the stream once it unmounts", async () => {
-    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.useFakeTimers();
     const renderer = new HighlightRenderer();
     const hook = renderOverlayHook(renderer, {
       enabled: true,

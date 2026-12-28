@@ -1,6 +1,7 @@
+import "../../../../test-support/setupBrowserTests";
 import { waitFor, within } from "@testing-library/react";
-import { assert, afterEach, describe, expect, test } from "vitest";
-import { page, userEvent } from "vitest/browser";
+import { assert, afterEach, describe, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
+import { page, userEvent } from "@alexgorbatchev/bun-browser-test/browser";
 
 import type { DevtoolsPosition } from "../devtoolsConfig";
 import { readRenderedColors } from "../../../../test-support/readRenderedColors";

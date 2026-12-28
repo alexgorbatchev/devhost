@@ -1,6 +1,7 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { afterEach, assert, beforeEach, expect, test } from "vitest";
-import { userEvent } from "vitest/browser";
+import { afterEach, assert, beforeEach, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
+import { userEvent } from "@alexgorbatchev/bun-browser-test/browser";
 import { createDevtoolsSettingsStore } from "../../../../shared/createDevtoolsSettingsStore";
 import type { DevtoolsSettingsStore } from "../../../../shared/types";
 import { resetDevtoolsSettingsStorage } from "../../../../../../test-support/resetDevtoolsSettingsStorage";

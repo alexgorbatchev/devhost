@@ -54,7 +54,7 @@ Load [UI testing, coverage, and third-party browser fixtures](../../../../docs/i
 - Test observable behavior, accessibility, integration wiring, and geometry—never snapshot static HSL values, class strings, or raw stylesheet text.
 - Assert paint order with native hit testing (`expectDevtoolsSurfaceOnTop`), not z-index values. Hold/release modifiers through one `userEvent.setup()` session.
 - Use `renderDevtoolsInStoryShadowRoot` / `renderInDevtoolsStoryShadowRoot` (`shared/components/stories/helpers.tsx`) for shadow-root stories, include `DevtoolsTopLayer` whenever rendering `HighlightOverlay` or page selection, use `test-support/createMockWebSocket.ts` + `.storybook/withDevhostMock.tsx` parameters (never story-level mock decorators), and dispose `renderDevtools()` mounts via `.storybook/setupInjectedDevtoolsStory.ts` (never in a React effect cleanup).
-- Cover controlled-input `onChange` in document-rendered stories (`@testing-library/user-event` misses shadow-root inputs). Drive real hooks in Chromium via `vitest/browser` `userEvent` and mock transport—never write trivial helper-only hook tests.
+- Cover controlled-input `onChange` in document-rendered stories (`@testing-library/user-event` misses shadow-root inputs). Drive real hooks in Chromium via `@alexgorbatchev/bun-browser-test/browser` `userEvent` and mock transport—never write trivial helper-only hook tests.
 
 ## Done policy
 

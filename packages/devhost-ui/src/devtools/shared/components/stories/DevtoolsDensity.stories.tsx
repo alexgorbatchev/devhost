@@ -1,5 +1,5 @@
 import { Button as LibraryButton } from "@alexgorbatchev/shadcn";
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Meta, StoryObj } from "@storybook/react";
 import { useRef, type JSX } from "react";
 import { expect, waitFor } from "storybook/test";
 

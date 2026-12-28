@@ -12,13 +12,15 @@
       "@/*": ["./src/*"]
     },
     "lib": ["ESNext", "DOM", "DOM.Iterable"],
-    "types": ["bun", "node", "vite/client", "@vitest/browser-playwright"],
+    "types": ["bun", "node"],
     "strict": true,
     "isolatedModules": true,
     "noEmit": true,
     "skipLibCheck": true
   },
   "include": [
+    "./browser-test.config.ts",
+    "./rsbuild.config.ts",
     "./src/**/*.ts",
     "./src/**/*.tsx",
     "./.storybook/**/*.ts",

@@ -1,4 +1,5 @@
-import { expect, test, vi } from "vitest";
+import "../../../../../test-support/setupBrowserTests";
+import { expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 import { captureAnnotatedTab } from "../captureAnnotatedTab";
 import { createChatCaptureFixture, createResizingChatCaptureFixture, createSharedTabFixture } from "./helpers";
 import { createDomAnnotationSelectionCandidateForElement } from "../../annotationComposer/createDomAnnotationSelectionCandidateForElement";

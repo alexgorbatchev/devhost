@@ -1,5 +1,6 @@
+import "../../../../../test-support/setupBrowserTests";
 import { waitFor } from "@testing-library/react";
-import { afterEach, assert, beforeEach, expect, test, vi } from "vitest";
+import { afterEach, assert, beforeEach, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 import { z } from "zod";
 import { installMockWebSocket, type IInstalledMockWebSocket } from "../../../../../test-support/installMockWebSocket";
 import type { IMockWebSocketConnection } from "../../../../../test-support/createMockWebSocket";

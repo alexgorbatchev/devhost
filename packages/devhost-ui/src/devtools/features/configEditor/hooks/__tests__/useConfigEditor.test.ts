@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, test, vi } from "vitest";
+import { describe, expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import type { IConfigurationStatus } from "../../../../shared/types";
 import type { ConfigSaveResult, IConfigEditorClient, IConfigEditorSchema, IConfigFile } from "../../types";

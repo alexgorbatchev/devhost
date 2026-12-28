@@ -1,4 +1,4 @@
-import { page } from "vitest/browser";
+import { page } from "@alexgorbatchev/bun-browser-test/browser";
 
 export interface IPagePoint {
   x: number;

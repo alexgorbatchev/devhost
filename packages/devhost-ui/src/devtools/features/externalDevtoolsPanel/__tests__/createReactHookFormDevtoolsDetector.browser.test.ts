@@ -1,4 +1,5 @@
-import { assert, describe, expect, test } from "vitest";
+import "../../../../../test-support/setupBrowserTests";
+import { assert, describe, expect, test } from "@alexgorbatchev/bun-browser-test/runtime";
 
 import { createReactHookFormDevtoolsDetector } from "../createReactHookFormDevtoolsDetector";
 

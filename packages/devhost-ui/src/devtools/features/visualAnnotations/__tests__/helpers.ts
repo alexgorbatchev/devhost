@@ -1,4 +1,4 @@
-import { vi } from "vitest";
+import { vi } from "@alexgorbatchev/bun-browser-test/runtime";
 import { installDevtoolsStyles } from "../../../shared/devtoolsStyles";
 import { placeElement } from "../../../../../test-support/hostPageUtils";
 

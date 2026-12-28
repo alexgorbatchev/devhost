@@ -1,5 +1,6 @@
+import "../../../../../../test-support/setupBrowserTests";
 import { act, renderHook } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
+import { expect, test, vi } from "@alexgorbatchev/bun-browser-test/runtime";
 import { useTabShare } from "../useTabShare";
 import { createSharedTabFixture } from "../../__tests__/helpers";
 
