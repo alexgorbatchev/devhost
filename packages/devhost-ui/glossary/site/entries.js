@@ -886,4 +886,14 @@ export const entries = [
     ],
     keywords: "tool call bash command result output",
   },
+  {
+    code: "P20",
+    name: "Idle Shutdown Page",
+    description: "Shows when a stack stopped after inactivity. Restart opens the same URL once the stack is ready.",
+    adjustments: [
+      ["Timing", "The last activity and shutdown times use your browser's time zone."],
+      ["Restart", "You can retry from the page if a service fails to start."],
+    ],
+    keywords: "stack timeout timed out idle shutdown restart inactivity",
+  },
 ];

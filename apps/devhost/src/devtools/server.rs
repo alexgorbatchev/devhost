@@ -247,10 +247,11 @@ async fn while_chat_enabled(
     request: Request<Body>,
     next: Next,
 ) -> Response {
-    if !handle
-        .live
-        .manifest()
-        .is_some_and(|manifest| manifest.devtools.chat.enabled)
+    if handle.live.idle().is_some()
+        || !handle
+            .live
+            .manifest()
+            .is_some_and(|manifest| manifest.devtools.chat.enabled)
     {
         return diagnostic(StatusCode::NOT_FOUND, "404 page not found");
     }

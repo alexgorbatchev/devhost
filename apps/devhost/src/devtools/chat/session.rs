@@ -54,6 +54,9 @@ impl Store {
         root: &Path,
     ) -> Result<Arc<Session>, String> {
         let _tracked = self.begin()?;
+        if handle.live.idle().is_some() {
+            return Err("the stack has timed out".into());
+        }
         let harness_kind = parse_harness(&request.harness)?;
         let session = Arc::new(Session {
             state: Mutex::new(State {
@@ -142,7 +145,7 @@ impl Store {
         let info = session.info();
         let retired = {
             let mut sessions = self.sessions.lock().expect("chat sessions");
-            if self.cancel.is_cancelled() {
+            if self.cancel.is_cancelled() || handle.live.idle().is_some() {
                 return Err("chat server is stopping".into());
             }
             let ids: Vec<_> = sessions

@@ -96,7 +96,7 @@ devhost stack info
 
 The command queries the running stack directly. A crashed service shows as `exited` with its exit code and last output line, even when the stack runs in another terminal or with every toolbar feature turned off. Pass `--manifest path/to/devhost.toml` (or set `DEVHOST_MANIFEST`) to inspect a stack from outside its project. After upgrading from a version that predates this command, [restart the stack](#restart-after-upgrading-devhost) to enable live queries.
 
-Run with `AGENT=1` for machine-readable `stack` and `service` lines that include absolute manifest and included manifest paths, the control port, log path, creation time, and per-service ports, URLs, timestamps, exit codes, and last error lines. `devhost stack info` exits `0` when every started service is ready and `1` when any started service is not ready or no stack is running; see [Stack info](../../reference/output/#stack-info).
+Run with `AGENT=1` for machine-readable `stack` and `service` lines that include absolute manifest and included manifest paths, the control port, log path, creation time, and per-service ports, URLs, timestamps, exit codes, and last error lines. See [Stack info](../../reference/output/#stack-info) for the states and exit codes.
 
 ## Service commands and working directories
 
@@ -293,6 +293,10 @@ Each of these counts as activity and restarts the countdown:
 - a chat turn in progress, or one waiting for your answer.
 
 Reloading a page closes its connection for a moment; the countdown restarts then, so a reload never triggers a shutdown. devhost logs `Idle timeout enabled: 1h` at startup and `Idle timeout of 1h reached` before it stops the stack.
+
+Opening a preview URL after an idle shutdown shows which stack stopped, when it was last active, when it shut down, and the configured idle timeout. Select **Restart stack** to bring back the original launch. Devhost reloads the same URL once the services are ready. The page also works through the authenticated gateway for remote previews.
+
+The timeout stops managed services and releases their ports. Devhost keeps the preview hostname available while its supervisor is running. If you launched the stack in the foreground, the terminal command returns at timeout and a browser restart runs the stack in the background. Run `devhost stop` to remove the timeout page and release the hostname, or run `devhost start` to launch with different options.
 
 ## Running stacks in the browser
 

@@ -9,7 +9,7 @@ const root = document.getElementById("devhost-status");
 const payload = document.getElementById("devhost-status-data");
 if (root && payload) {
   const data = statusPageSchema.parse(JSON.parse(payload.textContent ?? ""));
-  const client = createRecoveryClient(location.href, window.fetch.bind(window), () => location.replace(location.href));
+  const client = createRecoveryClient(location.href, window.fetch.bind(window), () => location.reload());
   // Imperative document bootstrap, following renderDevtools; the component owns all JSX.
   const statusRoot = createRoot(root);
   const render = () => statusRoot.render(jsx(StatusPage, { data, client }));

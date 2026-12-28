@@ -252,6 +252,7 @@ async fn response(handle: RuntimeHandle, request: Request<Body>) -> Response {
         let stacks = std::thread::scope(|scope| {
             let readers = owners
                 .iter()
+                .filter(|owner| !owner.idle)
                 .map(|owner| scope.spawn(move || read_owner(owner)))
                 .collect::<Vec<_>>();
             readers

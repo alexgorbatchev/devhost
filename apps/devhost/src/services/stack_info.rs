@@ -76,7 +76,10 @@ pub(crate) fn read_live_stack_info(stack: &LiveStack) -> Result<StackInfo, Failu
     }
     snapshot.name = stack.name.clone();
     let (mut ready, mut run_state) = summarize(&snapshot.services);
-    if snapshot.starting && ready {
+    if stack.idle {
+        ready = false;
+        run_state = "idle";
+    } else if snapshot.starting && ready {
         ready = false;
         run_state = "starting";
     }

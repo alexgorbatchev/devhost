@@ -28,6 +28,13 @@ use super::{
     },
 };
 
+type WakeHandler = Arc<dyn Fn(u64, &str) -> Result<(), String> + Send + Sync>;
+
+pub struct IdleRecovery {
+    pub read: Arc<dyn Fn() -> Option<crate::statuspage::IdleShutdown> + Send + Sync>,
+    pub wake: WakeHandler,
+}
+
 pub struct DocumentInjectionOptions {
     pub backend_host: String,
     pub backend_port: u16,
@@ -35,6 +42,7 @@ pub struct DocumentInjectionOptions {
     pub get_recovery: Option<Arc<dyn Fn() -> RecoveryState + Send + Sync>>,
     pub restart: Option<Arc<dyn Fn() -> Result<(), String> + Send + Sync>>,
     pub worktrees: Option<WorktreesHandler>,
+    pub idle: Option<IdleRecovery>,
 }
 
 impl DocumentInjectionOptions {
@@ -134,6 +142,11 @@ impl Drop for DocumentInjectionServer {
 }
 
 async fn handle_proxy(State(state): State<ProxyState>, req: Request<Body>) -> Response {
+    if let Some(recovery) = &state.options.idle
+        && let Some(idle) = (recovery.read)()
+    {
+        return serve_idle(&recovery.wake, req, idle).await;
+    }
     if let Some(ref get_recovery) = state.options.get_recovery {
         let has_recovery_action = req
             .headers()
@@ -155,6 +168,87 @@ async fn handle_proxy(State(state): State<ProxyState>, req: Request<Body>) -> Re
         }
     }
     proxy_request(&state, req).await
+}
+
+async fn serve_idle(
+    wake: &WakeHandler,
+    req: Request<Body>,
+    idle: crate::statuspage::IdleShutdown,
+) -> Response {
+    if req.method() == Method::POST {
+        let headers = req.headers();
+        let host = headers
+            .get(header::HOST)
+            .and_then(|value| value.to_str().ok());
+        let scheme = headers
+            .get("x-forwarded-proto")
+            .and_then(|value| value.to_str().ok());
+        let origin = headers
+            .get(header::ORIGIN)
+            .and_then(|value| value.to_str().ok());
+        let Some(expected_origin) = scheme
+            .zip(host)
+            .map(|(scheme, host)| format!("{scheme}://{host}"))
+        else {
+            return no_store_error(
+                StatusCode::FORBIDDEN,
+                "Restart requires a same-origin request.",
+            );
+        };
+        if origin != Some(expected_origin.as_str()) {
+            return no_store_error(
+                StatusCode::FORBIDDEN,
+                "Restart requires a same-origin request.",
+            );
+        }
+        let expected = format!("wake-{}", idle.stopped_at);
+        match recovery_control_guard(req.method(), headers) {
+            Ok(Some(action)) if action == expected => {}
+            Err(error) => return no_store_error(StatusCode::FORBIDDEN, error),
+            _ => {
+                return no_store_error(
+                    StatusCode::CONFLICT,
+                    "Refresh this page before restarting.",
+                );
+            }
+        }
+        let restart = wake.clone();
+        return match tokio::task::spawn_blocking(move || restart(idle.stopped_at, &expected_origin))
+            .await
+        {
+            Ok(Ok(())) => Response::builder()
+                .status(StatusCode::NO_CONTENT)
+                .header(header::CACHE_CONTROL, CACHE_CONTROL_NO_STORE)
+                .body(Body::empty())
+                .expect("no content"),
+            Ok(Err(error)) => no_store_error(StatusCode::SERVICE_UNAVAILABLE, &error),
+            Err(error) => no_store_error(StatusCode::SERVICE_UNAVAILABLE, &error.to_string()),
+        };
+    }
+    if !matches!(*req.method(), Method::GET | Method::HEAD) {
+        return no_store_error(StatusCode::METHOD_NOT_ALLOWED, "Method not allowed");
+    }
+    let mut page = crate::statuspage::Page::basic(
+        "idle",
+        503,
+        "Stack timed out",
+        "Devhost stopped this stack after a period of inactivity.",
+    );
+    page.idle = Some(idle);
+    let body = if req.method() == Method::HEAD {
+        Body::empty()
+    } else {
+        match crate::statuspage::render(&page, "") {
+            Ok(document) => Body::from(document),
+            Err(error) => return no_store_error(StatusCode::INTERNAL_SERVER_ERROR, &error),
+        }
+    };
+    Response::builder()
+        .status(StatusCode::SERVICE_UNAVAILABLE)
+        .header(header::CACHE_CONTROL, CACHE_CONTROL_NO_STORE)
+        .header(header::CONTENT_TYPE, "text/html; charset=utf-8")
+        .body(body)
+        .expect("idle response")
 }
 
 async fn handle_recovery_control(

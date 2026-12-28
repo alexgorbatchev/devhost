@@ -260,6 +260,7 @@ pub(crate) fn await_earlier_start(
         })?;
         match found {
             None => return Ok(None),
+            Some(stack) if stack.idle => return Ok(None),
             Some(stack) if stack.ready || (!stack.remote && stack.log_path != log_path) => {
                 return Ok(Some(stack));
             }

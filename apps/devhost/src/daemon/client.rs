@@ -935,6 +935,7 @@ fn wait_detached_ready(
                     daemon_socket: String::new(),
                     remote,
                     ready: true,
+                    idle: false,
                     urls,
                     log_path,
                     name,

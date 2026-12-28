@@ -14,6 +14,15 @@ pub struct RouteLink {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct IdleShutdown {
+    pub stack: String,
+    pub last_activity: u64,
+    pub stopped_at: u64,
+    pub timeout_millis: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct FileLink {
     pub name: String,
     pub href: String,
@@ -114,6 +123,8 @@ pub struct Page {
     pub routes: Vec<RouteLink>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub recovery: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub idle: Option<IdleShutdown>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub stacks: Vec<Stack>,
     #[serde(skip_serializing_if = "String::is_empty")]
@@ -131,6 +142,7 @@ impl Page {
             message: message.to_owned(),
             routes: Vec::new(),
             recovery: None,
+            idle: None,
             stacks: Vec::new(),
             query: String::new(),
             files: None,

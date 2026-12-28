@@ -24,7 +24,7 @@ export interface IRecoveryClient {
   readStatus: (signal: AbortSignal) => Promise<RecoveryState>;
   readWorktrees: (signal: AbortSignal) => Promise<RecoveryRepository[]>;
   probe: (signal: AbortSignal) => Promise<boolean>;
-  restart: (signal: AbortSignal) => Promise<void>;
+  restart: (signal: AbortSignal, shutdown?: number) => Promise<void>;
   switchWorktree: (selection: IWorktreeSelection, signal: AbortSignal) => Promise<void>;
   reload: () => void;
 }

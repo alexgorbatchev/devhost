@@ -47,6 +47,7 @@ struct State {
     queued_bytes: usize,
     skipped: Skipped,
     writers: usize,
+    detached: bool,
     notice_prefix: String,
 }
 
@@ -69,6 +70,7 @@ impl ClientOutputQueue {
                 queued_bytes: 0,
                 skipped: Skipped::default(),
                 writers: 0,
+                detached: false,
                 notice_prefix: String::new(),
             }),
             changed: Condvar::new(),
@@ -95,8 +97,19 @@ impl ClientOutputQueue {
         self.state.lock().expect("client output queue")
     }
 
+    pub fn detach(&self) {
+        let mut state = self.lock();
+        state.detached = true;
+        state.chunks = VecDeque::new();
+        state.queued_bytes = 0;
+        state.skipped = Skipped::default();
+    }
+
     fn push(&self, stream: OutputStream, bytes: Vec<u8>) {
         let mut state = self.lock();
+        if state.detached {
+            return;
+        }
         state.queued_bytes += bytes.len();
         state.chunks.push_back((stream, bytes));
         while state.chunks.len() > MAX_QUEUED_LINES || state.queued_bytes > MAX_QUEUED_BYTES {

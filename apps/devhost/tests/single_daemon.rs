@@ -1285,6 +1285,7 @@ interval = 50
                 debug_caddy: false,
                 shutdown_grace_period: Some(Duration::from_secs(2)),
                 idle_timeout: None,
+                idle_detach: None,
                 install_signal_handlers: false,
                 external_cancel: None,
                 external_signal: None,

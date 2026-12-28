@@ -124,7 +124,10 @@ impl Runtime<'_> {
                 self.signal(libc::SIGTERM);
                 return Ok(0);
             }
-            self.watches.poll(&self.manifest.name);
+            let parked = self.control.live.idle().is_some();
+            if !parked {
+                self.watches.poll(&self.manifest.name);
+            }
             if let Some(discovery) = &mut discovery
                 && Instant::now() >= next_discovery
             {
@@ -143,22 +146,49 @@ impl Runtime<'_> {
                         let _ = result.send(outcome);
                     }
                     RuntimeRequest::Start { names, result } => {
-                        let outcome = self.start_services(&names);
+                        let outcome = if parked {
+                            Err(idle_error())
+                        } else {
+                            self.start_services(&names)
+                        };
                         self.publish_live();
                         let _ = result.send(outcome);
                     }
                     RuntimeRequest::RestartStack { result } => {
-                        let outcome = self.restart_stack();
+                        let outcome = if parked {
+                            Err(idle_error())
+                        } else {
+                            self.restart_stack(Change::RestartStack)
+                        };
                         self.publish_live();
                         let _ = result.send(outcome);
                     }
+                    RuntimeRequest::Wake { shutdown, result } => {
+                        let outcome = match self.control.live.idle() {
+                            Some(record) if record.stopped_at == shutdown => self.wake(&idle),
+                            Some(_) => {
+                                Err("This stack has timed out again. Refresh before restarting."
+                                    .to_owned())
+                            }
+                            None => Ok(()),
+                        };
+                        let _ = result.send(outcome);
+                    }
                     RuntimeRequest::Restart { names, result } => {
-                        let outcome = self.restart(&names);
+                        let outcome = if parked {
+                            Err(idle_error())
+                        } else {
+                            self.restart(&names)
+                        };
                         self.publish_live();
                         let _ = result.send(outcome);
                     }
                     RuntimeRequest::Worktrees { operation, result } => {
-                        let outcome = self.worktree_operation(operation);
+                        let outcome = if parked {
+                            Err(idle_error())
+                        } else {
+                            self.worktree_operation(operation)
+                        };
                         self.publish_live();
                         let _ = result.send(outcome);
                     }
@@ -174,6 +204,10 @@ impl Runtime<'_> {
                 ));
                 self.signal(libc::SIGTERM);
                 return Ok(0);
+            }
+            if parked {
+                thread::sleep(Duration::from_millis(50));
+                continue;
             }
             // While the root manifest is missing, a reload could only reject it. A save that puts the file back still
             // reloads, because the watch compares the files with the last reload.
@@ -228,11 +262,28 @@ impl Runtime<'_> {
                     self.publish_live();
                 }
             }
-            if let Some(timeout) = idle.expired() {
+            if let Some(elapsed) = idle.expired() {
                 self.log(&format!(
                     "Idle timeout of {} reached. Automatically shutting down the stack...",
-                    format_go_duration(timeout)
+                    format_go_duration(idle.timeout)
                 ));
+                if self.options.idle_detach.is_some()
+                    && !self.options.serve_session
+                    && !self.routes.is_empty()
+                    && self.manifest.configuration.is_some()
+                {
+                    match self.park(elapsed, idle.timeout) {
+                        Ok(()) => {
+                            if let Some(detach) = &self.options.idle_detach {
+                                detach.store(true, Ordering::Release);
+                            }
+                            continue;
+                        }
+                        Err(error) => {
+                            self.error(&format!("could not keep the recovery route: {error}"))
+                        }
+                    }
+                }
                 self.signal(libc::SIGTERM);
                 return Ok(0);
             }
@@ -416,7 +467,50 @@ impl Runtime<'_> {
         .cleanup
     }
 
-    fn restart_stack(&mut self) -> Result<(), String> {
+    fn park(&mut self, elapsed: Duration, timeout: Duration) -> Result<(), String> {
+        use std::time::{SystemTime, UNIX_EPOCH};
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default();
+        let last_activity = now.saturating_sub(elapsed);
+        let names = self.order()?;
+        self.stop_group(&names)?;
+        let stopped_at = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default();
+        self.control
+            .live
+            .set_idle(Some(crate::statuspage::IdleShutdown {
+                stack: self.manifest.name.clone(),
+                last_activity: millis(last_activity),
+                stopped_at: millis(stopped_at),
+                timeout_millis: millis(timeout),
+            }));
+        let mut parked_routes = self.routes.clone();
+        for route in &mut parked_routes {
+            route.app_port = route
+                .document_injection_port
+                .ok_or("route has no document listener")?;
+            route.app_bind_host = "127.0.0.1".to_owned();
+            route.proxy_local_origin = false;
+            route.devtools_control_port = None;
+        }
+        self.install_routes(parked_routes)?;
+        self.control.handle().chat.close_idle_sessions()?;
+        self.release_except(&self.hosts.clone(), &[])?;
+        caddy::stacks::set_stack_idle(&self.options.caddy_dir, &self.options.stack_id, true)
+    }
+
+    fn wake(&mut self, idle: &IdleWatch) -> Result<(), String> {
+        let outcome = self.restart_stack(Change::Wake);
+        self.publish_live();
+        outcome?;
+        idle.activity.record_activity();
+        self.control.live.set_idle(None);
+        Ok(())
+    }
+
+    fn restart_stack(&mut self, change: Change) -> Result<(), String> {
         let configuration = self
             .manifest
             .configuration
@@ -427,14 +521,21 @@ impl Runtime<'_> {
                 "cannot restart stack: service {name} is stopped: {reason}; select an available worktree first"
             ));
         }
-        self.apply(
+        let waking = change == Change::Wake;
+        let accepted = self.apply(
             configuration,
             self.manifest.domain_suffix.clone(),
             self.manifest.caddy.clone(),
             "stack restarted with new automatic ports",
-            Change::RestartStack,
-        )?
-        .cleanup
+            change,
+        )?;
+        if !waking {
+            return accepted.cleanup;
+        }
+        if let Err(error) = accepted.cleanup {
+            self.error(&format!("stack restarted, but cleanup failed: {error}"));
+        }
+        Ok(())
     }
 
     fn recover_worktree(&mut self, names: &[String]) -> Result<(), String> {
@@ -809,7 +910,7 @@ impl Runtime<'_> {
         super::super::resolve::validate_requested_services(&configuration, &requested)?;
         let mut preserved = BTreeMap::new();
         for (name, service) in &configuration.services {
-            if matches!(change, Change::Switch | Change::RestartStack) {
+            if matches!(change, Change::Switch | Change::RestartStack | Change::Wake) {
                 break;
             }
             if !service.port.is_some_and(|port| port.auto) {
@@ -879,7 +980,7 @@ impl Runtime<'_> {
                     .cloned(),
             );
         }
-        if change == Change::RestartStack {
+        if matches!(change, Change::RestartStack | Change::Wake) {
             affected.extend(
                 candidate
                     .services
@@ -904,6 +1005,7 @@ impl Runtime<'_> {
             .collect();
         let old_hosts = self.hosts.clone();
         let old_ports = self.ports.clone();
+        let old_routes = self.routes.clone();
         let reserve = self.reserve(&configuration, &candidate);
         if let Err(error) = reserve {
             let cleanup = self.release_except(&old_hosts, &old_ports);
@@ -934,6 +1036,13 @@ impl Runtime<'_> {
             if let Some(watch) = &mut self.manifest_watch {
                 watch.update(configuration.inputs.clone())?;
             }
+            if change == Change::Wake {
+                caddy::stacks::set_stack_idle(
+                    &self.options.caddy_dir,
+                    &self.options.stack_id,
+                    false,
+                )?;
+            }
             Ok::<_, String>(())
         })();
         if let Err(error) = result {
@@ -948,7 +1057,11 @@ impl Runtime<'_> {
             if let (Some(watch), Some(inputs)) = (&mut self.manifest_watch, previous_inputs) {
                 error = join_errors(error, watch.update(inputs));
             }
-            if !self.cancel.load(Ordering::Relaxed) {
+            if change == Change::Wake {
+                if *self.routes != old_routes {
+                    error = join_errors(error, self.install_routes(old_routes));
+                }
+            } else if !self.cancel.load(Ordering::Relaxed) {
                 let restore: Vec<_> = self
                     .order()?
                     .into_iter()
@@ -1003,7 +1116,7 @@ impl Runtime<'_> {
         {
             failures.push(error);
         }
-        if (self.launch.detached || self.manifest.remote.is_some())
+        if (self.launch.detached || self.manifest.remote.is_some() || change == Change::Wake)
             && let Err(error) = caddy::stacks::set_stack_ready_for(
                 &self.options.caddy_dir,
                 &self.options.stack_id,
@@ -1285,6 +1398,10 @@ impl Runtime<'_> {
 
     fn replace_routes(&mut self) -> Result<(), String> {
         let next = self.documents.routes(self.manifest)?;
+        self.install_routes(next)
+    }
+
+    fn install_routes(&mut self, next: Vec<ActivateRouteOptions>) -> Result<(), String> {
         routes::replace_routes_for_stack(
             &self.options.caddy_dir,
             self.routes,
@@ -1305,6 +1422,15 @@ enum Change {
     Switch,
     Start(Vec<String>),
     RestartStack,
+    Wake,
+}
+
+fn idle_error() -> String {
+    "The stack timed out. Restart it from its preview page or run devhost start.".to_owned()
+}
+
+fn millis(duration: Duration) -> u64 {
+    duration.as_millis().try_into().unwrap_or(u64::MAX)
 }
 
 fn fixed_ports(manifest: &ResolvedManifest) -> Vec<(String, u16)> {
@@ -1491,9 +1617,10 @@ impl IdleWatch {
         }
         if now >= self.next_check {
             self.next_check = now + self.interval(5);
-            if self.activity.is_idle(self.timeout) {
-                return Some(self.timeout);
-            }
+            return self
+                .activity
+                .idle_for()
+                .filter(|elapsed| *elapsed >= self.timeout);
         }
         None
     }

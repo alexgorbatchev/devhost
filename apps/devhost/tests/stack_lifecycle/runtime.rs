@@ -59,6 +59,7 @@ impl Stack {
             debug_caddy: false,
             shutdown_grace_period: Some(Duration::from_secs(2)),
             idle_timeout: idle,
+            idle_detach: None,
             install_signal_handlers: false,
             external_cancel: Some(cancel.clone()),
             external_signal: None,

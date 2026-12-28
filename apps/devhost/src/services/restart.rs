@@ -1262,6 +1262,7 @@ mod tests {
             daemon_socket: String::new(),
             remote: false,
             ready: false,
+            idle: false,
             urls: vec![],
             log_path: String::new(),
             name: "capture".to_owned(),

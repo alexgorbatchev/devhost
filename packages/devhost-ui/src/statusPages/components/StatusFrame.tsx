@@ -2,7 +2,7 @@ import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle } from
 import type { ReactElement, ReactNode } from "react";
 
 interface IStatusFrameProps {
-  status: number;
+  status?: number;
   title: string;
   message: string;
   context: string;
@@ -18,7 +18,7 @@ export function StatusFrame({ status, title, message, context, children }: IStat
       <p>devhost / {context}</p>
       <Card>
         <CardHeader>
-          <Badge variant="secondary">{status}</Badge>
+          {status !== undefined && <Badge variant="secondary">{status}</Badge>}
           <CardTitle>
             <h1 id="title">{title}</h1>
           </CardTitle>

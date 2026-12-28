@@ -42,6 +42,7 @@ pub struct LiveStack {
     pub daemon_socket: String,
     pub remote: bool,
     pub ready: bool,
+    pub idle: bool,
     pub urls: Vec<String>,
     pub log_path: String,
     pub name: String,
@@ -129,6 +130,8 @@ pub struct StackRecord {
     pub remote: bool,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub ready: bool,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub idle: bool,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub urls: Vec<String>,
     #[serde(default, skip_serializing_if = "String::is_empty")]
@@ -198,6 +201,7 @@ pub fn register_stack(
         daemon_socket: options.daemon_socket.clone(),
         remote: options.remote,
         ready: false,
+        idle: false,
         urls: Vec::new(),
         log_path: options.log_path.clone(),
         control_port: options.control_port,
@@ -218,6 +222,7 @@ pub fn register_stack(
                 && previous.manifest_path == record.manifest_path
             {
                 record.ready = previous.ready;
+                record.idle = previous.idle;
                 record.urls = previous.urls;
                 record.log_path = previous.log_path;
                 if !previous.created_at.is_empty() {
@@ -296,6 +301,7 @@ pub fn read_live_stacks(caddy_dir: &Path) -> Result<Vec<LiveStack>, String> {
                 daemon_socket: record.daemon_socket,
                 remote: record.remote,
                 ready: record.ready,
+                idle: record.idle,
                 urls: record.urls,
                 log_path: record.log_path,
                 name: record.stack_name,
@@ -368,13 +374,27 @@ pub fn set_stack_ready_for(
     stack_id: &str,
     urls: Vec<String>,
 ) -> Result<(), String> {
+    update_stack_record(caddy_dir, stack_id, |record| {
+        record.ready = true;
+        record.urls = urls;
+    })
+}
+
+pub(crate) fn set_stack_idle(caddy_dir: &Path, stack_id: &str, idle: bool) -> Result<(), String> {
+    update_stack_record(caddy_dir, stack_id, |record| record.idle = idle)
+}
+
+fn update_stack_record(
+    caddy_dir: &Path,
+    stack_id: &str,
+    update: impl FnOnce(&mut StackRecord),
+) -> Result<(), String> {
     let stacks_dir = caddy_dir.join("stacks");
     let _lock = stack_records_lock(&stacks_dir)?;
     let path = stack_record_path(&stacks_dir, current_pid(), stack_id);
     let bytes = path_ctx(fs::read(&path), "read stack record", &path)?;
     let mut record = path_ctx(parse_stack_record(&bytes), "read stack record", &path)?;
-    record.ready = true;
-    record.urls = urls;
+    update(&mut record);
     write_stack_record(&stacks_dir, &record)
 }
 
@@ -753,6 +773,7 @@ mod tests {
             daemon_socket: String::new(),
             remote: false,
             ready: false,
+            idle: false,
             urls: Vec::new(),
             log_path: String::new(),
             control_port: 0,
@@ -788,6 +809,7 @@ mod tests {
             daemon_socket: String::new(),
             remote: false,
             ready: false,
+            idle: false,
             urls: Vec::new(),
             log_path: String::new(),
             control_port: 0,

@@ -1,5 +1,7 @@
 use super::*;
-use crate::devtools::document_injection::{DocumentInjectionOptions, DocumentInjectionServer};
+use crate::devtools::document_injection::{
+    DocumentInjectionOptions, DocumentInjectionServer, IdleRecovery,
+};
 use crate::services::control::RuntimeHandle;
 
 /// Document listeners survive backend replacement and read current runtime state.
@@ -29,9 +31,12 @@ impl Documents {
                 let recovery = self.handle.live.clone();
                 let restart = self.handle.clone();
                 let worktrees = self.handle.clone();
+                let idle = self.handle.live.clone();
+                let wake = self.handle.clone();
                 let inject_name = name.clone();
                 let recovery_name = name.clone();
                 let restart_name = name.clone();
+                let wake_name = name.clone();
                 let server = DocumentInjectionServer::start(DocumentInjectionOptions {
                     backend_host: host.to_owned(),
                     backend_port: route.app_port,
@@ -55,6 +60,35 @@ impl Documents {
                     worktrees: Some(Arc::new(move |request| {
                         crate::devtools::server::recovery_worktrees(worktrees.clone(), request)
                     })),
+                    idle: Some(IdleRecovery {
+                        read: Arc::new(move || idle.idle()),
+                        wake: Arc::new(move |shutdown, origin| {
+                            let url =
+                                url::Url::parse(origin).map_err(|_| "Invalid preview origin.")?;
+                            let owns_host = wake.live.manifest().is_some_and(|manifest| {
+                                manifest.services.get(&wake_name).is_some_and(|service| {
+                                    service
+                                        .hosts
+                                        .iter()
+                                        .any(|host| Some(host.as_str()) == url.host_str())
+                                })
+                            });
+                            if !owns_host {
+                                return Err(
+                                    "Restart requires a registered preview hostname.".to_owned()
+                                );
+                            }
+                            let result = wake.wake_stack(shutdown)?;
+                            loop {
+                                match result.recv_timeout(Duration::from_millis(100)) {
+                                    Ok(result) => return result,
+                                    Err(mpsc::RecvTimeoutError::Timeout)
+                                        if !*wake.live.events.stopping.borrow() => {}
+                                    Err(_) => return Err("devhost is shutting down".to_owned()),
+                                }
+                            }
+                        }),
+                    }),
                 })?;
                 self.servers.insert(name.clone(), server);
             }

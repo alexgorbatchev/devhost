@@ -615,6 +615,21 @@ export const screens = [
     ]
   },
   {
+    "name": "Stack timed out",
+    "file": "stack-timed-out.webp",
+    "width": 1000,
+    "height": 640,
+    "parts": [
+      {
+        "code": "P20",
+        "x": 116,
+        "y": 0,
+        "width": 768,
+        "height": 640
+      }
+    ]
+  },
+  {
     "name": "Unknown address",
     "file": "unknown-address.webp",
     "width": 1000,

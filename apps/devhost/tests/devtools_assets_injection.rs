@@ -96,6 +96,7 @@ fn injection_preserves_legacy_bytes_decodes_compression_and_accepts_large_docume
         get_recovery: None,
         restart: None,
         worktrees: None,
+        idle: None,
     })
     .unwrap();
     let agent = test_agent();
@@ -809,6 +810,7 @@ fn document_injection_and_recovery_proxy() {
                 Ok(())
             }
         })),
+        idle: None,
         worktrees: Some(Arc::new(|_req| {
             Response::builder()
                 .status(StatusCode::OK)
@@ -1132,6 +1134,7 @@ fn document_injection_and_recovery_proxy() {
         get_recovery: None,
         restart: None,
         worktrees: None,
+        idle: None,
     })
     .expect("start plain proxy");
     let (st, _, unavail) = read_response_bytes(
@@ -1157,6 +1160,7 @@ fn document_injection_and_recovery_proxy() {
         })),
         restart: None,
         worktrees: None,
+        idle: None,
     })
     .expect("minimal recovery proxy");
     let min_url = format!("http://127.0.0.1:{}/", minimal_recovery.port());
@@ -1269,6 +1273,7 @@ fn document_injection_rewrites_chunked_html_and_strips_hop_headers() {
         get_recovery: None,
         restart: None,
         worktrees: None,
+        idle: None,
     })
     .expect("start DocumentInjectionServer");
 

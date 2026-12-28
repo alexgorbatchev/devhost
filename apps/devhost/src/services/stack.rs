@@ -142,6 +142,7 @@ pub struct StartStackOptions {
     pub debug_caddy: bool,
     pub shutdown_grace_period: Option<Duration>,
     pub idle_timeout: Option<Duration>,
+    pub idle_detach: Option<Arc<AtomicBool>>,
     pub install_signal_handlers: bool,
     pub external_cancel: Option<Arc<AtomicBool>>,
     pub external_signal: Option<Arc<AtomicI32>>,

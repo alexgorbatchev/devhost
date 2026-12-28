@@ -45,11 +45,17 @@ impl ActivityTracker {
         }
     }
 
-    pub(crate) fn is_idle(&self, timeout: Duration) -> bool {
+    pub(crate) fn idle_for(&self) -> Option<Duration> {
         let state = self.0.lock().expect("activity state");
-        state.connections == 0
-            && state.chat_turns == 0
-            && state.last.is_some_and(|last| last.elapsed() >= timeout)
+        state
+            .last
+            .filter(|_| state.connections == 0 && state.chat_turns == 0)
+            .map(|last| last.elapsed())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn is_idle(&self, timeout: Duration) -> bool {
+        self.idle_for().is_some_and(|elapsed| elapsed >= timeout)
     }
 }
 
@@ -94,6 +100,10 @@ pub(crate) enum RuntimeRequest {
         result: mpsc::Sender<Result<(), String>>,
     },
     RestartStack {
+        result: mpsc::Sender<Result<(), String>>,
+    },
+    Wake {
+        shutdown: u64,
         result: mpsc::Sender<Result<(), String>>,
     },
     Restart {
@@ -205,6 +215,17 @@ impl RuntimeHandle {
         let (result, receiver) = mpsc::channel();
         self.requests
             .send(RuntimeRequest::RestartStack { result })
+            .map_err(|_| "devhost is shutting down".to_owned())?;
+        Ok(receiver)
+    }
+
+    pub(crate) fn wake_stack(
+        &self,
+        shutdown: u64,
+    ) -> Result<mpsc::Receiver<Result<(), String>>, String> {
+        let (result, receiver) = mpsc::channel();
+        self.requests
+            .send(RuntimeRequest::Wake { shutdown, result })
             .map_err(|_| "devhost is shutting down".to_owned())?;
         Ok(receiver)
     }

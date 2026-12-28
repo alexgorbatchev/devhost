@@ -120,11 +120,11 @@
   },
   "P01": {
     "src/statusPages/components/RecoveryPage.tsx#export function RecoveryPage(": "e63c6b866246",
-    "src/statusPages/components/StatusFrame.tsx": "67dcd3738396"
+    "src/statusPages/components/StatusFrame.tsx": "41562f7e42ae"
   },
   "P02": {
     "src/statusPages/components/RecoveryPage.tsx#export function RecoveryPage(": "e63c6b866246",
-    "src/statusPages/components/StatusFrame.tsx": "67dcd3738396"
+    "src/statusPages/components/StatusFrame.tsx": "41562f7e42ae"
   },
   "P03": {
     "src/statusPages/components/RecoveryLogs.tsx": "04f0ee30f996",
@@ -135,10 +135,10 @@
   },
   "P05": {
     "src/statusPages/components/StatusPage.tsx#{data.kind === \"not-found\" && (": "bc19f3062bf2",
-    "src/statusPages/components/StatusFrame.tsx": "67dcd3738396"
+    "src/statusPages/components/StatusFrame.tsx": "41562f7e42ae"
   },
   "P06": {
-    "src/statusPages/components/StatusFrame.tsx": "67dcd3738396"
+    "src/statusPages/components/StatusFrame.tsx": "41562f7e42ae"
   },
   "P07": {
     "src/statusPages/components/StackDirectoryPage.tsx#<header className=": "bbc0e6b0f7ae"
@@ -180,6 +180,9 @@
   },
   "P19": {
     "src/statusPages/components/AgentActivityPage.tsx#function ActivityToolCall({": "49eed701e806"
+  },
+  "P20": {
+    "src/statusPages/components/IdleShutdownPage.tsx": "18aeb346ea92"
   },
   "S01": {
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#export function ServiceStatusPanel(": "a36b223a4bd6",

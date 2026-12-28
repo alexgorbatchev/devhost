@@ -10,7 +10,7 @@ export function createRecoveryClient(
     const headers = new Headers({ "X-Devhost-Recovery": action });
     if (body !== undefined) headers.set("Content-Type", "application/json");
     const response = await request(pageURL, {
-      method: action === "restart" || body !== undefined ? "POST" : "GET",
+      method: action === "restart" || action.startsWith("wake-") || body !== undefined ? "POST" : "GET",
       cache: "no-store",
       headers,
       body,
@@ -33,8 +33,8 @@ export function createRecoveryClient(
     async probe(signal) {
       return (await send("probe", signal)).status === 204;
     },
-    async restart(signal) {
-      await send("restart", signal);
+    async restart(signal, shutdown) {
+      await send(shutdown === undefined ? "restart" : `wake-${shutdown}`, signal);
     },
     async switchWorktree(selection, signal) {
       await send("worktrees", signal, JSON.stringify(selection));

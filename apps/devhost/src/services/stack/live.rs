@@ -60,6 +60,7 @@ struct ServiceState {
 #[derive(Default, Clone)]
 struct View {
     manifest: Option<ResolvedManifest>,
+    idle: Option<crate::statuspage::IdleShutdown>,
     starting: bool,
     services: BTreeMap<String, ServiceState>,
     repositories: Vec<crate::devtools::WorktreeRepository>,
@@ -119,6 +120,14 @@ pub(crate) struct LiveState {
 }
 
 impl LiveState {
+    pub fn idle(&self) -> Option<crate::statuspage::IdleShutdown> {
+        self.view.read().expect("live view").idle.clone()
+    }
+
+    pub fn set_idle(&self, idle: Option<crate::statuspage::IdleShutdown>) {
+        self.view.write().expect("live view").idle = idle;
+    }
+
     pub fn set_config_path(&self, path: Option<PathBuf>) {
         self.view.write().expect("live view").config_path = path;
     }
@@ -492,6 +501,7 @@ impl LiveState {
             ),
             services: Vec::new(),
         };
+        let idle = view.idle.is_some();
         thread::scope(|scope| {
             let probes: Vec<_> = ordered_manifest_service_names(manifest)
                 .into_iter()
@@ -513,6 +523,12 @@ impl LiveState {
                             since: state.map(|state| state.since.clone()).unwrap_or_default(),
                             ..Default::default()
                         };
+                        if idle && is_managed_service(service) {
+                            info.state = "not-started".to_owned();
+                            info.port = None;
+                            info.restarting = false;
+                            return info;
+                        }
                         let exit = state
                             .and_then(|state| state.process.as_ref())
                             .and_then(|process| *process.exit.0.lock().expect("exit state"));

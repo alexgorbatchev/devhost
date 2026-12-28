@@ -58,7 +58,7 @@ export const recoverySchema = worktreesSchema.extend({
 });
 
 export const statusPageSchema = z.object({
-  kind: z.enum(["recovery", "not-found", "unavailable", "stacks", "files", "previews", "agent-activity"]),
+  kind: z.enum(["recovery", "idle", "not-found", "unavailable", "stacks", "files", "previews", "agent-activity"]),
   status: z.number(),
   title: z.string(),
   message: z.string(),
@@ -67,6 +67,14 @@ export const statusPageSchema = z.object({
     .nullish()
     .transform((routes) => routes ?? []),
   recovery: recoverySchema.nullish(),
+  idle: z
+    .object({
+      stack: z.string(),
+      lastActivity: z.number(),
+      stoppedAt: z.number(),
+      timeoutMillis: z.number(),
+    })
+    .optional(),
   query: z.string().optional(),
   files: z
     .object({

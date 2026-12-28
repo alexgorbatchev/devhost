@@ -105,6 +105,27 @@ impl Store {
         }
         Ok(self.tasks.token())
     }
+    pub(crate) fn close_idle_sessions(&self) -> Result<(), String> {
+        let sessions = {
+            let mut sessions = self.sessions.lock().expect("chat sessions");
+            if sessions.is_empty() {
+                return Ok(());
+            }
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|error| format!("close idle chats: {error}"))?;
+            (std::mem::take(&mut *sessions), runtime)
+        };
+        let (sessions, runtime) = sessions;
+        runtime.block_on(async {
+            for session in sessions.into_values() {
+                session.close(false).await;
+            }
+        });
+        Ok(())
+    }
+
     pub(crate) async fn shutdown(&self) {
         let sessions: Vec<_> = {
             let sessions = self.sessions.lock().expect("chat sessions");

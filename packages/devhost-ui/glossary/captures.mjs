@@ -906,6 +906,12 @@ const captures = drawAfresh({
         .click();
     },
   },
+  P20: {
+    source: pages("IdleShutdownPage.tsx"),
+    path: "/pages/idle",
+    target: "main",
+    viewport: { width: 780, height: 468 },
+  },
 });
 
 /** A window for the Screens tab, photographed once every part on it shows. */
@@ -964,6 +970,7 @@ const screens = {
   "Starting page": page("starting", ["P01"]),
   "Recovery page": page("exited", ["P02", "P03"]),
   "Recovery with worktrees": page("worktrees", ["P04"], { viewport: { width: 1000, height: 1000 } }),
+  "Stack timed out": page("idle", ["P20"]),
   "Unknown address": page("not-found", ["P05"]),
   "Unavailable page": page("unavailable", ["P06"]),
   "Stack directory": page("stacks", ["P07", "P08", "P10"], { viewport: { width: 1000, height: 800 } }),

@@ -378,11 +378,72 @@ fn routed_traffic_renews_idle_shutdown_and_negative_timeout_disables_it() {
             assert!(!log.contains("Idle timeout enabled"), "{log}");
         } else {
             wait_until(|| process.0.try_wait().unwrap().is_some());
+            assert!(process.0.wait().unwrap().success());
             assert!(
                 fs::read_to_string(project.join("lifecycle.log"))
                     .unwrap()
                     .contains("Idle timeout of 1s reached")
             );
+            assert!(!procid::is_process_alive(pid));
+            assert!(std::net::TcpStream::connect(("127.0.0.1", port)).is_err());
+            let mut response = routed(&runtime, name, "");
+            assert_eq!(response.status(), 503);
+            assert_eq!(response.headers()["Cache-Control"], "no-store");
+            let document = response_text(&runtime, name, &mut response);
+            let data = document
+                .split_once("<script id=\"devhost-status-data\" type=\"application/json\">")
+                .unwrap()
+                .1
+                .split_once("</script>")
+                .unwrap()
+                .0;
+            let data: Value = serde_json::from_str(data).unwrap();
+            assert_eq!(data["kind"], "idle");
+            let idle = &data["idle"];
+            assert_eq!(idle["stack"], name);
+            assert_eq!(idle["timeoutMillis"], 1000);
+            let stopped = idle["stoppedAt"].as_u64().unwrap();
+            let last_activity = idle["lastActivity"].as_u64().unwrap();
+            assert!(stopped >= last_activity + 1000);
+            let host = format!("{name}.localhost:{}", runtime.settings.http_port);
+            let preview = format!(
+                "http://127.0.0.1:{}/note.txt?filter=open",
+                runtime.settings.http_port
+            );
+            let wake = |origin: &str, action: &str| {
+                client()
+                    .post(&preview)
+                    .config()
+                    .timeout_global(Some(Duration::from_secs(10)))
+                    .build()
+                    .header("Host", &host)
+                    .header("Origin", origin)
+                    .header("X-Devhost-Recovery", action)
+                    .send("")
+                    .unwrap()
+            };
+            let same_origin = format!("http://{host}");
+            let action = format!("wake-{stopped}");
+            assert_eq!(wake("https://other.localhost", &action).status(), 403);
+            assert_eq!(wake(&same_origin, "wake-0").status(), 409);
+            assert_eq!(launches(&project), [pid]);
+            fs::remove_file(project.join("healthy")).unwrap();
+            let mut failure = wake(&same_origin, &action);
+            assert_eq!(failure.status(), 503);
+            let failure = failure.body_mut().read_to_string().unwrap();
+            assert!(failure.contains("worker"), "{failure}");
+            assert_eq!(routed(&runtime, name, "").status(), 503);
+            assert!(!procid::is_process_alive(launches(&project)[1]));
+            fs::write(project.join("healthy"), "ready").unwrap();
+            assert_eq!(wake(&same_origin, &action).status(), 204);
+            let mut page = client().get(&preview).header("Host", &host).call().unwrap();
+            assert_eq!(page.status(), 200);
+            assert_eq!(
+                page.body_mut().read_to_string().unwrap(),
+                "recovered worker"
+            );
+            assert_eq!(launches(&project).len(), 3);
+            stop(&runtime, &project, &mut process);
         }
         assert!(!procid::is_process_alive(pid));
         assert!(std::net::TcpStream::connect(("127.0.0.1", port)).is_err());

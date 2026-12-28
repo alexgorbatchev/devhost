@@ -1262,3 +1262,60 @@ fn detached_remote_stack_uses_verified_https_backend_and_stops_cleanly() {
         .contains("detached content")
     );
 }
+
+#[test]
+fn idle_remote_preview_keeps_its_host_and_restarts_on_the_same_route() {
+    let relay = Relay::start();
+    let machine = Machine::with_http(&relay, false);
+    let mut stack = machine.spawn_with_args("idle-preview", &["--detach", "--idle-timeout", "2s"]);
+    let host = "idle-preview.preview.example.test";
+    let target = "/note.txt?filter=open";
+    let port = relay.reverse_port;
+    wait(|| stack.child.try_wait().unwrap().is_some());
+    assert!(stack.child.wait().unwrap().success(), "{}", stack.logs());
+    assert!(request(port, "GET", host, target).ends_with("idle-preview content"));
+
+    wait(|| {
+        caddy::stacks::read_live_stacks(&machine.root.path().join("state/caddy"))
+            .unwrap()
+            .iter()
+            .any(|stack| stack.name == "idle-preview" && stack.idle)
+    });
+    let page = request(port, "GET", host, target);
+    assert!(
+        page.starts_with("HTTP/1.1 503"),
+        "{}",
+        page.lines().next().unwrap_or("")
+    );
+    let (_, data) = page
+        .split_once("<script id=\"devhost-status-data\" type=\"application/json\">")
+        .unwrap();
+    let data: serde_json::Value =
+        serde_json::from_str(data.split_once("</script>").unwrap().0).unwrap();
+    assert_eq!(data["idle"]["stack"], "idle-preview");
+    let shutdown = data["idle"]["stoppedAt"].as_u64().unwrap();
+
+    let wake = request_headers(
+        port,
+        "POST",
+        host,
+        target,
+        &format!(
+            "Origin: https://{host}\r\nSec-Fetch-Site: same-origin\r\nX-Devhost-Recovery: wake-{shutdown}\r\n"
+        ),
+    );
+    assert!(wake.starts_with("HTTP/1.1 204"), "{wake}");
+    assert!(request(port, "GET", host, target).ends_with("idle-preview content"));
+
+    let stopped = machine
+        .command(&stack.project)
+        .arg("stop")
+        .output()
+        .unwrap();
+    assert!(
+        stopped.status.success(),
+        "{}",
+        String::from_utf8_lossy(&stopped.stderr)
+    );
+    machine.wait_stopped();
+}

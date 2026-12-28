@@ -126,6 +126,7 @@ enabled = false
 # `idleTimeout` sets the automatic idle shutdown duration (e.g. 30s, 1m, 1h).
 # The stack shuts down after this long with no routed Caddy traffic, no open toolbar
 # connections, and no chat turn in progress. `--idle-timeout` and `DEVHOST_IDLE_TIMEOUT` override it.
+# The preview URL shows when the stack stopped and offers Restart stack.
 # - string (e.g. "1h"): enable auto-shutdown after the given duration.
 # - empty/negative/0 (default): disable auto-shutdown.
 # idleTimeout = "1h"

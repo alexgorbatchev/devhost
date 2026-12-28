@@ -111,6 +111,18 @@ const pages = {
     logs: recovery.logs.slice(0, 1),
   }),
   exited: recoveryPage(recovery),
+  idle: {
+    kind: "idle",
+    status: 503,
+    title: "Stack timed out",
+    message: "",
+    idle: {
+      stack: "fernhill",
+      lastActivity: Date.parse("2026-03-12T09:02:00Z"),
+      stoppedAt: Date.parse("2026-03-12T10:02:00Z"),
+      timeoutMillis: 3_600_000,
+    },
+  },
   worktrees: recoveryPage({ ...recovery, repositories: [repository] }),
   stacks: { kind: "stacks", status: 200, title: "Running stacks", message: "", query: "", stacks: [running, silent] },
   "no-stacks": { kind: "stacks", status: 200, title: "Running stacks", message: "", query: "", stacks: [] },

@@ -4,7 +4,7 @@ description: Use when running devhost, serving static files or Markdown, launchi
 author: alexgorbatchev
 metadata:
   created_on: 2026-06-26 14:23
-  last_modified: 2026-12-27 01:47
+  last_modified: 2026-12-28 14:57
   status: current
 ---
 
@@ -83,6 +83,8 @@ Saving the manifest or an include hot-reloads every setting. `configuration relo
 ## Recovery and browser tools
 
 A failing service leaves the stack running; its routed URL shows status, logs and **Restart**. **Restart Stack** relaunches managed services with fresh automatic ports; fixed-port conflicts need the port freed. `https://devhost.localhost/` lists running stacks. Toolbar features (chat with a coding agent, page annotations, worktree picker, config editor, resource readouts, third-party devtools launchers) are configured under `[devtools.*]` and `[worktrees]`; see the [devtools guide](https://alexgorbatchev.github.io/devhost/guides/devtools/) and [setup](references/setup.md#4-git-worktree-selection). The full documentation is at <https://alexgorbatchev.github.io/devhost/>.
+
+A routed stack that reaches its idle timeout stops its managed services and releases their ports. Its preview URL shows the last activity, shutdown time and configured timeout while the supervisor is running. **Restart stack** repeats the original launch in the background and reopens the same URL. A foreground launch exits 0 at timeout, and `devhost stack info` reports the idle stack with exit 1. A new `devhost start` replaces the idle launch, and `devhost stop` removes the timeout page and frees the hostname.
 
 ## Contributing fixes
 

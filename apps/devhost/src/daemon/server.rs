@@ -109,6 +109,7 @@ struct HostedStack {
     remote: AtomicBool,
     spec: StoredLaunchSpec,
     cancel: Arc<AtomicBool>,
+    idle_detached: Arc<AtomicBool>,
     signal: Arc<AtomicI32>,
     finished: Arc<(Mutex<Option<StackOutcome>>, Condvar)>,
     join_handle: Mutex<Option<JoinHandle<()>>>,
@@ -120,6 +121,10 @@ impl HostedStack {
             .signal
             .compare_exchange(0, sig, Ordering::SeqCst, Ordering::SeqCst);
         self.cancel.store(true, Ordering::SeqCst);
+    }
+
+    fn foreground_finished(&self) -> bool {
+        self.idle_detached.load(Ordering::Acquire) || self.outcome().is_some()
     }
 
     fn outcome(&self) -> Option<StackOutcome> {
@@ -724,6 +729,16 @@ fn handle_start(
     wait_for_ready: bool,
     attach_output: bool,
 ) {
+    if let Err(message) = replace_idle_stack(state, &spec) {
+        let _ = write_frame(
+            stream,
+            &ServerEvent::Error {
+                message,
+                draining: false,
+            },
+        );
+        return;
+    }
     let client_output = attach_output.then(ClientOutputQueue::new);
     let (ready_tx, ready_rx) = if wait_for_ready {
         let (tx, rx) = mpsc::channel();
@@ -801,7 +816,7 @@ fn handle_start(
                 .get_ref()
                 .set_read_timeout(Some(Duration::from_millis(100)));
             loop {
-                if watcher_done.load(Ordering::Relaxed) || watcher_stack.outcome().is_some() {
+                if watcher_done.load(Ordering::Relaxed) || watcher_stack.foreground_finished() {
                     break;
                 }
                 match reader.read_frame::<Request>() {
@@ -811,7 +826,7 @@ fn handle_start(
                     Ok(Some(_)) => {}
                     Ok(None) => {
                         if !watcher_done.load(Ordering::Relaxed)
-                            && watcher_stack.outcome().is_none()
+                            && !watcher_stack.foreground_finished()
                         {
                             watcher_stack.request_stop(libc::SIGHUP);
                         }
@@ -826,7 +841,7 @@ fn handle_start(
                         ) => {}
                     Err(_) => {
                         if !watcher_done.load(Ordering::Relaxed)
-                            && watcher_stack.outcome().is_none()
+                            && !watcher_stack.foreground_finished()
                         {
                             watcher_stack.request_stop(libc::SIGHUP);
                         }
@@ -836,22 +851,34 @@ fn handle_start(
             }
         });
 
-        if let Some(queue) = client_output
-            && client_output::forward(&queue, stream, || hosted.outcome().is_some()).is_err()
+        if let Some(queue) = &client_output
+            && client_output::forward(queue, stream, || hosted.foreground_finished()).is_err()
+            && !hosted.foreground_finished()
         {
             hosted.request_stop(libc::SIGHUP);
         }
-        let outcome = hosted
-            .wait_finished(Duration::from_secs(60))
-            .unwrap_or(StackOutcome {
-                exit_code: 1,
-                failure: Some(FailureWire {
-                    message: "stack exited without reporting an outcome".to_owned(),
-                    summary: None,
-                    hint: None,
-                }),
+        let outcome = if hosted.idle_detached.load(Ordering::Acquire) {
+            if let Some(queue) = &client_output {
+                queue.detach();
+            }
+            StackOutcome {
+                exit_code: 0,
+                failure: None,
                 overlap: None,
-            });
+            }
+        } else {
+            hosted
+                .wait_finished(Duration::from_secs(60))
+                .unwrap_or(StackOutcome {
+                    exit_code: 1,
+                    failure: Some(FailureWire {
+                        message: "stack exited without reporting an outcome".to_owned(),
+                        summary: None,
+                        hint: None,
+                    }),
+                    overlap: None,
+                })
+        };
         stop_reader.store(true, Ordering::Relaxed);
         let _ = stream.shutdown(std::net::Shutdown::Read);
         let daemon_exiting = state.try_begin_shutdown_if_idle(1, false);
@@ -953,6 +980,41 @@ fn handle_start(
             }
         }
     }
+}
+
+fn replace_idle_stack(state: &DaemonState, spec: &StoredLaunchSpec) -> Result<(), String> {
+    let LaunchKind::Manifest { manifest_path, .. } = &spec.kind else {
+        return Ok(());
+    };
+    let manifest = paths::manifest_identity(manifest_path);
+    let Some(record) = caddy::stacks::read_live_stacks(&state.caddy_dir)?
+        .into_iter()
+        .find(|stack| {
+            stack.idle
+                && stack.pid == state.pid
+                && paths::manifest_identity(Path::new(&stack.manifest_path)) == manifest
+        })
+    else {
+        return Ok(());
+    };
+    let existing = state
+        .inner
+        .lock()
+        .expect("daemon inner lock")
+        .stacks
+        .get(&record.stack_id)
+        .cloned();
+    if let Some(existing) = existing {
+        existing.request_stop(libc::SIGTERM);
+        let outcome = existing
+            .wait_finished(restart_stop_timeout(1))
+            .ok_or("timed-out stack is still stopping")?;
+        existing.join_if_done();
+        if let Some(failure) = outcome.failure {
+            return Err(failure.message);
+        }
+    }
+    Ok(())
 }
 
 fn handle_start_replaced(
@@ -1174,6 +1236,7 @@ fn spawn_hosted_stack(
         remote: AtomicBool::new(initial_remote),
         spec: spec.clone(),
         cancel: cancel.clone(),
+        idle_detached: Arc::new(AtomicBool::new(false)),
         signal: signal.clone(),
         finished: finished.clone(),
         join_handle: Mutex::new(None),
@@ -1359,6 +1422,7 @@ fn run_hosted_stack(
                     debug_caddy,
                     shutdown_grace_period: None,
                     idle_timeout: idle_timeout_ms.map(Duration::from_millis),
+                    idle_detach: Some(hosted.idle_detached.clone()),
                     install_signal_handlers: false,
                     external_cancel: Some(hosted.cancel.clone()),
                     external_signal: Some(hosted.signal.clone()),
@@ -1414,6 +1478,7 @@ fn run_hosted_stack(
                     debug_caddy: false,
                     shutdown_grace_period: None,
                     idle_timeout: None,
+                    idle_detach: None,
                     install_signal_handlers: false,
                     external_cancel: Some(hosted.cancel.clone()),
                     external_signal: Some(hosted.signal.clone()),
@@ -1473,6 +1538,7 @@ fn run_hosted_stack(
                     debug_caddy: false,
                     shutdown_grace_period: None,
                     idle_timeout: None,
+                    idle_detach: None,
                     install_signal_handlers: false,
                     external_cancel: Some(hosted.cancel.clone()),
                     external_signal: Some(hosted.signal.clone()),
