@@ -1,16 +1,16 @@
 WEBVTT
 
-00:00.350 --> 00:04.390
+00:00.350 --> 00:04.158
 Optional devtools put your stack's logs and controls inside the page.
 
-00:04.840 --> 00:08.369
-Hover the log minimap for real-time output from your services.
+00:04.608 --> 00:08.184
+Click Logs for a full-screen view of live output from your services.
 
-00:10.042 --> 00:14.918
+00:12.755 --> 00:16.702
 The Services panel lists every service, each with a restart control.
 
-00:17.087 --> 00:20.802
+00:20.697 --> 00:24.412
 Search your Git worktrees without leaving the page.
 
-00:26.299 --> 00:29.689
+00:27.203 --> 00:30.593
 TanStack Query's own devtools open from the same toolbar.

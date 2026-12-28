@@ -103,8 +103,6 @@ The **Worktrees** button switches the stack to another Git checkout; see [Git wo
 
 ## Service logs
 
-The recording above shows the previous log strip.
-
 Click the terminal icon (**Logs**) in the toolbar to open a full-screen overlay with live output from every service. It opens at the latest line and follows new output while you stay at the bottom. Scroll up to read earlier lines. Each line shows its service name, preserves terminal colors, and marks error output. Press **Escape** or click **Close** to return to the page.
 
 The button is enabled by default. To hide it, set:

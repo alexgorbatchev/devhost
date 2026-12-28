@@ -15,8 +15,8 @@
       top: 180px;
     }
     .devtools-logs {
-      left: 240px;
-      top: 276px;
+      right: 240px;
+      top: 552px;
     }
     .devtools-services {
       left: 240px;
@@ -44,6 +44,7 @@
             src="assets/footage/devtools-logs-footage.mp4"
             data-footage="overview-1"
             data-footage-from="0.8"
+            data-footage-to="5"
             data-start="0"
             data-duration="2.3"
             data-track-index="2"
@@ -105,20 +106,22 @@
         0,
       );
       pop("#devtools-tag", 0.12);
-      // "real-time logs": the camera pushes into the corner where the log lines start.
+      // "real-time logs": the camera moves from the toolbar into the first rows of the overlay.
+      tl.to("#devtools-tag", { opacity: 0, duration: 0.16 }, 0.53);
       tl.fromTo(
         "#devtools-camera",
-        { scale: 1, transformOrigin: "0% 100%" },
+        { scale: 1, transformOrigin: "0% 0%" },
         { scale: 2, duration: 0.75, ease: "expo.inOut" },
         0.53,
       );
       pop("#devtools-logs", 1.31);
       // "service controls": the panel opens above the toolbar, clear of the labels.
+      tl.to("#devtools-logs", { opacity: 0, duration: 0.12 }, 2.18);
       tl.set("#devtools-camera", { transformOrigin: "55% 100%" }, 2.3);
       pop("#devtools-services", 2.35);
       // "TanStack Query devtools are one click away."
       tl.to("#devtools-camera", { scale: 1, duration: 0.34, ease: "expo.out" }, 4.4);
-      tl.to(["#devtools-tag", "#devtools-logs", "#devtools-services"], { opacity: 0, duration: 0.16 }, 4.36);
+      tl.to("#devtools-services", { opacity: 0, duration: 0.16 }, 4.24);
       pop("#devtools-query", 4.58);
       window.__timelines["04-devtools"] = tl;
     }

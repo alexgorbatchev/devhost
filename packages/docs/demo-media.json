@@ -8,9 +8,9 @@
       "bytes": 2264823
     },
     "devtools.mp4": {
-      "asset": "devtools-68dc6072e7cbaa05.mp4",
-      "sha256": "68dc6072e7cbaa05e175f1bb586ad795a17a20bb843d82b3b3155ff391c776d3",
-      "bytes": 2448263
+      "asset": "devtools-eef129bd887593c0.mp4",
+      "sha256": "eef129bd887593c01d793260da77ced7e0b77d49b44fd72a8cc7d52f944b3dcf",
+      "bytes": 1985752
     },
     "docker-backed-services.mp4": {
       "asset": "docker-backed-services-c48eb4cad5ddab7e.mp4",
@@ -38,9 +38,9 @@
       "bytes": 1438414
     },
     "promo.mp4": {
-      "asset": "promo-57f2791eadec5349.mp4",
-      "sha256": "57f2791eadec534980f36ca00192bdca0437314502a1a987035fa8c660267be6",
-      "bytes": 4073217
+      "asset": "promo-b36531d384a27026.mp4",
+      "sha256": "b36531d384a2702669cc073cb7b14caf34047e7249d772653e67ae5799fe5e56",
+      "bytes": 3959979
     },
     "react-highlight.mp4": {
       "asset": "react-highlight-e517f7976c5f24f3.mp4",

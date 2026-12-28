@@ -498,8 +498,8 @@
       {
         "id": "intro",
         "path": "assets/audio/voice/devtools/intro.mp3",
-        "requestSha256": "7c8094d53a1e1bf2eb23e0c42059ba0110078431ae7bb87448aecd5358cdd7cb",
-        "duration": 4.040272,
+        "requestSha256": "3434810c1b6fceb309c570c91f7500f85b01884eebddc34ef37e0817c3fbfab9",
+        "duration": 3.808073,
         "words": [
           {
             "text": "Optional",
@@ -509,173 +509,183 @@
           {
             "text": "devtools",
             "start": 0.453,
-            "end": 0.94
+            "end": 0.917
           },
           {
             "text": "put",
-            "start": 0.998,
-            "end": 1.138
+            "start": 0.964,
+            "end": 1.091
           },
           {
             "text": "your",
-            "start": 1.184,
-            "end": 1.3
+            "start": 1.126,
+            "end": 1.242
           },
           {
             "text": "stack's",
-            "start": 1.335,
+            "start": 1.289,
             "end": 1.649
           },
           {
             "text": "logs",
-            "start": 1.695,
-            "end": 1.962
+            "start": 1.718,
+            "end": 2.078
           },
           {
             "text": "and",
-            "start": 1.997,
-            "end": 2.067
+            "start": 2.101,
+            "end": 2.183
           },
           {
             "text": "controls",
-            "start": 2.101,
-            "end": 2.485
+            "start": 2.229,
+            "end": 2.624
           },
           {
             "text": "inside",
-            "start": 2.531,
-            "end": 2.856
+            "start": 2.682,
+            "end": 3.03
           },
           {
             "text": "the",
-            "start": 2.879,
-            "end": 2.949
+            "start": 3.065,
+            "end": 3.135
           },
           {
             "text": "page.",
-            "start": 2.984,
-            "end": 4.04
+            "start": 3.17,
+            "end": 3.808
           }
         ]
       },
       {
         "id": "overview-1",
         "path": "assets/audio/voice/devtools/overview-1.mp3",
-        "requestSha256": "1424a690cf91891778ac017e99ae2a7e2484c204a0782630d78537be42a27a20",
-        "duration": 3.529433,
+        "requestSha256": "6ef879c54846c465110046876e52c83126e07c82fef583c569eb5f65ad905ce4",
+        "duration": 3.575873,
         "words": [
           {
-            "text": "Hover",
+            "text": "Click",
             "start": 0,
-            "end": 0.337
+            "end": 0.279
           },
           {
-            "text": "the",
-            "start": 0.395,
-            "end": 0.464
-          },
-          {
-            "text": "log",
-            "start": 0.522,
-            "end": 0.731
-          },
-          {
-            "text": "minimap",
-            "start": 0.789,
-            "end": 1.184
+            "text": "Logs",
+            "start": 0.36,
+            "end": 0.627
           },
           {
             "text": "for",
-            "start": 1.242,
+            "start": 0.673,
+            "end": 0.789
+          },
+          {
+            "text": "a",
+            "start": 0.836,
+            "end": 0.859
+          },
+          {
+            "text": "full-screen",
+            "start": 0.906,
             "end": 1.37
           },
           {
-            "text": "real-time",
-            "start": 1.451,
-            "end": 1.927
+            "text": "view",
+            "start": 1.416,
+            "end": 1.556
+          },
+          {
+            "text": "of",
+            "start": 1.602,
+            "end": 1.66
+          },
+          {
+            "text": "live",
+            "start": 1.741,
+            "end": 1.95
           },
           {
             "text": "output",
-            "start": 1.962,
-            "end": 2.31
+            "start": 1.985,
+            "end": 2.299
           },
           {
             "text": "from",
-            "start": 2.357,
-            "end": 2.473
+            "start": 2.334,
+            "end": 2.45
           },
           {
             "text": "your",
-            "start": 2.519,
-            "end": 2.624
+            "start": 2.496,
+            "end": 2.601
           },
           {
             "text": "services.",
-            "start": 2.67,
-            "end": 3.529
+            "start": 2.635,
+            "end": 3.576
           }
         ]
       },
       {
         "id": "overview-2",
         "path": "assets/audio/voice/devtools/overview-2.mp3",
-        "requestSha256": "55a03a0fb67cb8b6a59299ac64ec352e004ff18e2f56323c4f53f8b9d25cd627",
-        "duration": 4.87619,
+        "requestSha256": "1093a9acd8bcf69396fb9a5ec74dc7db6612f49db96a0f729a3f6b07505b7dd8",
+        "duration": 3.947392,
         "words": [
           {
             "text": "The",
             "start": 0,
-            "end": 0.163
+            "end": 0.151
           },
           {
             "text": "Services",
-            "start": 0.221,
-            "end": 0.639
+            "start": 0.209,
+            "end": 0.615
           },
           {
             "text": "panel",
-            "start": 0.708,
-            "end": 0.964
+            "start": 0.673,
+            "end": 0.94
           },
           {
             "text": "lists",
-            "start": 1.045,
-            "end": 1.324
+            "start": 1.022,
+            "end": 1.265
           },
           {
             "text": "every",
-            "start": 1.382,
-            "end": 1.567
+            "start": 1.324,
+            "end": 1.521
           },
           {
             "text": "service,",
-            "start": 1.637,
-            "end": 2.194
+            "start": 1.591,
+            "end": 2.101
           },
           {
             "text": "each",
-            "start": 2.345,
-            "end": 2.601
+            "start": 2.229,
+            "end": 2.45
           },
           {
             "text": "with",
-            "start": 2.659,
-            "end": 2.798
+            "start": 2.496,
+            "end": 2.612
           },
           {
             "text": "a",
-            "start": 2.833,
-            "end": 2.856
+            "start": 2.647,
+            "end": 2.682
           },
           {
             "text": "restart",
-            "start": 2.926,
-            "end": 3.332
+            "start": 2.74,
+            "end": 3.135
           },
           {
             "text": "control.",
-            "start": 3.367,
-            "end": 4.876
+            "start": 3.17,
+            "end": 3.947
           }
         ]
       },

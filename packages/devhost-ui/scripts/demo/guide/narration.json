@@ -19,7 +19,7 @@
     "devtools": {
       "intro": "Optional devtools put your stack's logs and controls inside the page.",
       "clips": [
-        { "clip": "overview-1", "text": "Hover the log minimap for real-time output from your services." },
+        { "clip": "overview-1", "text": "Click Logs for a full-screen view of live output from your services." },
         { "clip": "overview-2", "text": "The Services panel lists every service, each with a restart control." },
         { "clip": "overview-3", "text": "Search your Git worktrees without leaving the page." },
         { "clip": "query-1", "text": "TanStack Query's own devtools open from the same toolbar." }
