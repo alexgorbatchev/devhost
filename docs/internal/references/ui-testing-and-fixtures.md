@@ -1,6 +1,6 @@
 ---
 created_on: 2026-12-26 05:23
-last_modified: 2026-12-26 05:23
+last_modified: 2026-12-28 15:47
 status: current
 ---
 
@@ -24,6 +24,7 @@ See also: [Test artifact ownership](test-artifacts.md) and [External devtools in
   2. Any `*.browser.test.ts` file whose module queries or mutates the DOM. Build real elements; never fake `document`, elements, or browser globals in `bun test`.
 - `bunfig.toml` excludes `hooks/__tests__/` and `*.browser.test.ts` from `bun test` automatically so new browser tests require no registration. They import from `@alexgorbatchev/bun-browser-test/runtime`, `@alexgorbatchev/bun-browser-test/browser`, `@testing-library/react`, and `test-support/setupBrowserTests`.
 - Hook tests fail on any `console.error` (such as React state updates outside `act`); fix test timing instead of silencing console output.
+- `bun-browser-test` puts lazily imported modules in chunks that can reach tens of megabytes, so on a busy machine loading one can outlast Testing Library's 1-second query budget. A test that renders a component with a lazy import awaits the same `import()` before rendering (`ConfigEditorPanel.browser.test.ts`) instead of raising query timeouts; the component still runs its own import.
 - Driving real browser input:
   - Viewport is reset to 1024 × 768 in `test-support/setupBrowserTests.ts`. `test-support/hostPageUtils.ts` pins elements at explicit rectangles for exact layout and hit testing.
   - Drive hooks with real input via `userEvent` from `@alexgorbatchev/bun-browser-test/browser` (and `wheelElement` from `test-support/wheelElement.ts`) inside `await act(async () => ...)`.

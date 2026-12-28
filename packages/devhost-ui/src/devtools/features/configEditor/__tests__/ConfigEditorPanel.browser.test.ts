@@ -19,6 +19,10 @@ afterEach(() => {
 
 describe("ConfigEditorPanel", () => {
   test("saves with the platform's save shortcut while devhost's own shortcuts see an editing surface", async () => {
+    // The panel imports the TOML editor on demand, and the test build serves it in a chunk of many megabytes. Loading
+    // it first, with no deadline, keeps a slow machine's download out of the time the queries below allow.
+    await import("../createConfigEditorView");
+
     const client = createConfigEditorClient();
     const view = renderConfigEditorPanel(client);
 
