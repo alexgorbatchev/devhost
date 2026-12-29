@@ -1028,6 +1028,77 @@
           max-width: 100%;
           overflow: hidden;
         }
+        @media (width < 48rem) {
+          .dock {
+            right: env(safe-area-inset-right);
+            bottom: env(safe-area-inset-bottom);
+            max-width: calc(100vw - env(safe-area-inset-right) - env(safe-area-inset-left));
+          }
+          .dock[data-position="top-right"] {
+            top: env(safe-area-inset-top);
+          }
+          .bar:has(.mobile-badge) {
+            border: none;
+            background: transparent;
+            box-shadow: none;
+          }
+          .bar > .mobile-badge {
+            min-height: 44px;
+            align-items: end;
+            padding: 0;
+          }
+          .mobile-badge-face {
+            display: flex;
+            min-height: 27px;
+            min-width: 0;
+            align-items: center;
+            gap: var(--dh-space-3);
+            padding-inline: 6px;
+            border-radius: var(--dh-radius-md) 0 0 0;
+          }
+          .mobile-controls {
+            position: fixed;
+            right: env(safe-area-inset-right);
+            bottom: calc(46px + env(safe-area-inset-bottom));
+            display: grid;
+            width: min(263px, calc(100vw - env(safe-area-inset-right) - env(safe-area-inset-left)));
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            max-height: 60dvh;
+            overflow: auto;
+            border-radius: var(--dh-radius-md) 0 0 var(--dh-radius-md);
+          }
+          .dock[data-position="top-right"] .mobile-controls {
+            top: calc(46px + env(safe-area-inset-top));
+            bottom: auto;
+          }
+          .dock[data-position="top-right"] .mobile-badge {
+            align-items: start;
+          }
+          .dock[data-position="top-right"] .mobile-badge-face {
+            border-radius: 0 0 0 var(--dh-radius-md);
+          }
+          .mobile-controls .seg {
+            min-height: 40px;
+            border-left: 0;
+          }
+          .mobile-controls :is([data-panel="worktrees"], [data-panel="services"], .usage) {
+            grid-column: 1 / -1;
+          }
+          .mobile-controls [data-panel="worktrees"] {
+            order: -3;
+            background: var(--dh-surface-2);
+          }
+          .mobile-controls [data-panel="services"] {
+            order: -2;
+          }
+          .mobile-controls .usage {
+            order: -1;
+            border-block: 1px solid var(--dh-line);
+          }
+          .mobile-controls .seg .btn {
+            min-height: 35px;
+          }
+        }
         .seg {
           display: flex;
           flex-wrap: wrap;
@@ -2204,6 +2275,7 @@
         position: "bottom-right",
         stackName: "acme-shop",
         dockCollapsed: false,
+        mobileControlsOpen: false,
         openPanel: null,
         services: [
           { name: "web", managed: true, status: true, url: "https://shop.localhost", dirty: false, restarting: false },
@@ -2628,14 +2700,20 @@
         const panelOpen = (name) => (state.openPanel === name ? "true" : "false");
         const segments = [];
 
-        segments.push(`
-          <button class="seg tight" type="button" data-action="toggle-dock"
-            title="${state.dockCollapsed ? "Expand" : "Collapse"} devhost (${esc(state.stackName)})"
-            aria-label="${state.dockCollapsed ? "Expand" : "Collapse"} devhost toolbar">
-            <span class="logo">dh</span>${state.dockCollapsed ? "" : `<span class="stack-name">${esc(state.stackName)}</span>`}
-          </button>`);
+        const narrow = matchMedia("(width < 48rem)").matches;
+        const collapsed = !narrow && state.dockCollapsed;
+        const badgeName = narrow && state.repositories.length === 1 ? state.repositories[0].name : state.stackName;
+        const badgeLabel = narrow
+          ? `Devhost controls for ${badgeName}`
+          : `${collapsed ? "Expand" : "Collapse"} devhost toolbar`;
+        const badge = `
+          <button class="seg tight${narrow ? " mobile-badge" : ""}" type="button" data-action="toggle-dock"
+            title="${esc(badgeName)}" aria-label="${esc(badgeLabel)}" aria-expanded="${narrow ? state.mobileControlsOpen : !collapsed}">
+            ${narrow ? `<span class="frame mobile-badge-face"><span class="logo">dh</span><span class="stack-name">${esc(badgeName)}</span></span>` : `<span class="logo">dh</span>${collapsed ? "" : `<span class="stack-name">${esc(badgeName)}</span>`}`}
+          </button>`;
+        if (narrow && !state.mobileControlsOpen) return badge;
 
-        if (state.dockCollapsed) {
+        if (collapsed) {
           const worst = state.serviceError || downCount > 0 ? "down" : dirtyCount > 0 ? "dirty" : "ok";
           segments.push(
             `<span class="seg tight"><span class="dot ${worst}"></span><span class="sr-only">stack ${worst}</span></span>`,
@@ -2643,7 +2721,7 @@
           segments.push(
             `<span class="seg tight" role="status">Browser ${state.isBrowserControlConnected ? "connected" : "disconnected"}</span>`,
           );
-          return segments.join("");
+          return badge + segments.join("");
         }
 
         if (services.length > 0 || state.serviceError) {
@@ -2752,7 +2830,13 @@
             </span>`);
         }
 
-        return segments.join("");
+        const controls = segments.join("");
+        return (
+          badge +
+          (narrow
+            ? `<div class="mobile-controls frame" role="region" aria-label="Devhost controls">${controls}</div>`
+            : controls)
+        );
       }
 
       function readResourceUsage() {
@@ -2805,7 +2889,7 @@
       }
 
       function renderNativeBrowserReadout() {
-        setSurfaceVisible(surface("native-readout"), !state.dockCollapsed);
+        setSurfaceVisible(surface("native-readout"), !matchMedia("(width < 48rem)").matches && !state.dockCollapsed);
         patch(
           surface("config-rejection"),
           state.configRejected
@@ -3793,7 +3877,8 @@ ${running ? `<span class="t-dim">… thinking</span>` : `<span class="t-ok">✓ 
             state.logsOpen = false;
             break;
           case "toggle-dock":
-            state.dockCollapsed = !state.dockCollapsed;
+            if (matchMedia("(width < 48rem)").matches) state.mobileControlsOpen = !state.mobileControlsOpen;
+            else state.dockCollapsed = !state.dockCollapsed;
             state.openPanel = null;
             break;
           case "stopped-open":
@@ -4000,9 +4085,10 @@ ${running ? `<span class="t-dim">… thinking</span>` : `<span class="t-ok">✓ 
       document.addEventListener("mousedown", (event) => {
         if (event.composedPath().includes(hostElement)) return;
         if (event.target.closest?.("#proto-controls")) return;
-        if (state.openPanel || state.componentMenu) {
+        if (state.openPanel || state.componentMenu || state.mobileControlsOpen) {
           state.openPanel = null;
           state.componentMenu = null;
+          state.mobileControlsOpen = false;
           render();
         }
       });
@@ -4038,6 +4124,11 @@ ${running ? `<span class="t-dim">… thinking</span>` : `<span class="t-ok">✓ 
               cancelDraft();
               closePopovers();
               render();
+            } else if (state.mobileControlsOpen) {
+              event.preventDefault();
+              state.mobileControlsOpen = false;
+              render();
+              surface("bar").querySelector('[data-action="toggle-dock"]').focus();
             }
           }
           if (event.key === "Enter" && (event.metaKey || event.ctrlKey) && state.markers.length) {
@@ -4137,7 +4228,10 @@ ${running ? `<span class="t-dim">… thinking</span>` : `<span class="t-ok">✓ 
         },
         { passive: true },
       );
-      window.addEventListener("resize", () => render());
+      window.addEventListener("resize", () => {
+        if (!matchMedia("(width < 48rem)").matches) state.mobileControlsOpen = false;
+        render();
+      });
 
       // ======================================================================
       // Prototype controls wiring

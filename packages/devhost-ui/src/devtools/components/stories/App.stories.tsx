@@ -182,8 +182,7 @@ export const LogsDisabled: Story = {
   },
 };
 
-/** With the config editor on, a rejected manifest reload shows in the readout, and Edit opens the editor. */
-/** On devhost's own pages, the end of the page scrolls clear of the toolbar, however many rows the toolbar takes. */
+/** On devhost's own pages, the end of the page scrolls clear of the mobile badge. */
 export const StatusPageScrollsClearOfTheToolbar: Story = {
   globals: { viewport: { value: "statusPageMobile", isRotated: false } },
   parameters: {
@@ -219,20 +218,22 @@ export const StatusPageScrollsClearOfTheToolbar: Story = {
     };
 
     await waitFor(() => {
-      expect(toolbar.getBoundingClientRect().height).toBeGreaterThan(50);
+      expect(toolbar.getBoundingClientRect().height).toBe(44);
       expect(readGapAtFullScroll()).toBeGreaterThanOrEqual(0);
     });
     const gap = readGapAtFullScroll();
-
-    // A collapsed toolbar takes one row of touch controls, and the page gives the rest of the room back.
-    await userEvent.click(shadowCanvas.getByRole("button", { name: "Collapse devhost toolbar" }));
-    await waitFor(() => {
-      expect(toolbar.getBoundingClientRect().height).toBe(44);
-      expect(readGapAtFullScroll()).toBeCloseTo(gap, -1);
-    });
+    const badge = shadowCanvas.getByRole("button", { name: /Devhost controls for / });
+    await userEvent.click(badge);
+    const controls = await shadowCanvas.findByRole("region", { name: "Devhost controls" });
+    await waitFor(() => expect(controls).toBeVisible());
+    await expect(toolbar.getBoundingClientRect().height).toBe(44);
+    await userEvent.click(badge);
+    await waitFor(() => expect(controls).not.toBeVisible());
+    await expect(readGapAtFullScroll()).toBeCloseTo(gap, 0);
   },
 };
 
+/** With the config editor on, a rejected manifest reload shows in the readout, and Edit opens the editor. */
 export const ConfigEditor: Story = {
   parameters: { configEditor: true },
   render: () =>

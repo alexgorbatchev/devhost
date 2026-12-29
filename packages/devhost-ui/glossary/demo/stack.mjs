@@ -211,6 +211,11 @@ export const scenes = {
   },
   agents: { agents },
   editor: { config: { ...config, configEditorEnabled: true } },
+  mobileControls: {
+    agents,
+    config: { ...config, configEditorEnabled: true },
+    services: [web, { ...api, dirty: true }, worker, database],
+  },
   rejected: {
     config: { ...config, configEditorEnabled: true },
     configuration: [

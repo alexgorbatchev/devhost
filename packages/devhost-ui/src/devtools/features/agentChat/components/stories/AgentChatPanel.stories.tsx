@@ -103,16 +103,17 @@ export const OpensAtTheTopEdgeOfToolbarPopups: Story = {
   },
 };
 
-export const FollowsAToolbarThatWraps: Story = {
+export const OpensAboveTheMobileBadge: Story = {
   render: () => <ChatReloadScene />,
   beforeEach: () => installPositionedToolbar("bottom-right"),
   globals: { viewport: { value: "chatMobile", isRotated: false } },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const popup = await readToolbarPopupRectangle(canvasElement);
-    await userEvent.click(canvas.getByRole("button", { name: "Chat" }));
-    const panel = await canvas.findByRole("complementary", { name: "Agent chat" });
-    expect(panel.getBoundingClientRect().bottom).toBeCloseTo(popup.bottom, 0);
+    await userEvent.click(canvas.getByRole("button", { name: /Devhost controls for / }));
+    const toolbar = canvas.getByRole("toolbar", { name: "devhost" });
+    const panel = await openChatPanel(canvasElement);
+    expect(panel.getBoundingClientRect().bottom).toBeLessThanOrEqual(toolbar.getBoundingClientRect().top);
+    await waitFor(() => expect(canvas.queryByRole("region", { name: "Devhost controls" })).toBeNull());
   },
 };
 
@@ -263,6 +264,7 @@ export const PhonesKeepTheDockedLayout: Story = {
     return restore;
   },
   play: async ({ canvasElement }) => {
+    await userEvent.click(within(canvasElement).getByRole("button", { name: /Devhost controls for / }));
     const panel = await openChatPanel(canvasElement);
     expect(panel.style.left).toBe("");
     expect(within(panel).queryByRole("button", { name: "Move Chat Panel" })).toBeNull();

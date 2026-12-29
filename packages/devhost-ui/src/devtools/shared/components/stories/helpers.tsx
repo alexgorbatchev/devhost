@@ -1,6 +1,7 @@
 import { ExternalDevtoolsPanel } from "../../../features/externalDevtoolsPanel/components/ExternalDevtoolsPanel";
 import { ResourceUsagePanel } from "../../../features/resourceUsage/components/ResourceUsagePanel";
 import { fixture_calmUsage } from "../../../features/resourceUsage/components/stories/fixtures";
+import { ServiceStatusPanel } from "../../../features/serviceStatusPanel/components/ServiceStatusPanel";
 import { WorktreeStatusPanel } from "../../../features/serviceStatusPanel/components/WorktreeStatusPanel";
 import { factory_worktreeRepository } from "../../../features/serviceStatusPanel/components/stories/fixtures";
 import type { DevtoolsPosition } from "../../devtoolsConfig";
@@ -321,6 +322,7 @@ export interface IResponsiveToolbarProps {
   position: DevtoolsPosition;
   stackName?: string;
   branchName?: string;
+  hasChangedService?: boolean;
   readout?: ReactNode;
 }
 
@@ -328,6 +330,7 @@ export function ResponsiveToolbarScene({
   position,
   stackName = "demo-stack",
   branchName = "feature/mobile",
+  hasChangedService = false,
   readout,
 }: IResponsiveToolbarProps): JSX.Element {
   return (
@@ -336,23 +339,34 @@ export function ResponsiveToolbarScene({
       position={position}
       stackName={stackName}
       readout={readout}
+      services={
+        hasChangedService ? (
+          <ServiceStatusPanel
+            errorMessage={null}
+            services={[{ name: "web", status: true, managed: true, dirty: true }]}
+          />
+        ) : (
+          <ToolbarPopover
+            panelLabel="Services"
+            panelWidth="sm"
+            testId="ResponsiveToolbar--services"
+            triggerContent="6/6"
+            triggerLabel="Services"
+          >
+            <p>All services healthy</p>
+          </ToolbarPopover>
+        )
+      }
+      worktrees={
+        <WorktreeStatusPanel
+          repositories={[factory_worktreeRepository(undefined, branchName)]}
+          services={[]}
+          onRefreshWorktrees={async () => null}
+          onSwitchWorktree={async () => null}
+        />
+      }
+      resources={<ResourceUsagePanel usage={fixture_calmUsage} />}
     >
-      <ToolbarPopover
-        panelLabel="Services"
-        panelWidth="sm"
-        testId="ResponsiveToolbar--services"
-        triggerContent="6/6"
-        triggerLabel="Services"
-      >
-        <p>All services healthy</p>
-      </ToolbarPopover>
-      <WorktreeStatusPanel
-        repositories={[factory_worktreeRepository(undefined, branchName)]}
-        services={[]}
-        onRefreshWorktrees={async () => null}
-        onSwitchWorktree={async () => null}
-      />
-      <ResourceUsagePanel usage={fixture_calmUsage} />
       <ExternalDevtoolsPanel
         launchers={[
           { id: "router", label: "Router", title: "Router", isOpen: false },

@@ -62,6 +62,7 @@ export function RunningAgentsPanel({ agents, activityURL }: IRunningAgentsPanelP
       triggerContent={
         <>
           <Icon glyph={isWorking ? LoaderCircleIcon : BotIcon} isSpinning={isWorking} />
+          <span className="mr-auto hidden group-data-[toolbar-layout=mobile]/toolbar:inline">Agents</span>
           {agents.length}
         </>
       }

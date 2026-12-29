@@ -283,6 +283,7 @@ function AppContent(): JSX.Element {
       {shouldRenderToolbar ? (
         <DevtoolsToolbar
           key={configuredProjectRootPath}
+          isOverlayOpen={isChatOpen || isConfigEditorOpen || areLogsVisible}
           persistenceKey={`devhost:settings:toolbar:${configuredProjectRootPath}`}
           collapsedIndicator={
             <>
@@ -315,35 +316,79 @@ function AppContent(): JSX.Element {
             ) : undefined
           }
           position={devtoolsPosition}
+          repositoryName={currentRepository?.name}
           stackName={stackName}
           onEdgeInsetChange={setToolbarEdgeInset}
-        >
-          {shouldRenderPanel ? (
-            <ServiceStatusPanel
-              errorMessage={errorMessage}
-              pageServiceName={currentRoutedServiceKey}
-              services={services}
-              stoppedServices={stoppedServices}
+          services={
+            shouldRenderPanel ? (
+              <ServiceStatusPanel
+                errorMessage={errorMessage}
+                pageServiceName={currentRoutedServiceKey}
+                services={services}
+                stoppedServices={stoppedServices}
+                repositories={repositories}
+                onStartServices={startStoppedServices}
+                onSetErrorMessage={setErrorMessage}
+              />
+            ) : null
+          }
+          worktrees={
+            <WorktreeStatusPanel
               repositories={repositories}
-              onStartServices={startStoppedServices}
-              onSetErrorMessage={setErrorMessage}
+              services={services}
+              onRefreshWorktrees={refreshWorktrees}
+              onSwitchWorktree={switchWorktree}
             />
-          ) : null}
-          <WorktreeStatusPanel
-            repositories={repositories}
-            services={services}
-            onRefreshWorktrees={refreshWorktrees}
-            onSwitchWorktree={switchWorktree}
-          />
-          {logsEnabled ? (
-            <ServiceLogs
-              entries={logEntries}
-              isOpen={areLogsVisible}
-              portalContainer={logsPortalReference}
-              onOpenChange={setIsLogsOpen}
-            />
-          ) : null}
-          {resourcesEnabled ? <ResourceUsagePanel usage={resourceUsage} /> : null}
+          }
+          logs={
+            logsEnabled ? (
+              <ServiceLogs
+                entries={logEntries}
+                isOpen={areLogsVisible}
+                portalContainer={logsPortalReference}
+                onOpenChange={setIsLogsOpen}
+              />
+            ) : null
+          }
+          resources={resourcesEnabled ? <ResourceUsagePanel usage={resourceUsage} /> : null}
+          agents={<RunningAgentsPanel agents={runningAgents} activityURL={agentActivityURL} />}
+          inspectors={
+            shouldRenderExternalDevtoolsPanel ? (
+              <ExternalDevtoolsPanel launchers={externalDevtoolsLaunchers} onToggleLauncher={toggleLauncher} />
+            ) : null
+          }
+          actions={
+            <>
+              {reloadHold.isAvailable ? (
+                <ReloadHoldToggle
+                  isEnabled={isReloadHoldEnabled}
+                  onToggle={(): void => {
+                    settingsStore.getState().updateChat({ isReloadHoldEnabled: !isReloadHoldEnabled });
+                  }}
+                />
+              ) : null}
+              {chatEnabled ? (
+                <ToolbarSegment ariaLabel="Chat">
+                  <Button
+                    variant={isChatOpen ? "default" : "secondary"}
+                    aria-expanded={isChatOpen}
+                    aria-busy={isChatBusy}
+                    onClick={() => setIsChatOpen(!isChatOpen)}
+                  >
+                    <IconText
+                      startEnhancer={
+                        <Icon glyph={isChatBusy ? LoaderCircleIcon : MessageSquareIcon} isSpinning={isChatBusy} />
+                      }
+                      gap="sm"
+                    >
+                      Chat
+                    </IconText>
+                  </Button>
+                </ToolbarSegment>
+              ) : null}
+            </>
+          }
+        >
           {configEditorEnabled ? (
             <ConfigEditorButton
               isOpen={isConfigEditorOpen}
@@ -352,37 +397,6 @@ function AppContent(): JSX.Element {
                 setIsConfigEditorOpen((isOpen: boolean): boolean => !isOpen);
               }}
             />
-          ) : null}
-          {shouldRenderExternalDevtoolsPanel ? (
-            <ExternalDevtoolsPanel launchers={externalDevtoolsLaunchers} onToggleLauncher={toggleLauncher} />
-          ) : null}
-          <RunningAgentsPanel agents={runningAgents} activityURL={agentActivityURL} />
-          {reloadHold.isAvailable ? (
-            <ReloadHoldToggle
-              isEnabled={isReloadHoldEnabled}
-              onToggle={(): void => {
-                settingsStore.getState().updateChat({ isReloadHoldEnabled: !isReloadHoldEnabled });
-              }}
-            />
-          ) : null}
-          {chatEnabled ? (
-            <ToolbarSegment ariaLabel="Chat">
-              <Button
-                variant={isChatOpen ? "default" : "secondary"}
-                aria-expanded={isChatOpen}
-                aria-busy={isChatBusy}
-                onClick={() => setIsChatOpen(!isChatOpen)}
-              >
-                <IconText
-                  startEnhancer={
-                    <Icon glyph={isChatBusy ? LoaderCircleIcon : MessageSquareIcon} isSpinning={isChatBusy} />
-                  }
-                  gap="sm"
-                >
-                  Chat
-                </IconText>
-              </Button>
-            </ToolbarSegment>
           ) : null}
         </DevtoolsToolbar>
       ) : null}

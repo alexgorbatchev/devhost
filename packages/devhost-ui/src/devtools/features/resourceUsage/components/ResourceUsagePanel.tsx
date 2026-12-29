@@ -48,7 +48,7 @@ export function ResourceUsagePanel({ usage }: IResourceUsagePanelProps): JSX.Ele
             {readout.percent}%
           </meter>
           {/* Reserve every value's width independently of the critical number's heavier font metrics. */}
-          <span className="w-[4ch] shrink-0 tabular-nums">
+          <span className="w-[4ch] shrink-0 tabular-nums" data-slot="usage-value">
             <span className={cn(readout.level === "danger" && "font-semibold")}>{readout.percent}%</span>
           </span>
         </span>

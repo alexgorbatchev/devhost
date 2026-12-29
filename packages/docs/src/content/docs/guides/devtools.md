@@ -33,7 +33,10 @@ Document injection preserves HTML's original character encoding, decodes gzip an
 
 ## The toolbar
 
-The toolbar sits at the bottom-right corner of the page; `[devtools.status].position = "top-right"` moves it up. It shows the stack name, service health, **Logs**, **Chat**, **Worktrees**, launchers for third-party devtools, and the readouts. Click the stack name to collapse the toolbar to its mark and a health dot. Click the mark to expand it again. Your browser remembers the choice across reloads for each project directory and site origin.
+The toolbar sits at the bottom-right corner of the page. Set `[devtools.status].position = "top-right"` to move it up. It shows the stack name, service health, **Logs**, **Chat**, **Worktrees**, launchers for third-party devtools, and the readouts.
+
+- On a phone or in a narrow window, tap the **dh** badge to open the controls. The active branch is at the top, followed by service health, host usage, and available tools. Open **Inspectors** to see the detected third-party devtools. The badge shows the repository name when devhost knows which repository serves the page. Tap outside the popup or press **Escape** to close it.
+- In a wider window, click the stack name to collapse the toolbar to its mark and a health dot. Click the mark to expand it again. Your browser remembers the choice across reloads for each project directory and site origin.
 
 The toolbar stays out of your page's way:
 
@@ -126,7 +129,7 @@ The toolbar shows how busy the machine running devhost is:
 | **RAM**  | Memory in use, out of the memory installed                             | 2 seconds  |
 | **Disk** | Space used across fixed local disks, out of the space available to you | 1 minute   |
 
-A bar turns amber at 70% and red at 90%. Hover a readout for the numbers behind it, such as `RAM: 9.8 of 32 GB used`. On Linux, disk usage leaves out USB, removable, and loop-mounted drives; on macOS it reports the startup disk.
+A bar turns amber at 70% and red at 90%. Narrow windows show the percentage inside the toolbar popup. Hover a readout for the numbers behind it, such as `RAM: 9.8 of 32 GB used`. On Linux, disk usage leaves out USB, removable, and loop-mounted drives; on macOS it reports the startup disk.
 
 Change what is shown and how often:
 

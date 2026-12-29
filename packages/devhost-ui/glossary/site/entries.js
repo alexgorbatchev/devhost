@@ -31,7 +31,7 @@ export const entries = [
       "The bar devhost adds to every page it serves. It sits in a corner of the window and splits into segments: the stack, its services, the branch, the machine's load, tools and chat.",
     adjustments: [
       ["Order", "Services and branch come before the tools now; Chat could come first."],
-      ["Narrow windows", "Segments wrap onto a second row now; they could shrink to icons."],
+      ["Narrow windows", "The repository badge opens all toolbar controls in a popup."],
     ],
     keywords: "devtools bar strip dock widget",
   },
@@ -39,7 +39,7 @@ export const entries = [
     code: "T02",
     name: "Stack Name",
     description:
-      "The “dh” mark and the name of the running stack, at the start of the toolbar. Clicking it collapses the toolbar.",
+      "The “dh” mark and the stack name on wide screens. Clicking it collapses the toolbar. On a narrow screen the badge shows the repository name when available and opens the controls popup.",
     adjustments: [
       ["Label", "The mark and the name show now; the mark alone would be shorter."],
       ["Click", "A click collapses the toolbar now; it could open the list of running stacks."],
@@ -147,6 +147,14 @@ export const entries = [
       ["New answers", "Nothing marks an answer that came while chat was closed; a dot could."],
     ],
     keywords: "agent assistant ai message conversation",
+  },
+  {
+    code: "T13",
+    name: "Mobile Controls Popup",
+    description:
+      "Tap the repository badge to see the current branch, service health, machine usage, and available tools. Tap outside the popup or press Escape to dismiss it.",
+    adjustments: [["Width", "The two-column popup stays close to the right edge and shrinks on very narrow screens."]],
+    keywords: "phone mobile repository branch toolbar menu",
   },
   {
     code: "N01",

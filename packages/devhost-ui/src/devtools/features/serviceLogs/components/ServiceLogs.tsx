@@ -9,12 +9,13 @@ import {
   IconText,
 } from "@alexgorbatchev/shadcn";
 import { TerminalIcon, XIcon } from "lucide-react";
-import { useState, type JSX, type RefObject } from "react";
+import { useContext, useState, type JSX, type RefObject } from "react";
 
 import { Icon } from "../../../../components/ui/Icon";
 import { cn } from "../../../../lib/utils";
 import { ToolbarSegment } from "../../../shared/components/ToolbarSegment";
 import { useFollowLatest } from "../../../shared/hooks/useFollowLatest";
+import { MobileToolbarContext } from "../../../shared/mobileToolbarContext";
 import type { ServiceLogEntry } from "../../../shared/types";
 import { parseAnsiLogLine } from "../parseAnsiLogLine";
 import { LogAnsiFragment } from "./LogAnsiFragment";
@@ -27,6 +28,7 @@ interface IServiceLogsProps {
 }
 
 export function ServiceLogs({ entries, isOpen, portalContainer, onOpenChange }: IServiceLogsProps): JSX.Element {
+  const isMobile = useContext(MobileToolbarContext);
   const [viewport, setViewport] = useState<HTMLDivElement | null>(null);
   const [content, setContent] = useState<HTMLOListElement | null>(null);
   useFollowLatest(viewport, content);
@@ -38,7 +40,15 @@ export function ServiceLogs({ entries, isOpen, portalContainer, onOpenChange }: 
           <DialogTrigger
             render={
               <Button variant="secondary" aria-label="Logs" title="Logs" size="icon">
-                <Icon glyph={TerminalIcon} />
+                {isMobile ? (
+                  <span className="flex">
+                    <IconText startEnhancer={<Icon glyph={TerminalIcon} />} gap="sm">
+                      Logs
+                    </IconText>
+                  </span>
+                ) : (
+                  <Icon glyph={TerminalIcon} />
+                )}
               </Button>
             }
           />

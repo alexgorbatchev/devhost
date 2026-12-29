@@ -90,8 +90,8 @@ export const OpensAboveTrigger: Story = {
   },
 };
 
-/** A panel that fits on neither side of its trigger ends where the toolbar ends, clear of the viewport edge. */
-export const EndsWithTheToolbarOnANarrowScreen: Story = {
+/** A secondary popover fits within the viewport when launched from the mobile controls. */
+export const FitsWithinThePhoneViewport: Story = {
   globals: { viewport: { value: "toolbarPopoverMobile", isRotated: false } },
   parameters: {
     viewport: {
@@ -108,14 +108,14 @@ export const EndsWithTheToolbarOnANarrowScreen: Story = {
     renderToolbarWithPopovers("bottom-right", context.globals, <span className="w-40">Later segment</span>),
   play: async ({ canvasElement }): Promise<void> => {
     const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+    await userEvent.click(await shadowCanvas.findByRole("button", { name: /Devhost controls for / }));
     await userEvent.click(await shadowCanvas.findByRole("button", { name: "Annotation queues" }));
     const panel = await shadowCanvas.findByRole("region", { name: "Annotation queues" });
     await waitFor(() => expect(panel).toBeVisible());
 
-    const toolbarBounds: DOMRect = shadowCanvas.getByRole("toolbar", { name: "devhost" }).getBoundingClientRect();
     const panelBounds: DOMRect = panel.getBoundingClientRect();
-    await expect(panelBounds.right).toBeCloseTo(toolbarBounds.right, 0);
-    await expect(panelBounds.left).toBeGreaterThanOrEqual(8);
+    await expect(panelBounds.right).toBeLessThanOrEqual(window.innerWidth);
+    await expect(panelBounds.left).toBeGreaterThanOrEqual(0);
   },
 };
 

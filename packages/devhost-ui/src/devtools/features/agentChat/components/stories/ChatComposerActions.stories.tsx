@@ -110,6 +110,7 @@ export const ClosingConfirmationCoversTheDevtoolsOnPhone: Story = {
       within(canvasElement).getByTestId(devtoolsStoryShadowRootHostTestId),
       "The chat scene has no shadow root.",
     );
+    await userEvent.click(await canvas.findByRole("button", { name: /Devhost controls for / }));
     await userEvent.click(await canvas.findByRole("button", { name: "Chat" }));
     await userEvent.click(canvas.getByRole("button", { name: "Chat Settings" }));
     await chooseChatSetting(canvas, "Conversation", "codex · saved-conversation");

@@ -104,7 +104,7 @@
     "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#{entries.map((entry) => {": "799817578757"
   },
   "L05": {
-    "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#<DialogTrigger": "ea6cbce35f96"
+    "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#<DialogTrigger": "4c5128a99d11"
   },
   "L06": {
     "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#<DialogContent size=\"fullscreen\"": "79e7c439ff1d"
@@ -185,7 +185,7 @@
     "src/statusPages/components/IdleShutdownPage.tsx": "bc3f61591cd8"
   },
   "S01": {
-    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#export function ServiceStatusPanel(": "7920f36abea7",
+    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#export function ServiceStatusPanel(": "8148152b7c02",
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceLists(": "e58c2ea72497"
   },
   "S02": {
@@ -225,18 +225,18 @@
     "src/devtools/features/serviceStatusPanel/components/ServiceCrashLog.tsx": "51be0d367e4e"
   },
   "T01": {
-    "src/devtools/shared/components/DevtoolsToolbar.tsx": "a3f86d0ab679"
+    "src/devtools/shared/components/DevtoolsToolbar.tsx": "2eae21ee22ba"
   },
   "T02": {
-    "src/devtools/shared/components/DevtoolsToolbar.tsx#<Button": "2700559a1636"
+    "src/devtools/shared/components/DevtoolsToolbar.tsx#<Button": "96964adfa68e"
   },
   "T03": {
-    "src/devtools/shared/components/DevtoolsToolbar.tsx#{isCollapsed ? (": "a196429bff6f",
+    "src/devtools/shared/components/DevtoolsToolbar.tsx#{isCollapsed && !isNarrow ? (": "05daaf35ecb3",
     "src/devtools/components/App.tsx#function StackHealthIndicator(": "e3b5726abeba",
     "src/devtools/components/App.tsx#const stackHealthDotClassNames": "3c11ca6c3575"
   },
   "T04": {
-    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#triggerContent={": "b311c5428c8f",
+    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#triggerContent={": "88d0d180d300",
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#const serviceDotClassNames": "bfb6cb2ff577",
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceStatusDot(": "13f0b57f334b"
   },
@@ -245,30 +245,33 @@
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#title=\"Restart changed services\"": "7894a1762a68"
   },
   "T06": {
-    "src/devtools/features/serviceStatusPanel/components/WorktreeStatusPanel.tsx#triggerContent={": "bf3a9b3c99f4",
+    "src/devtools/features/serviceStatusPanel/components/WorktreeStatusPanel.tsx#triggerContent={": "d0c60ba70588",
     "src/devtools/features/serviceStatusPanel/components/WorktreeStatusPanel.tsx#const currentCheckouts": "5ec6b22e2a7a"
   },
   "T07": {
-    "src/devtools/features/resourceUsage/components/ResourceUsagePanel.tsx": "410200764a14"
+    "src/devtools/features/resourceUsage/components/ResourceUsagePanel.tsx": "2838ed90806e"
   },
   "T08": {
     "src/devtools/features/configEditor/components/ConfigEditorButton.tsx": "cdbbae31bd0b"
   },
   "T09": {
-    "src/devtools/features/externalDevtoolsPanel/components/ExternalDevtoolsPanel.tsx": "0ced630d2045"
+    "src/devtools/features/externalDevtoolsPanel/components/ExternalDevtoolsPanel.tsx": "4ef28fc609ec"
   },
   "T10": {
-    "src/devtools/features/runningAgents/components/RunningAgentsPanel.tsx": "95f1071e6b3a"
+    "src/devtools/features/runningAgents/components/RunningAgentsPanel.tsx": "1fcf2f70320a"
   },
   "T11": {
-    "src/devtools/features/reloadHold/components/ReloadHoldToggle.tsx": "b534c9d58332"
+    "src/devtools/features/reloadHold/components/ReloadHoldToggle.tsx": "ed95e90b8843"
   },
   "T12": {
-    "src/devtools/components/App.tsx#<ToolbarSegment ariaLabel=\"Chat\">": "3e88da39aa0e"
+    "src/devtools/components/App.tsx#<ToolbarSegment ariaLabel=\"Chat\">": "c8751b9dd7d5"
+  },
+  "T13": {
+    "src/devtools/shared/components/DevtoolsToolbar.tsx": "2eae21ee22ba"
   },
   "W01": {
     "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#export function WorktreePicker({": "b6aac0df35a9",
-    "src/devtools/features/serviceStatusPanel/components/WorktreeStatusPanel.tsx#<ToolbarPopover": "ed8e848e7aaf"
+    "src/devtools/features/serviceStatusPanel/components/WorktreeStatusPanel.tsx#<ToolbarPopover": "c0a6e8ba64ac"
   },
   "W02": {
     "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<label className=\"flex min-w-0": "3935eda5e0bd"
@@ -284,7 +287,7 @@
     "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<footer className=\"shrink-0": "a2a47d80f895"
   },
   "shared": {
-    "src/devtools/shared/devtools.css": "c9528dfa6cd4",
+    "src/devtools/shared/devtools.css": "2609f375874c",
     "src/statusPages/statusPages.css": "0c595301b26e",
     "../design/tokens.css": "e77bae2545fa"
   }

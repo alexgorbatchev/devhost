@@ -1,9 +1,10 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@alexgorbatchev/shadcn";
-import { useRef, useState, type JSX } from "react";
-import { GitBranchIcon } from "lucide-react";
+import { IconText, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@alexgorbatchev/shadcn";
+import { useContext, useRef, useState, type JSX } from "react";
+import { ChevronRightIcon, GitBranchIcon } from "lucide-react";
 
 import { Icon } from "../../../../components/ui/Icon";
 import { ToolbarPopover } from "../../../shared/components/ToolbarPopover";
+import { MobileToolbarContext } from "../../../shared/mobileToolbarContext";
 import type { IWorktreeRepository, ServiceHealth } from "../../../shared/types";
 import { readNonDefaultBranches } from "../readNonDefaultBranches";
 import { WorktreePicker } from "./WorktreePicker";
@@ -16,6 +17,7 @@ interface IWorktreeStatusPanelProps {
 }
 
 export function WorktreeStatusPanel(props: IWorktreeStatusPanelProps): JSX.Element | null {
+  const isMobile = useContext(MobileToolbarContext);
   const [repositoryId, setRepositoryId] = useState<string | null>(null);
   const [openCount, setOpenCount] = useState<number>(0);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -40,6 +42,9 @@ export function WorktreeStatusPanel(props: IWorktreeStatusPanelProps): JSX.Eleme
   };
   if (selected === undefined) return null;
 
+  const branch = currentCheckouts.join(", ");
+  const branchIcon = <Icon glyph={GitBranchIcon} tone={hasError ? "destructive" : "current"} />;
+
   return (
     <ToolbarPopover
       bodyClassName="flex flex-col"
@@ -47,13 +52,21 @@ export function WorktreeStatusPanel(props: IWorktreeStatusPanelProps): JSX.Eleme
       panelLabel="Worktrees"
       panelWidth="lg"
       triggerLabel={hasError ? `${label}, attention required` : label}
-      title={branches.length > 0 ? label : `Worktrees: ${currentCheckouts.join(", ")}`}
+      title={branches.length > 0 ? label : `Worktrees: ${branch}`}
       triggerReference={trigger}
       triggerContent={
-        <>
-          <Icon glyph={GitBranchIcon} tone={hasError ? "destructive" : "current"} />
-          {currentCheckouts.length > 0 ? <span className="truncate">{currentCheckouts.join(", ")}</span> : null}
-        </>
+        isMobile ? (
+          <span className="flex w-full">
+            <IconText startEnhancer={branchIcon} endEnhancer={<Icon glyph={ChevronRightIcon} />} gap="sm" truncate>
+              {branch}
+            </IconText>
+          </span>
+        ) : (
+          <>
+            {branchIcon}
+            {branch === "" ? null : <span className="truncate">{branch}</span>}
+          </>
+        )
       }
       onOpenChange={(isOpen): void => {
         if (isOpen) setOpenCount((count) => count + 1);

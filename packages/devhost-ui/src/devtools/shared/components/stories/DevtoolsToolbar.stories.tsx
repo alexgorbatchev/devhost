@@ -134,22 +134,19 @@ export const Mobile: Story = {
   play: async ({ canvasElement }): Promise<void> => {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     const toolbar = canvas.getByRole("toolbar", { name: "devhost" });
-    await waitFor(() => {
-      const bounds = toolbar.getBoundingClientRect();
-      expect(bounds.height).toBeGreaterThanOrEqual(26);
-      expect(bounds.left).toBeGreaterThanOrEqual(8);
-      for (const button of within(toolbar).getAllByRole("button")) {
-        expect(button.getBoundingClientRect().right).toBeLessThanOrEqual(bounds.right);
-      }
-    });
-    await userEvent.click(canvas.getByRole("button", { name: "Worktrees" }));
+    const badge = within(toolbar).getByRole("button", { name: "Devhost controls for demo-stack" });
+    await expect(within(toolbar).getAllByRole("button")).toEqual([badge]);
+    await userEvent.click(badge);
+    const controls = canvas.getByRole("region", { name: "Devhost controls" });
+    await waitFor(() => expect(controls).toBeVisible());
+    const branch = within(controls).getByRole("button", { name: "Worktrees" });
+    await expect(branch).toHaveTextContent("feature/mobile");
+    await userEvent.click(branch);
     const worktrees = canvas.getByRole("region", { name: "Worktrees" });
     await waitFor(() => expect(worktrees).toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Worktrees" }));
+    await userEvent.click(branch);
     await waitFor(() => expect(worktrees).not.toBeVisible());
-    await userEvent.click(canvas.getByRole("button", { name: "Collapse devhost toolbar" }));
-    await expect(toolbar.getBoundingClientRect().height).toBe(26);
-    await userEvent.click(canvas.getByRole("button", { name: "Expand devhost toolbar" }));
-    await waitFor(() => expect(toolbar.getBoundingClientRect().height).toBeGreaterThanOrEqual(26));
+    await userEvent.click(badge);
+    await waitFor(() => expect(controls).not.toBeVisible());
   },
 };

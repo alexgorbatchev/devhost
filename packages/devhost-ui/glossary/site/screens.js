@@ -79,6 +79,21 @@ export const screens = [
     ]
   },
   {
+    "name": "Mobile controls",
+    "file": "mobile-controls.webp",
+    "width": 392,
+    "height": 848,
+    "parts": [
+      {
+        "code": "T13",
+        "x": 129,
+        "y": 548,
+        "width": 263,
+        "height": 254
+      }
+    ]
+  },
+  {
     "name": "Notices",
     "file": "notices.webp",
     "width": 1280,

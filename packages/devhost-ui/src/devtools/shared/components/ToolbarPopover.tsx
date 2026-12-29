@@ -70,6 +70,7 @@ export function ToolbarPopover({
         align="start"
         aria-expanded={isOpen}
         aria-label={triggerLabel}
+        data-devhost-toolbar-trigger=""
         data-devhost-instance-testid={testId}
         data-testid="ToolbarPopover--trigger"
         popoverTarget={panelId}
@@ -98,6 +99,7 @@ export function ToolbarPopover({
           "rounded-md border border-edge bg-card text-card-foreground shadow-frame",
           "[position-anchor:auto] [position-area:top_span-right] [position-try-fallbacks:flip-inline]",
           "group-data-[position=top-right]/toolbar:[position-area:bottom_span-right]",
+          "group-data-[toolbar-layout=mobile]/toolbar:[position-try-fallbacks:flip-inline,flip-block,flip-inline_flip-block]",
           panelWidthClassNames[panelWidth],
         )}
         data-devhost-instance-testid={testId}

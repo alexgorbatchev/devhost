@@ -181,7 +181,7 @@ const drawAfresh = (captures) => {
   return Object.fromEntries(Object.entries(captures).map(change));
 };
 
-// Windows narrower than 768 pixels get the phone layout with larger controls. The entries show the desktop one.
+// Desktop entries use a wide window. T13 opens the controls in the phone layout.
 const captures = drawAfresh({
   T01: {
     source: shared("DevtoolsToolbar.tsx"),
@@ -198,7 +198,7 @@ const captures = drawAfresh({
   },
   T03: {
     source: [
-      shared("DevtoolsToolbar.tsx#{isCollapsed ? ("),
+      shared("DevtoolsToolbar.tsx#{isCollapsed && !isNarrow ? ("),
       "src/devtools/components/App.tsx#function StackHealthIndicator(",
       "src/devtools/components/App.tsx#const stackHealthDotClassNames",
     ],
@@ -274,6 +274,14 @@ const captures = drawAfresh({
     source: 'src/devtools/components/App.tsx#<ToolbarSegment ariaLabel="Chat">',
     target: 'button:has-text("Chat")',
     viewport: low,
+    spotlight: true,
+  },
+  T13: {
+    source: shared("DevtoolsToolbar.tsx"),
+    target: testId("DevtoolsToolbar--controls"),
+    path: scene("mobileControls"),
+    prepare: (page) => page.locator(testId("DevtoolsToolbar--collapse")).click(),
+    viewport: { width: 392, height: 848 },
     spotlight: true,
   },
 
@@ -929,6 +937,11 @@ const page = (name, parts, more) =>
 
 const screens = {
   Toolbar: screen(["T01", "T02", "T04", "T06", "T07", "T08", "T09", "T11", "T12", "L05"], { path: scene("editor") }),
+  "Mobile controls": screen(["T13"], {
+    path: captures.T13.path,
+    viewport: captures.T13.viewport,
+    prepare: captures.T13.prepare,
+  }),
   Notices: screen(["N01", "N02", "N03"], {
     path: "/?scene=rejected&client=webpack",
     prepare: captures.N01.prepare,

@@ -1,5 +1,5 @@
 import { Badge, Button, IconText } from "@alexgorbatchev/shadcn";
-import { useRef, useState, type JSX } from "react";
+import { useContext, useRef, useState, type JSX } from "react";
 import {
   ArrowLeftIcon,
   ArrowUpRightIcon,
@@ -15,6 +15,7 @@ import { Icon } from "../../../../components/ui/Icon";
 import { cn } from "../../../../lib/utils";
 
 import { InlineNotice } from "../../../shared";
+import { MobileToolbarContext } from "../../../shared/mobileToolbarContext";
 import { pristineFetch } from "../../../shared/pristineFetch";
 import { restartServices } from "../../../shared/restartServices";
 import { readRestartTargetServiceName, selectRestartTarget } from "../../../shared/selectRestartTarget";
@@ -57,6 +58,7 @@ const serviceStateLabels: Record<ServiceDotState, string> = {
 const serviceNameCollator = new Intl.Collator(undefined, { sensitivity: "base", numeric: true });
 
 export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element | null {
+  const isMobile = useContext(MobileToolbarContext);
   const { restartServicesShortcut, primaryService } = readInjectedDevtoolsConfig();
   const restartTarget = selectRestartTarget(props.services, props.pageServiceName ?? null, primaryService);
   const [isStackRestarting, setIsStackRestarting] = useState<boolean>(false);
@@ -179,6 +181,7 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
         triggerContent={
           <>
             {hasError ? <Icon glyph={TriangleAlertIcon} tone="destructive" /> : null}
+            {isMobile ? <span className="mr-auto">Services</span> : null}
             <span aria-hidden="true" className="flex gap-[3px]">
               {props.services.map((service: ServiceHealth) => (
                 <ServiceStatusDot key={service.name} service={service} />
@@ -188,6 +191,7 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
             {changedCount > 0 && !hasError ? (
               <Badge aria-hidden="true" variant="warning">{`${changedCount} changed`}</Badge>
             ) : null}
+            {isMobile ? <Icon glyph={ChevronRightIcon} /> : null}
           </>
         }
         triggerLabel={readServicesTriggerLabel(upCount, props.services.length, changedCount, hasError)}
@@ -267,14 +271,22 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
         <Button
           aria-label="Restart changed services"
           title="Restart changed services"
-          variant="ghost"
+          variant={isMobile ? "outline" : "ghost"}
           disabled={isRestartBlocked || changedServiceNames.length === 0}
           onClick={() => {
             void handleRestartChanged();
           }}
-          size="icon"
+          size={isMobile ? "sm" : "icon"}
         >
-          <Icon glyph={RotateCwIcon} isSpinning={isChangedRestarting} />
+          {isMobile ? (
+            <span className="flex text-warning">
+              <IconText startEnhancer={<Icon glyph={RotateCwIcon} isSpinning={isChangedRestarting} />} gap="xs">
+                {changedCount}
+              </IconText>
+            </span>
+          ) : (
+            <Icon glyph={RotateCwIcon} isSpinning={isChangedRestarting} />
+          )}
         </Button>
       ) : null}
     </span>

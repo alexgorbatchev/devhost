@@ -34,6 +34,133 @@
   --ag-control-x: 6px;
 }
 
+.devhost-mobile-toolbar .devhost-mobile-badge {
+  height: 44px;
+  min-height: 44px;
+  align-items: flex-end;
+  padding: 0;
+  font-size: var(--ag-control-text);
+}
+
+.devhost-mobile-toolbar .devhost-mobile-badge > [data-slot="icon-text"] {
+  min-height: 27px;
+  padding-inline: 6px;
+  border: 1px solid var(--edge);
+  border-radius: var(--radius-md) 0 0 0;
+  background: var(--card);
+  box-shadow: var(--shadow-frame);
+}
+
+[data-position="top-right"] .devhost-mobile-toolbar .devhost-mobile-badge {
+  align-items: flex-start;
+}
+
+[data-position="top-right"] .devhost-mobile-toolbar .devhost-mobile-badge > [data-slot="icon-text"] {
+  border-radius: 0 0 0 var(--radius-md);
+}
+
+.devhost-mobile-toolbar .devhost-mobile-badge:is(:hover, [aria-expanded="true"]) > [data-slot="icon-text"] {
+  background: var(--secondary);
+}
+
+.devhost-mobile-controls {
+  width: 263px;
+  bottom: calc(var(--toolbar-block-gap) + 46px);
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+[data-position="top-right"] .devhost-mobile-controls {
+  top: calc(var(--toolbar-block-gap) + 46px);
+  bottom: auto;
+}
+
+.devhost-mobile-controls > :empty {
+  display: none;
+}
+
+.devhost-mobile-worktrees {
+  border-bottom: 1px solid var(--border);
+  background: var(--secondary);
+}
+
+.devhost-mobile-controls [data-devhost-toolbar-trigger] {
+  box-shadow: none;
+}
+
+.devhost-mobile-worktrees [data-devhost-toolbar-trigger],
+.devhost-mobile-services [data-devhost-toolbar-trigger] {
+  width: 100%;
+  min-height: 40px;
+}
+
+.devhost-mobile-worktrees [data-devhost-toolbar-trigger] [data-slot="icon-text"] {
+  width: 100%;
+  font-weight: 650;
+}
+
+.devhost-mobile-services [data-devhost-toolbar-trigger] {
+  flex: 1;
+  min-width: 0;
+}
+
+.devhost-mobile-services [data-devhost-toolbar-trigger] [data-slot="badge"] {
+  display: none;
+}
+
+.devhost-mobile-resources > [role="group"] {
+  min-height: 0;
+  justify-content: space-between;
+  padding: 7px;
+  border-block: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.devhost-mobile-resources meter {
+  display: none;
+}
+
+.devhost-mobile-resources [data-slot="usage-value"] {
+  width: auto;
+}
+
+.devhost-mobile-tools,
+.devhost-mobile-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--spacing);
+  padding: var(--spacing);
+}
+
+.devhost-mobile-tools {
+  border-bottom: 1px solid var(--border);
+}
+
+.devhost-mobile-tools > [role="group"],
+.devhost-mobile-actions > [role="group"] {
+  display: contents;
+}
+
+.devhost-mobile-tools > [role="group"] > button,
+.devhost-mobile-tools [data-devhost-toolbar-trigger],
+.devhost-mobile-actions > [role="group"] > button {
+  width: 100%;
+  min-width: 0;
+  min-height: 35px;
+  justify-content: flex-start;
+  padding-inline: 6px;
+  font-size: 12px;
+}
+
+.devhost-mobile-tools [data-devhost-toolbar-trigger] {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--secondary);
+}
+
+.devhost-mobile-actions > [role="group"] > button {
+  min-height: 40px;
+}
+
 /* Devhost notices are strips inside the toolbar and its panels. Errors keep a high-contrast solid fill. */
 [data-devhost-notice] {
   border-inline: 0;

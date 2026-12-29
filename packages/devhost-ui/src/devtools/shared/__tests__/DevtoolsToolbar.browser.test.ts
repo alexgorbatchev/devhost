@@ -42,13 +42,11 @@ describe("responsive toolbar", () => {
       for (const width of [768, 640, 480, 375, 320, 768, 1280]) {
         await settleToolbar(async () => page.viewport(width, 768));
         await waitFor(() => expectControlsWithinToolbar(toolbar));
-        expect(toolbar.getBoundingClientRect().left).toBeGreaterThanOrEqual(8);
-        expect(toolbar.getBoundingClientRect().right).toBeLessThanOrEqual(width - 8);
+        expect(toolbar.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+        expect(toolbar.getBoundingClientRect().right).toBeLessThanOrEqual(width);
       }
       expect(toolbar.getBoundingClientRect().height).toBe(26);
 
-      await settleToolbar(async () => page.viewport(320, 768));
-      await waitFor(() => expectControlsWithinToolbar(toolbar));
       await settleToolbar(() => userEvent.click(canvas.getByRole("button", { name: "Worktrees" })));
       await waitFor(() => expect(canvas.getByRole("region", { name: "Worktrees" })).toBeVisible());
       await settleToolbar(() => userEvent.keyboard("{Escape}"));
@@ -63,27 +61,62 @@ describe("responsive toolbar", () => {
   );
 
   test.each<DevtoolsPosition>(["bottom-right", "top-right"])(
-    "keeps the wrapped %s toolbar onscreen with a tall readout",
+    "keeps the %s mobile badge and scrollable controls onscreen",
     async (position) => {
       await settleToolbar(async () => page.viewport(320, 480));
       const view = await renderResponsiveToolbarWithReadout({ position });
       const canvas = await readDevtoolsStoryShadowCanvas(view.container);
       const dock = canvas.getByTestId("DevtoolsToolbar");
       const toolbar = canvas.getByRole("toolbar", { name: "devhost" });
+      const badge = canvas.getByRole("button", { name: "Devhost controls for demo-stack" });
       await waitFor(() => {
-        expect(dock.getBoundingClientRect().top).toBeGreaterThanOrEqual(8);
-        expect(dock.getBoundingClientRect().bottom).toBeLessThanOrEqual(472);
+        expect(dock.getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+        expect(dock.getBoundingClientRect().bottom).toBeLessThanOrEqual(480);
         expectControlsWithinToolbar(toolbar);
       });
-      const readout = canvas.getByTestId("DevtoolsToolbar--readout");
-      expect(readout.scrollHeight).toBeGreaterThan(readout.clientHeight);
+      expect(within(toolbar).getAllByRole("button")).toEqual([badge]);
+      expect(canvas.queryByRole("button", { name: "Worktrees" })).toBeNull();
+      await settleToolbar(() => userEvent.click(badge));
+      const controls = canvas.getByRole("region", { name: "Devhost controls" });
+      await waitFor(() => expect(controls).toBeVisible());
+      const panelBounds = controls.getBoundingClientRect();
+      const badgeBounds = badge.getBoundingClientRect();
+      expect(panelBounds.width).toBe(263);
+      expect(panelBounds.right).toBe(320);
+      expect(Math.max(panelBounds.top - badgeBounds.bottom, badgeBounds.top - panelBounds.bottom)).toBeGreaterThan(0);
+      expect(controls.scrollHeight).toBeGreaterThan(controls.clientHeight);
+      const branch = canvas.getByRole("button", { name: "Worktrees" });
+      expect(within(controls).getAllByRole("button")[0]).toBe(branch);
+      expect(branch).toHaveTextContent("feature/mobile");
+      await settleToolbar(() => userEvent.click(branch));
+      await waitFor(() => expect(canvas.getByRole("region", { name: "Worktrees" })).toBeVisible());
+      await settleToolbar(() => userEvent.keyboard("{Escape}"));
+      await waitFor(() => expect(controls).toBeVisible());
+      await settleToolbar(() => userEvent.keyboard("{Escape}"));
+      await waitFor(() => expect(badge).toHaveAttribute("aria-expanded", "false"));
+      await settleToolbar(() => userEvent.click(badge));
+      await settleToolbar(async () => page.viewport(1024, 768));
+      await waitFor(() => expect(canvas.getByRole("button", { name: "Worktrees" })).toBeVisible());
+      await settleToolbar(async () => page.viewport(320, 480));
+      await waitFor(() => expect(canvas.queryByRole("region", { name: "Devhost controls" })).toBeNull());
     },
   );
 
+  test("keeps the changed-service restart inside the mobile controls", async () => {
+    await settleToolbar(async () => page.viewport(320, 768));
+    const view = await renderResponsiveToolbar({ position: "bottom-right", hasChangedService: true });
+    const canvas = await readDevtoolsStoryShadowCanvas(view.container);
+    await settleToolbar(() => userEvent.click(canvas.getByRole("button", { name: /Devhost controls for / })));
+    const controls = canvas.getByRole("region", { name: "Devhost controls" });
+    const restart = within(controls).getByRole("button", { name: "Restart changed services" });
+    expect(restart).toBeEnabled();
+    await waitFor(() => expectControlsWithinToolbar(controls));
+  });
+
   test("separates segments within a row and draws no divider at the start of a wrapped row", async () => {
     // Low enough for the runner to show the page unscaled, so one CSS pixel is one pixel of the screenshot.
-    await settleToolbar(async () => page.viewport(320, 480));
-    const view = await renderResponsiveToolbar({ position: "bottom-right" });
+    await settleToolbar(async () => page.viewport(768, 480));
+    const view = await renderResponsiveToolbar({ position: "bottom-right", stackName: "long-project-".repeat(10) });
     const canvas = await readDevtoolsStoryShadowCanvas(view.container);
     const toolbar = canvas.getByRole("toolbar", { name: "devhost" });
     const left = toolbar.getBoundingClientRect().left + toolbar.clientLeft;
@@ -108,7 +141,7 @@ describe("responsive toolbar", () => {
   });
 
   test("fills a usage meter over its whole height", async () => {
-    await settleToolbar(async () => page.viewport(320, 480));
+    await settleToolbar(async () => page.viewport(768, 480));
     const view = await renderResponsiveToolbar({ position: "bottom-right" });
     const canvas = await readDevtoolsStoryShadowCanvas(view.container);
     const bounds = canvas.getByRole("meter", { name: "Disk usage" }).getBoundingClientRect();
@@ -132,14 +165,16 @@ describe("responsive toolbar", () => {
     });
     const canvas = await readDevtoolsStoryShadowCanvas(view.container);
     const toolbar = canvas.getByRole("toolbar", { name: "devhost" });
+    const badge = within(toolbar).getByRole("button", { name: /^Devhost controls for / });
     await waitFor(() => expectControlsWithinToolbar(toolbar));
+    expect(toolbar.getBoundingClientRect().left).toBeGreaterThanOrEqual(0);
+    await settleToolbar(() => userEvent.click(badge));
     expect(canvas.getByRole("button", { name: "Worktrees" })).toHaveAttribute(
       "title",
       "Worktrees: feature/a-very-long-branch-name-that-exceeds-the-mobile-viewport",
     );
-    expect(toolbar.getBoundingClientRect().left).toBeGreaterThanOrEqual(8);
-    await settleToolbar(() => userEvent.click(canvas.getByRole("button", { name: "Collapse devhost toolbar" })));
-    await settleToolbar(() => userEvent.click(canvas.getByRole("button", { name: "Expand devhost toolbar" })));
+    await settleToolbar(() => userEvent.click(badge));
+    await waitFor(() => expect(badge).toHaveAttribute("aria-expanded", "false"));
     await waitFor(() => expectControlsWithinToolbar(toolbar));
   });
 });
