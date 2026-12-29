@@ -1,4 +1,3 @@
-export { Button, type ButtonVariant } from "../../components/ui/Button";
 export { ColorSchemeProvider } from "./components/ColorSchemeProvider";
 export { DEVTOOLS_HOST_ID, DEVTOOLS_ROOT_ID, RESTART_SERVICE_PATH } from "./constants";
 export {

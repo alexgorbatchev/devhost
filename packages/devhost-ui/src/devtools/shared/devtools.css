@@ -29,9 +29,71 @@
   visibility: visible;
 }
 
+/* Keep packed action rows narrow at both densities while the library sets the touch height. */
+.devhost-control-row {
+  --ag-control-x: 6px;
+}
+
+/* Devhost notices are strips inside the toolbar and its panels. Errors keep a high-contrast solid fill. */
+[data-devhost-notice] {
+  border-inline: 0;
+  border-radius: 0;
+  padding: var(--spacing) calc(var(--spacing) * 2);
+}
+
+[data-devhost-notice="danger"] {
+  background: var(--destructive-strong);
+  border-color: var(--destructive-strong);
+  color: var(--destructive-strong-foreground);
+}
+
+[data-devhost-notice] > [data-slot="alert-title"] {
+  font-weight: 700;
+}
+
+[data-devhost-notice] > [data-slot="alert-description"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+[data-devhost-notice="danger"] > [data-slot="alert-description"],
+[data-devhost-notice="danger"] > [data-slot="alert-action"] > [data-variant="ghost"] {
+  color: inherit;
+}
+
+[data-devhost-notice] > [data-slot="alert-action"] {
+  align-self: center;
+  gap: var(--spacing);
+  grid-row: 1 / span 2;
+  height: auto;
+}
+
+/* The source menu floats over arbitrary host colors, so the card needs both edges of the devtools frame. */
+[data-component-source-menu] > [data-slot="card"] {
+  border-color: var(--edge);
+  box-shadow: var(--shadow-frame);
+  gap: 0;
+  padding-block: 0;
+}
+
+[data-component-source-menu] [data-slot="card-header"] {
+  border-bottom: 1px solid var(--border);
+  padding-block: var(--spacing);
+}
+
 /* Portaled tooltips are outside their trigger's excluded panel and can still be fading out during capture. */
 [data-devhost-capturing] :is([role="tooltip"], [data-slot="tooltip-content"]) {
   visibility: hidden;
+}
+
+/* Keep the compact chat composer from filling the panel as the draft grows. */
+[data-compact-chat-input] {
+  max-height: calc(var(--spacing) * 24);
+  resize: none;
+}
+
+[data-compact-chat-actions] {
+  padding-block-end: calc(var(--spacing) * 1.5);
 }
 
 /* Native chat bubbles retain the shared palette while separating user messages from the thread. */

@@ -1,7 +1,7 @@
+import { Button } from "@alexgorbatchev/shadcn";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { Button } from "../../../../components/ui/Button";
 import { DevtoolsToolbar } from "../DevtoolsToolbar";
 import { ToolbarSegment } from "../ToolbarSegment";
 import {
@@ -35,8 +35,12 @@ const meta: Meta<typeof DevtoolsToolbar> = {
           stackName="demo-stack"
         >
           <ToolbarSegment ariaLabel="External devtools">
-            <Button aria-pressed={false}>Router</Button>
-            <Button aria-pressed={true}>Query</Button>
+            <Button variant="secondary" aria-pressed={false}>
+              Router
+            </Button>
+            <Button variant="default" aria-pressed={true}>
+              Query
+            </Button>
           </ToolbarSegment>
         </DevtoolsToolbar>
       </StorybookThemeProvider>,

@@ -1,7 +1,7 @@
+import { Card } from "@alexgorbatchev/shadcn";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, waitFor } from "storybook/test";
 
-import { Card } from "../../../../components/ui/Card";
 import { FloatingSurface } from "../FloatingSurface";
 import { readDevtoolsStoryShadowCanvas, renderInDevtoolsStoryShadowRoot, StorybookThemeProvider } from "./helpers";
 

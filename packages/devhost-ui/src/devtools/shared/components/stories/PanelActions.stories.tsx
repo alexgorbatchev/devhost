@@ -1,7 +1,7 @@
+import { Button } from "@alexgorbatchev/shadcn";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect } from "storybook/test";
 
-import { Button } from "../../../../components/ui/Button";
 import { PanelActions } from "../PanelActions";
 import { readDevtoolsStoryShadowCanvas, renderInDevtoolsStoryShadowRoot, StorybookThemeProvider } from "./helpers";
 
@@ -13,7 +13,7 @@ const meta: Meta<typeof PanelActions> = {
       <StorybookThemeProvider globals={context.globals}>
         <div style={{ width: 300 }}>
           <PanelActions>
-            <Button>Refresh</Button>
+            <Button variant="secondary">Refresh</Button>
           </PanelActions>
         </div>
       </StorybookThemeProvider>,

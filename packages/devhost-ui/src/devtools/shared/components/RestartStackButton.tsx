@@ -1,6 +1,6 @@
+import { Button, Kbd } from "@alexgorbatchev/shadcn";
 import { useState, type JSX } from "react";
 
-import { Button } from "../../../components/ui/Button";
 import { cn } from "../../../lib/utils";
 import { STATUS_PAGE_ATTRIBUTE_NAME } from "../constants";
 import { pristineFetch } from "../pristineFetch";
@@ -67,8 +67,8 @@ export function RestartStackButton({
           <Button
             disabled={isDisabled || isPending || isChangedPending || isRestartChangedDisabled}
             title="Restart changed services; when none changed, the service serving this page, or else the primary service"
-            shortcut={restartChangedShortcut}
-            variant={restartServiceName === null && !isRestartChangedDisabled ? "warning" : "default"}
+
+            variant={restartServiceName === null && !isRestartChangedDisabled ? "warning" : "secondary"}
             onClick={() => {
               void handleRestartChanged();
             }}
@@ -82,9 +82,11 @@ export function RestartStackButton({
                 Restart <strong>{restartServiceName}</strong>
               </>
             )}
+            {restartChangedShortcut !== undefined ? <Kbd aria-hidden="true">{restartChangedShortcut}</Kbd> : null}
           </Button>
         ) : null}
         <Button
+          variant="secondary"
           title="Restarts all managed services and reassigns automatic ports."
           disabled={isDisabled || isPending || isChangedPending}
           onClick={() => {

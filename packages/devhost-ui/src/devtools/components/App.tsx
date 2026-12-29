@@ -1,3 +1,4 @@
+import { Button, IconText } from "@alexgorbatchev/shadcn";
 import type { JSX } from "react";
 import { LoaderCircleIcon, MessageSquareIcon } from "lucide-react";
 import { Icon } from "../../components/ui/Icon";
@@ -6,8 +7,6 @@ import { useStore } from "zustand";
 import { createDevtoolsSettingsStore } from "../shared/createDevtoolsSettingsStore";
 import { PageChat } from "../features/agentChat/components/PageChat";
 import type { IChatReceipt } from "../features/agentChat/types";
-
-import { Button } from "../shared";
 
 import { cn } from "../../lib/utils";
 
@@ -369,14 +368,19 @@ function AppContent(): JSX.Element {
           {chatEnabled ? (
             <ToolbarSegment ariaLabel="Chat">
               <Button
+                variant={isChatOpen ? "default" : "secondary"}
                 aria-expanded={isChatOpen}
                 aria-busy={isChatBusy}
-                startEnhancer={
-                  <Icon glyph={isChatBusy ? LoaderCircleIcon : MessageSquareIcon} isSpinning={isChatBusy} />
-                }
                 onClick={() => setIsChatOpen(!isChatOpen)}
               >
-                Chat
+                <IconText
+                  startEnhancer={
+                    <Icon glyph={isChatBusy ? LoaderCircleIcon : MessageSquareIcon} isSpinning={isChatBusy} />
+                  }
+                  gap="sm"
+                >
+                  Chat
+                </IconText>
               </Button>
             </ToolbarSegment>
           ) : null}

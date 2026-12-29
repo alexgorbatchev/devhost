@@ -1,10 +1,20 @@
-import { PortalProvider, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@alexgorbatchev/shadcn";
+import {
+  PortalProvider,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Button,
+  IconText,
+  Kbd,
+} from "@alexgorbatchev/shadcn";
 import type { JSX, KeyboardEvent } from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import { FileCogIcon, SaveIcon, Undo2Icon, XIcon } from "lucide-react";
 
 import { Icon } from "../../../../components/ui/Icon";
-import { Button, InlineNotice } from "../../../shared";
+import { InlineNotice } from "../../../shared";
 import type { IConfigurationStatus } from "../../../shared/types";
 import { formatConfigFilePath } from "../formatConfigFilePath";
 import { useConfigEditor } from "../hooks/useConfigEditor";
@@ -126,7 +136,7 @@ export function ConfigEditorPanel(props: IConfigEditorPanelProps): JSX.Element {
       />
       <section
         aria-labelledby={titleId}
-        className="devhost-fade pointer-events-auto fixed top-1/2 left-1/2 z-(--devhost-z-modal) grid h-[min(700px,calc(100vh-32px))] w-[min(960px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 grid-rows-[auto_auto_1fr] overflow-hidden rounded-md border border-edge bg-card text-card-foreground shadow-frame"
+        className="devhost-fade pointer-events-auto fixed top-1/2 left-1/2 z-(--devhost-z-modal) grid h-[min(700px,calc(100vh-32px))] w-[min(960px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 grid-cols-[minmax(0,1fr)] grid-rows-[auto_auto_1fr] overflow-hidden rounded-md border border-edge bg-card text-card-foreground shadow-frame"
         data-testid="ConfigEditorPanel--content"
         hidden={!props.isOpen}
         inert={!props.isOpen}
@@ -163,36 +173,41 @@ export function ConfigEditorPanel(props: IConfigEditorPanelProps): JSX.Element {
               </SelectContent>
             </Select>
           </PortalProvider>
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1.5 devhost-control-row">
             <Button
+              variant="secondary"
               disabled={!isChanged || isSaving}
-              startEnhancer={<Icon glyph={Undo2Icon} />}
-              testId="ConfigEditorPanel--revert"
+              data-testid="ConfigEditorPanel--revert"
               title="Discard the unsaved changes to this file"
               onClick={editor.revert}
             >
-              Revert
+              <IconText startEnhancer={<Icon glyph={Undo2Icon} />} gap="sm">
+                Revert
+              </IconText>
             </Button>
             <Button
               disabled={!isChanged || isSaving}
-              shortcut={readSaveShortcutLabel(navigator.platform)}
-              startEnhancer={<Icon glyph={SaveIcon} />}
-              testId="ConfigEditorPanel--save"
+              data-testid="ConfigEditorPanel--save"
               title="Save after devhost checks the file"
-              variant="primary"
+              variant="default"
               onClick={(): void => {
                 void editor.save();
               }}
             >
-              {isSaving ? "Saving" : "Save"}
+              <IconText startEnhancer={<Icon glyph={SaveIcon} />} gap="sm">
+                {isSaving ? "Saving" : "Save"}
+              </IconText>
+              <Kbd aria-hidden="true">{readSaveShortcutLabel(navigator.platform)}</Kbd>
             </Button>
             <Button
-              startEnhancer={<Icon glyph={XIcon} />}
-              testId="ConfigEditorPanel--close"
+              variant="secondary"
+              data-testid="ConfigEditorPanel--close"
               title="Close; unsaved changes are kept"
               onClick={(): void => props.onClose()}
             >
-              Close
+              <IconText startEnhancer={<Icon glyph={XIcon} />} gap="sm">
+                Close
+              </IconText>
             </Button>
           </div>
         </header>
@@ -260,7 +275,11 @@ function renderNotice({
     case "conflict":
       return (
         <InlineNotice
-          action={<Button onClick={onLoadDiskVersion}>Load from disk</Button>}
+          action={
+            <Button variant="secondary" onClick={onLoadDiskVersion}>
+              Load from disk
+            </Button>
+          }
           title="The file changed on disk"
           tone="danger"
         >

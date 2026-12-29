@@ -1,10 +1,17 @@
-import { Dialog, DialogClose, DialogContent, DialogTitle, DialogTrigger, PortalProvider } from "@alexgorbatchev/shadcn";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogTitle,
+  DialogTrigger,
+  PortalProvider,
+  Button,
+  IconText,
+} from "@alexgorbatchev/shadcn";
 import { TerminalIcon, XIcon } from "lucide-react";
 import { useState, type JSX, type RefObject } from "react";
 
-import { Button } from "../../../../components/ui/Button";
 import { Icon } from "../../../../components/ui/Icon";
-import { buttonVariants } from "../../../../components/ui/constants";
 import { cn } from "../../../../lib/utils";
 import { ToolbarSegment } from "../../../shared/components/ToolbarSegment";
 import { useFollowLatest } from "../../../shared/hooks/useFollowLatest";
@@ -29,17 +36,22 @@ export function ServiceLogs({ entries, isOpen, portalContainer, onOpenChange }: 
       <PortalProvider container={portalContainer}>
         <Dialog open={isOpen} onOpenChange={onOpenChange}>
           <DialogTrigger
-            render={<Button aria-label="Logs" title="Logs" startEnhancer={<Icon glyph={TerminalIcon} />} />}
+            render={
+              <Button variant="secondary" aria-label="Logs" title="Logs" size="icon">
+                <Icon glyph={TerminalIcon} />
+              </Button>
+            }
           />
           <DialogContent size="fullscreen" showCloseButton={false} data-devhost-capture-exclude="">
             <header className="flex shrink-0 items-center justify-between gap-1">
               <DialogTitle render={<h2 className="font-semibold" />}>Service logs</DialogTitle>
               <DialogClose
                 render={
-                  <button type="button" className={buttonVariants({ className: "min-h-8" })}>
-                    <Icon glyph={XIcon} />
-                    Close
-                  </button>
+                  <Button size="lg" variant="secondary">
+                    <IconText startEnhancer={<Icon glyph={XIcon} />} gap="sm">
+                      Close
+                    </IconText>
+                  </Button>
                 }
               />
             </header>

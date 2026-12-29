@@ -1,6 +1,7 @@
+import { Button } from "@alexgorbatchev/shadcn";
 import type { JSX } from "react";
 
-import { Button, InlineNotice } from "../../../shared";
+import { InlineNotice } from "../../../shared";
 import type { ConfigurationSource, IConfigurationStatus } from "../../../shared/types";
 
 interface IConfigRejectionNoticeProps {
@@ -29,7 +30,13 @@ export function ConfigRejectionNotice({ configuration, onEdit }: IConfigRejectio
       {rejected.map((status: IConfigurationStatus) => (
         <InlineNotice
           key={status.source}
-          action={onEdit === undefined ? undefined : <Button onClick={onEdit}>Edit</Button>}
+          action={
+            onEdit === undefined ? undefined : (
+              <Button variant="secondary" onClick={onEdit}>
+                Edit
+              </Button>
+            )
+          }
           testId="ConfigRejectionNotice--source"
           title={sourceTitles[status.source]}
           tone="danger"

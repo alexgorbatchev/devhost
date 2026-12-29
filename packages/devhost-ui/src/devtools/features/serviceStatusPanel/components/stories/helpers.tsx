@@ -1,3 +1,4 @@
+import { Button } from "@alexgorbatchev/shadcn";
 import { useCallback, useState, type ComponentProps, type JSX } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -5,7 +6,6 @@ import type { IStoppedService, IWorktreeRepository, ServiceHealth } from "../../
 import { readDevtoolsStoryShadowCanvas } from "../../../../shared/components/stories/helpers";
 import { WorktreeStatusPanel } from "../WorktreeStatusPanel";
 import { ServiceStatusPanel } from "../ServiceStatusPanel";
-import { Button } from "../../../../shared";
 
 type ServiceStatusPanelProps = ComponentProps<typeof ServiceStatusPanel> &
   Partial<ComponentProps<typeof WorktreeStatusPanel>>;
@@ -15,6 +15,7 @@ export function ServiceHealthUpdatesHarness(args: ServiceStatusPanelProps): JSX.
   return (
     <>
       <Button
+        variant="secondary"
         onClick={(): void => {
           setServices((current) =>
             current.toReversed().map((service) => ({ ...service, status: !service.status, dirty: false })),
@@ -43,7 +44,9 @@ export async function exerciseHealthPollErrorContrast(
   await waitFor(() => expect(trigger).toHaveAttribute("aria-expanded", "true"));
   const panel = await canvas.findByRole("region", { name: "Services" });
   await waitFor(() => expect(panel).toBeVisible());
-  await expect(within(canvas.getByRole("alert")).getByTestId("AlertDescription").textContent).toBe(args.errorMessage);
+  await expect(within(canvas.getByRole("alert")).getByTestId("InlineNotice--description").textContent).toBe(
+    args.errorMessage,
+  );
   await userEvent.unhover(trigger);
   expectReadableServiceTrigger(trigger);
   await userEvent.hover(trigger);

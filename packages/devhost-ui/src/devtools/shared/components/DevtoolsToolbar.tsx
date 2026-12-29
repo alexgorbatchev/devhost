@@ -1,3 +1,4 @@
+import { Button, IconText } from "@alexgorbatchev/shadcn";
 import { useLayoutEffect, useRef, useState, type JSX, type ReactNode } from "react";
 
 import { cn } from "../../../lib/utils";
@@ -68,28 +69,40 @@ export function DevtoolsToolbar(props: IDevtoolsToolbarProps): JSX.Element {
         data-testid="DevtoolsToolbar--bar"
         role="toolbar"
       >
-        <button
+        <Button
           ref={edgeReference}
+          align="start"
           aria-expanded={!isCollapsed}
           aria-label={toggleLabel}
-          className="flex min-h-control-lg max-w-full shrink-0 items-center gap-1 px-1 focus-visible:-outline-offset-2 enabled:hover:bg-secondary"
           data-testid="DevtoolsToolbar--collapse"
+          render={
+            <button className="min-h-control-lg max-w-full rounded-none px-1 font-normal focus-visible:-outline-offset-2! enabled:hover:bg-secondary" />
+          }
+          size="inline"
           title={`${toggleLabel} (${props.stackName})`}
           type="button"
+          variant="plain"
           onClick={(): void => {
             const nextIsCollapsed = !isCollapsed;
             setIsCollapsed(nextIsCollapsed);
             if (persistenceKey !== undefined) toolbarStorage.setItem(persistenceKey, String(nextIsCollapsed));
           }}
         >
-          <span
-            aria-hidden="true"
-            className="grid size-4 shrink-0 place-items-center rounded-sm bg-foreground text-[10px] font-bold tracking-tight text-background"
+          <IconText
+            gap="sm"
+            truncate
+            startEnhancer={
+              <span
+                aria-hidden="true"
+                className="grid size-4 shrink-0 place-items-center rounded-sm bg-foreground text-[10px] font-bold tracking-tight text-background"
+              >
+                dh
+              </span>
+            }
           >
-            dh
-          </span>
-          {isCollapsed ? null : <span className="truncate">{props.stackName}</span>}
-        </button>
+            {isCollapsed ? null : props.stackName}
+          </IconText>
+        </Button>
         {isCollapsed ? (
           <span
             className="flex items-center px-1 shadow-toolbar-divider"

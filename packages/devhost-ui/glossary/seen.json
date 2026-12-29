@@ -31,13 +31,13 @@
   },
   "C01": {
     "src/devtools/features/agentChat/components/AgentChatPanel.tsx#<aside": "4a07bb8e3821",
-    "src/devtools/features/agentChat/components/CompactChat.tsx": "61cef2d1c13a"
+    "src/devtools/features/agentChat/components/CompactChat.tsx": "b10eb7976fb4"
   },
   "C02": {
     "src/devtools/features/agentChat/components/AgentChatPanel.tsx#<header": "9e0f631571f2"
   },
   "C03": {
-    "src/devtools/features/agentChat/components/CompactChat.tsx#<ComposerPrimitive.Root": "c32bab33fe28"
+    "src/devtools/features/agentChat/components/CompactChat.tsx#<ComposerPrimitive.Root": "5aef3e0358f4"
   },
   "C04": {
     "src/devtools/features/agentChat/components/ChatComposerActions.tsx": "1b22931f1086"
@@ -80,7 +80,7 @@
     "src/devtools/features/agentChat/components/CompactChat.tsx#case \"group-reasoning\": {": "9d1dbd08997d"
   },
   "E01": {
-    "src/devtools/features/configEditor/components/ConfigEditorPanel.tsx#export function ConfigEditorPanel(": "376e898bff7d"
+    "src/devtools/features/configEditor/components/ConfigEditorPanel.tsx#export function ConfigEditorPanel(": "a3e3a2e5959f"
   },
   "E02": {
     "src/devtools/features/configEditor/readConfigDiagnostics.ts": "24a56baa8a2f",
@@ -91,10 +91,10 @@
     "src/devtools/features/configEditor/createConfigEditorView.ts": "17bb801a671a"
   },
   "E04": {
-    "src/devtools/features/configEditor/components/ConfigEditorPanel.tsx#case \"conflict\":": "7583ce25b0c2"
+    "src/devtools/features/configEditor/components/ConfigEditorPanel.tsx#case \"conflict\":": "a23fd7383646"
   },
   "E05": {
-    "src/devtools/features/componentSourceNavigation/components/ComponentSourceMenu.tsx": "a8bf8e9eae6a"
+    "src/devtools/features/componentSourceNavigation/components/ComponentSourceMenu.tsx": "8a74308a6aae"
   },
   "E06": {
     "src/devtools/features/reactHighlight/reactHighlightOverlay.ts#const reactHighlightOverlayClassName": "553617e36828",
@@ -104,19 +104,19 @@
     "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#{entries.map((entry) => {": "799817578757"
   },
   "L05": {
-    "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#<DialogTrigger": "d816251b0f5e"
+    "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#<DialogTrigger": "ea6cbce35f96"
   },
   "L06": {
-    "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#<DialogContent size=\"fullscreen\"": "fa787d973351"
+    "src/devtools/features/serviceLogs/components/ServiceLogs.tsx#<DialogContent size=\"fullscreen\"": "79e7c439ff1d"
   },
   "N01": {
-    "src/devtools/features/reloadHold/components/ReloadBlockedNotice.tsx": "a0a0339f33ec"
+    "src/devtools/features/reloadHold/components/ReloadBlockedNotice.tsx": "dd2b1a21ab70"
   },
   "N02": {
-    "src/devtools/features/hotReloadNotice/components/HotReloadNotice.tsx": "9bee3eca3b58"
+    "src/devtools/features/hotReloadNotice/components/HotReloadNotice.tsx": "5894a8a936e5"
   },
   "N03": {
-    "src/devtools/features/configEditor/components/ConfigRejectionNotice.tsx": "8341ed2fe7da"
+    "src/devtools/features/configEditor/components/ConfigRejectionNotice.tsx": "fac310405e81"
   },
   "P01": {
     "src/statusPages/components/RecoveryPage.tsx#export function RecoveryPage(": "e63c6b866246",
@@ -185,11 +185,11 @@
     "src/statusPages/components/IdleShutdownPage.tsx": "bc3f61591cd8"
   },
   "S01": {
-    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#export function ServiceStatusPanel(": "a36b223a4bd6",
+    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#export function ServiceStatusPanel(": "7920f36abea7",
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceLists(": "e58c2ea72497"
   },
   "S02": {
-    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceRows({": "8b6d3e304ea5",
+    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceRows({": "3679281a499c",
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceStatusDot(": "13f0b57f334b"
   },
   "S03": {
@@ -197,38 +197,38 @@
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceLists(": "e58c2ea72497"
   },
   "S04": {
-    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceRows({": "8b6d3e304ea5",
+    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceRows({": "3679281a499c",
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#const serviceDotClassNames": "bfb6cb2ff577"
   },
   "S05": {
-    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceRows({": "8b6d3e304ea5",
+    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceRows({": "3679281a499c",
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#const serviceDotClassNames": "bfb6cb2ff577"
   },
   "S06": {
-    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceRows({": "8b6d3e304ea5",
+    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#function ServiceRows({": "3679281a499c",
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#const serviceDotClassNames": "bfb6cb2ff577"
   },
   "S07": {
-    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#{service.managed ? null : <Badge": "cb124490e44f"
+    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#title=\"Not managed by devhost; cannot restart\"": "7bf91d663beb"
   },
   "S08": {
-    "src/devtools/shared/components/RestartStackButton.tsx": "5252575c2576"
+    "src/devtools/shared/components/RestartStackButton.tsx": "8dc6377e36e5"
   },
   "S09": {
-    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#headerEndEnhancer={": "b412046a4b20"
+    "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#headerEndEnhancer={": "f60fd121352c"
   },
   "S10": {
-    "src/devtools/features/serviceStatusPanel/components/StoppedServices.tsx": "5ee5de5a06ac"
+    "src/devtools/features/serviceStatusPanel/components/StoppedServices.tsx": "df0e3e150f10"
   },
   "S11": {
-    "src/devtools/features/serviceStatusPanel/components/ServiceCrashOverlay.tsx": "5e9978976e50",
+    "src/devtools/features/serviceStatusPanel/components/ServiceCrashOverlay.tsx": "a51bebd9c2de",
     "src/devtools/features/serviceStatusPanel/components/ServiceCrashLog.tsx": "51be0d367e4e"
   },
   "T01": {
-    "src/devtools/shared/components/DevtoolsToolbar.tsx": "c8025656f6d8"
+    "src/devtools/shared/components/DevtoolsToolbar.tsx": "a3f86d0ab679"
   },
   "T02": {
-    "src/devtools/shared/components/DevtoolsToolbar.tsx#<button": "d6df9b9a50e1"
+    "src/devtools/shared/components/DevtoolsToolbar.tsx#<Button": "2700559a1636"
   },
   "T03": {
     "src/devtools/shared/components/DevtoolsToolbar.tsx#{isCollapsed ? (": "a196429bff6f",
@@ -252,39 +252,39 @@
     "src/devtools/features/resourceUsage/components/ResourceUsagePanel.tsx": "410200764a14"
   },
   "T08": {
-    "src/devtools/features/configEditor/components/ConfigEditorButton.tsx": "4c1770b796d2"
+    "src/devtools/features/configEditor/components/ConfigEditorButton.tsx": "cdbbae31bd0b"
   },
   "T09": {
-    "src/devtools/features/externalDevtoolsPanel/components/ExternalDevtoolsPanel.tsx": "5f472d4cb851"
+    "src/devtools/features/externalDevtoolsPanel/components/ExternalDevtoolsPanel.tsx": "0ced630d2045"
   },
   "T10": {
     "src/devtools/features/runningAgents/components/RunningAgentsPanel.tsx": "95f1071e6b3a"
   },
   "T11": {
-    "src/devtools/features/reloadHold/components/ReloadHoldToggle.tsx": "e58a1f3abf51"
+    "src/devtools/features/reloadHold/components/ReloadHoldToggle.tsx": "b534c9d58332"
   },
   "T12": {
-    "src/devtools/components/App.tsx#<ToolbarSegment ariaLabel=\"Chat\">": "0df7c36fee4a"
+    "src/devtools/components/App.tsx#<ToolbarSegment ariaLabel=\"Chat\">": "3e88da39aa0e"
   },
   "W01": {
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#export function WorktreePicker({": "b03e7c0a736f",
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#export function WorktreePicker({": "b6aac0df35a9",
     "src/devtools/features/serviceStatusPanel/components/WorktreeStatusPanel.tsx#<ToolbarPopover": "ed8e848e7aaf"
   },
   "W02": {
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<label className=\"flex min-w-0": "301e3e98237a"
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<label className=\"flex min-w-0": "3935eda5e0bd"
   },
   "W03": {
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{!entry.available ? (": "222af476e29b"
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{!entry.available ? (": "4068f4720b1e"
   },
   "W04": {
     "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{isLoading || isBusy ? (": "8515f4666d36"
   },
   "W05": {
     "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#{repository.error !== undefined || errorMessage !== null ? (": "74a9d7a4ef10",
-    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<footer className=\"shrink-0": "1e2390f31533"
+    "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<footer className=\"shrink-0": "a2a47d80f895"
   },
   "shared": {
-    "src/devtools/shared/devtools.css": "8773a8fe6fa8",
+    "src/devtools/shared/devtools.css": "c9528dfa6cd4",
     "src/statusPages/statusPages.css": "0c595301b26e",
     "../design/tokens.css": "e77bae2545fa"
   }

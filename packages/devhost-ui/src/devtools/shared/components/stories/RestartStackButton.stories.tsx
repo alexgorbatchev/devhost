@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react";
-import { expect, fn, userEvent, waitFor } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { readContrastRatio } from "../../../../../../../test-support/readContrastRatio";
 import { RestartStackButton } from "../RestartStackButton";
 import { readDevtoolsStoryShadowCanvas, renderInDevtoolsStoryShadowRoot, StorybookThemeProvider } from "./helpers";
 
@@ -32,7 +33,9 @@ export const ChangedPending: Story = {
     );
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     try {
-      await userEvent.click(canvas.getByRole("button", { name: "Restart Changed" }));
+      const button = canvas.getByRole("button", { name: "Restart Changed", exact: true });
+      await expect(readContrastRatio(within(button).getByText("Alt+Ctrl+R"))).toBeGreaterThanOrEqual(4.5);
+      await userEvent.click(button);
       await expect(await canvas.findByRole("button", { name: "Restarting…" })).toBeDisabled();
       await expect(canvas.getByRole("button", { name: "Restart Stack" })).toBeDisabled();
       await expect(args.onPendingChange).toHaveBeenCalledWith(true);
@@ -72,7 +75,6 @@ export const ChangedUnavailable: Story = {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     const changed = canvas.getByRole("button", { name: "Restart Changed" });
     await expect(changed).toBeDisabled();
-    await userEvent.click(changed);
     await expect(args.onRestartChanged).not.toHaveBeenCalled();
     await expect(canvas.getByRole("button", { name: "Restart Stack" })).toBeEnabled();
   },
@@ -105,7 +107,6 @@ export const Disabled: Story = {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     const button = canvas.getByRole("button", { name: "Restart Stack" });
     await expect(button).toBeDisabled();
-    await userEvent.click(button);
     await expect(args.onPendingChange).not.toHaveBeenCalled();
   },
 };
@@ -121,7 +122,6 @@ export const Pending: Story = {
       await userEvent.click(canvas.getByRole("button", { name: "Restart Stack" }));
       const button = await canvas.findByRole("button", { name: "Restarting stack…" });
       await expect(button).toBeDisabled();
-      await userEvent.click(button);
       await expect(request).toHaveBeenCalledTimes(1);
       response.resolve(new Response(null, { status: 204 }));
       await waitFor(() => expect(args.onPendingChange).toHaveBeenLastCalledWith(false));

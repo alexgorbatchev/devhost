@@ -1,3 +1,4 @@
+import { InputGroup, InputGroupAddon, InputGroupTextarea } from "@alexgorbatchev/shadcn";
 import {
   ComposerAddAttachment,
   ComposerAttachments,
@@ -116,7 +117,7 @@ export function CompactChat({
         </ThreadPrimitive.Viewport>
         <ComposerPrimitive.Root render={<form className="shrink-0" />}>
           <ComposerPrimitive.AttachmentDropzone asChild>
-            <div className="flex flex-col gap-1 rounded-md border border-input bg-secondary p-1.5">
+            <InputGroup aria-label="Message composer">
               <ComposerAttachments />
               <ComposerPrimitive.Input
                 ref={composerInputRef}
@@ -127,11 +128,11 @@ export function CompactChat({
                 placeholder="Send a message…"
                 asChild
               >
-                <textarea className="max-h-24 min-h-8 w-full resize-none bg-transparent p-1 text-sm placeholder:text-muted-foreground outline-none" />
+                <InputGroupTextarea data-compact-chat-input="" startHeight="line" />
               </ComposerPrimitive.Input>
-              <div className="flex items-center justify-between gap-1.5">
+              <InputGroupAddon align="block-end" data-compact-chat-actions="">
                 <ComposerAddAttachment />
-                <div className="flex items-center gap-control-gap">
+                <div className="ml-auto flex items-center gap-control-gap">
                   <ChatComposerActions />
                   <AuiIf condition={(state) => !state.composer.canCancel}>
                     <ComposerPrimitive.Send asChild>
@@ -148,8 +149,8 @@ export function CompactChat({
                     </ComposerPrimitive.Cancel>
                   </AuiIf>
                 </div>
-              </div>
-            </div>
+              </InputGroupAddon>
+            </InputGroup>
           </ComposerPrimitive.AttachmentDropzone>
         </ComposerPrimitive.Root>
       </div>

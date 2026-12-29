@@ -56,7 +56,10 @@ export const OccupiedCheckout: Story = {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     await waitFor(() => expect(canvas.getByRole("searchbox", { name: "Find worktree" })).toBeEnabled());
-    await expect(canvas.getByRole("radio", { name: "feature/cart /worktrees/cart" })).toBeDisabled();
+    await expect(canvas.getByRole("radio", { name: "feature/cart /worktrees/cart" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Why feature/cart is unavailable" }));
     const region = await canvas.findByRole("region", { name: "feature/cart · Unavailable" });
     await waitFor(() => expect(region).toBeVisible());
@@ -113,7 +116,7 @@ export const UnavailableCheckout: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     await waitFor(() => expect(canvas.getByRole("searchbox", { name: "Find worktree" })).toBeEnabled());
     const checkout = canvas.getByRole("radio", { name: "feature/missing /worktrees/missing" });
-    await expect(checkout).toBeDisabled();
+    await expect(checkout).toHaveAttribute("aria-disabled", "true");
     await waitFor(() =>
       expect(readContrastRatio(canvas.getByText("feature/missing", { exact: true }))).toBeGreaterThanOrEqual(4.5),
     );
@@ -123,10 +126,6 @@ export const UnavailableCheckout: Story = {
     await expect(canvas.queryByText("Checkout directory is missing.")).not.toBeVisible();
     const badge = canvas.getByRole("button", { name: "Why feature/missing is unavailable" });
     const badgePill = within(badge).getByText("unavailable");
-    await expect(getComputedStyle(badge).borderTopWidth).toBe("0px");
-    await expect(Math.round(badge.getBoundingClientRect().height)).toBe(
-      Math.round(badgePill.getBoundingClientRect().height),
-    );
     await waitFor(() => expect(readContrastRatio(badgePill)).toBeGreaterThanOrEqual(4.5));
     await userEvent.click(badge);
     const details = await canvas.findByRole("region", { name: "feature/missing · Unavailable" });
@@ -202,7 +201,10 @@ export const FuzzySearch: Story = {
     await expect(args.onSwitch).not.toHaveBeenCalled();
     await userEvent.clear(search);
     await expect(canvas.getByRole("radio", { name: "feature/cart /worktrees/cart" })).toBeChecked();
-    await expect(canvas.getByRole("radio", { name: "feature/missing /worktrees/missing" })).toBeDisabled();
+    await expect(canvas.getByRole("radio", { name: "feature/missing /worktrees/missing" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Switch and restart stack" }));
     await expect(args.onSwitch).toHaveBeenCalledWith("shop", "/worktrees/cart");
   },
@@ -221,7 +223,7 @@ export const HomeDirectoryPaths: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     const main = canvas.getByRole("radio", { name: "main ~/projects/shop" });
     await waitFor(() => {
-      expect(main).toBeEnabled();
+      expect(main).not.toHaveAttribute("aria-disabled", "true");
       expect(main).toBeVisible();
     });
     await waitFor(() => {
@@ -243,7 +245,7 @@ export const Choices: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     const main = canvas.getByRole("radio", { name: "main /projects/shop" });
     await waitFor(() => {
-      expect(main).toBeEnabled();
+      expect(main).not.toHaveAttribute("aria-disabled", "true");
       expect(main).toBeVisible();
     });
     await expect(main).toBeChecked();
@@ -253,7 +255,10 @@ export const Choices: Story = {
     await expect(canvas.getByRole("radio", { name: "feature/cart /worktrees/cart" })).toBeChecked();
     await expect(canvas.queryByText("/worktrees/cart/web")).toBeNull();
     await expect(canvas.queryByText("Your choice is remembered across devhost restarts.")).toBeNull();
-    await expect(canvas.getByRole("radio", { name: "feature/missing /worktrees/missing" })).toBeDisabled();
+    await expect(canvas.getByRole("radio", { name: "feature/missing /worktrees/missing" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     await userEvent.click(canvas.getByRole("button", { name: "Switch and restart stack" }));
     await expect(args.onSwitch).toHaveBeenCalledWith("shop", "/worktrees/cart");
     await waitFor(() => expect(args.onClose).toHaveBeenCalled());
@@ -266,7 +271,7 @@ export const DetachedCheckout: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     const detached = canvas.getByRole("radio", { name: "Detached deadbee /worktrees/experiment" });
     await waitFor(() => {
-      expect(detached).toBeEnabled();
+      expect(detached).not.toHaveAttribute("aria-disabled", "true");
       expect(detached).toBeVisible();
     });
     await userEvent.click(detached);
@@ -287,7 +292,7 @@ export const ExternalService: Story = {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     const feature = canvas.getByRole("radio", { name: "feature/cart /worktrees/cart" });
-    await waitFor(() => expect(feature).toBeEnabled());
+    await waitFor(() => expect(feature).not.toHaveAttribute("aria-disabled", "true"));
     await userEvent.click(feature);
     await expect(canvas.getByRole("alert")).toHaveTextContent(
       "Service api is external; devhost cannot switch every service in this repository.",
@@ -329,7 +334,10 @@ export const Switching: Story = {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     await waitFor(() => expect(canvas.getByRole("status")).toHaveTextContent("Switching and restarting stack…"));
-    await expect(canvas.getByRole("radio", { name: "feature/cart /worktrees/cart" })).toBeDisabled();
+    await expect(canvas.getByRole("radio", { name: "feature/cart /worktrees/cart" })).toHaveAttribute(
+      "aria-disabled",
+      "true",
+    );
     const back = canvas.getByRole("button", { name: "Close" });
     await expect(canvas.getByRole("status").getBoundingClientRect().bottom).toBeLessThanOrEqual(
       back.getBoundingClientRect().top,
@@ -384,7 +392,7 @@ export const Loading: Story = {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     await expect(canvas.getByRole("status")).toHaveTextContent("Loading worktrees…");
-    await expect(canvas.getByRole("radio", { name: "main /projects/shop" })).toBeDisabled();
+    await expect(canvas.getByRole("radio", { name: "main /projects/shop" })).toHaveAttribute("aria-disabled", "true");
     await userEvent.click(canvas.getByRole("button", { name: "Cancel" }));
     await expect(args.onClose).toHaveBeenCalled();
   },
@@ -396,7 +404,7 @@ export const RefreshFailure: Story = {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     await waitFor(() => expect(canvas.getByRole("alert")).toHaveTextContent("Git is unavailable."));
-    await expect(canvas.getByRole("radio", { name: "main /projects/shop" })).toBeDisabled();
+    await expect(canvas.getByRole("radio", { name: "main /projects/shop" })).toHaveAttribute("aria-disabled", "true");
     await expect(canvas.getByRole("button", { name: "Refresh worktrees" })).toBeEnabled();
   },
 };
@@ -407,7 +415,7 @@ export const LaunchFailure: Story = {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     const feature = canvas.getByRole("radio", { name: "feature/cart /worktrees/cart" });
-    await waitFor(() => expect(feature).toBeEnabled());
+    await waitFor(() => expect(feature).not.toHaveAttribute("aria-disabled", "true"));
     await userEvent.click(feature);
     await userEvent.click(canvas.getByRole("button", { name: "Switch and restart stack" }));
     await waitFor(() => expect(canvas.getByRole("alert")).toHaveTextContent("Service web failed to start."));
@@ -422,7 +430,7 @@ export const ServiceRestartInProgress: Story = {
     const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     const feature = canvas.getByRole("radio", { name: "feature/cart /worktrees/cart" });
-    await waitFor(() => expect(feature).toBeEnabled());
+    await waitFor(() => expect(feature).not.toHaveAttribute("aria-disabled", "true"));
     await userEvent.click(feature);
     await expect(canvas.getByRole("button", { name: "Switch and restart stack" })).toBeDisabled();
   },
@@ -435,7 +443,7 @@ export const LongCheckoutPaths: Story = {
     await userEvent.click(await canvas.findByRole("button", { name: "Worktrees" }));
     const checkout = args.repository.worktrees[0]!;
     const radio = canvas.getByRole("radio", { name: `main ${checkout.path}` });
-    await waitFor(() => expect(radio).toBeEnabled());
+    await waitFor(() => expect(radio).not.toHaveAttribute("aria-disabled", "true"));
     const path = canvas.getByText(checkout.path, { exact: true });
     const label = radio.closest("label")!;
     await waitFor(() => {

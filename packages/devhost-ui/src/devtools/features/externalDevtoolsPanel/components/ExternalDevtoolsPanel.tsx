@@ -1,6 +1,6 @@
+import { Button } from "@alexgorbatchev/shadcn";
 import type { JSX } from "react";
 
-import { Button } from "../../../shared";
 import { ToolbarSegment } from "../../../shared/components/ToolbarSegment";
 import type { IExternalDevtoolsLauncher } from "../types";
 
@@ -25,6 +25,7 @@ export function ExternalDevtoolsPanel({
     <ToolbarSegment ariaLabel="External devtools" testId="ExternalDevtoolsPanel">
       {launchers.map((launcher: IExternalDevtoolsLauncher) => (
         <Button
+          variant={launcher.isOpen ? "default" : "secondary"}
           key={launcher.id}
           aria-pressed={launcher.isOpen}
           title={launcher.title}

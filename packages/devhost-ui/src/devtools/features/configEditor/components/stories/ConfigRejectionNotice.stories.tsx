@@ -46,7 +46,7 @@ export const BothRejected: Story = {
   play: async ({ canvasElement }): Promise<void> => {
     await expect(
       within(canvasElement)
-        .getAllByTestId("AlertTitle")
+        .getAllByTestId("InlineNotice--title")
         .map((title) => title.textContent),
     ).toEqual(["devhost config change not applied", "Manifest change not applied"]);
   },

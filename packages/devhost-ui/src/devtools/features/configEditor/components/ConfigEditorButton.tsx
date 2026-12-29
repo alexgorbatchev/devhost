@@ -1,8 +1,9 @@
+import { Button, IconText } from "@alexgorbatchev/shadcn";
 import type { JSX } from "react";
 import { FileCogIcon } from "lucide-react";
 
 import { Icon } from "../../../../components/ui/Icon";
-import { Button } from "../../../shared";
+
 import { ToolbarSegment } from "../../../shared/components/ToolbarSegment";
 
 interface IConfigEditorButtonProps {
@@ -19,12 +20,13 @@ export function ConfigEditorButton({ isOpen, isRejected, onToggle }: IConfigEdit
       <Button
         aria-expanded={isOpen}
         aria-haspopup="dialog"
-        startEnhancer={<Icon glyph={FileCogIcon} />}
         title={isRejected ? "Edit the configuration; devhost rejected its last change" : "Edit the configuration"}
-        variant={isRejected ? "danger" : "default"}
+        variant={isRejected ? "destructive" : "secondary"}
         onClick={onToggle}
       >
-        Config
+        <IconText startEnhancer={<Icon glyph={FileCogIcon} />} gap="sm">
+          Config
+        </IconText>
       </Button>
     </ToolbarSegment>
   );

@@ -1,9 +1,8 @@
-import { Button as LibraryButton } from "@alexgorbatchev/shadcn";
+import { Button } from "@alexgorbatchev/shadcn";
 import type { Meta, StoryObj } from "@storybook/react";
 import { useRef, type JSX } from "react";
 import { expect, waitFor } from "storybook/test";
 
-import { Button } from "../../index";
 import { AnnotationTopLayer } from "../AnnotationTopLayer";
 import { DevtoolsDensity } from "../DevtoolsDensity";
 import { DevtoolsTopLayer } from "../DevtoolsTopLayer";
@@ -15,12 +14,10 @@ function LayersScene(): JSX.Element {
     <DevtoolsTopLayer>
       <div className="pointer-events-auto flex gap-2 p-4">
         <Button>Devtools control</Button>
-        <LibraryButton>Library control</LibraryButton>
       </div>
       <AnnotationTopLayer isVisible ref={annotationReference}>
         <div className="pointer-events-auto absolute top-24 left-4 flex gap-2">
           <Button>Annotation control</Button>
-          <LibraryButton>Annotation library control</LibraryButton>
         </div>
       </AnnotationTopLayer>
     </DevtoolsTopLayer>
@@ -37,7 +34,7 @@ type Story = StoryObj<typeof DevtoolsDensity>;
 
 async function expectControlHeights(canvasElement: HTMLElement, height: number): Promise<void> {
   const canvas = await readDevtoolsStoryShadowCanvas(canvasElement);
-  for (const name of ["Devtools control", "Library control", "Annotation control", "Annotation library control"]) {
+  for (const name of ["Devtools control", "Annotation control"]) {
     const control = await canvas.findByRole("button", { name });
     await waitFor(() => expect(control.getBoundingClientRect().height).toBe(height));
   }

@@ -1,5 +1,6 @@
+import { Button } from "@alexgorbatchev/shadcn";
 import type { JSX } from "react";
-import { Button } from "../../../shared";
+
 import { ToolbarSegment } from "../../../shared/components/ToolbarSegment";
 
 interface IReloadHoldToggleProps {
@@ -11,6 +12,7 @@ export function ReloadHoldToggle({ isEnabled, onToggle }: IReloadHoldToggleProps
   return (
     <ToolbarSegment ariaLabel="Reload hold" testId="ReloadHoldToggle">
       <Button
+        variant={isEnabled ? "default" : "secondary"}
         aria-pressed={isEnabled}
         title="Stops scripts, such as a dev server, from reloading this page"
         onClick={onToggle}

@@ -191,7 +191,7 @@ const captures = drawAfresh({
     spotlight: true,
   },
   T02: {
-    source: shared("DevtoolsToolbar.tsx#<button"),
+    source: shared("DevtoolsToolbar.tsx#<Button"),
     target: testId("DevtoolsToolbar--collapse"),
     viewport: low,
     spotlight: true,
@@ -272,7 +272,7 @@ const captures = drawAfresh({
   },
   T12: {
     source: 'src/devtools/components/App.tsx#<ToolbarSegment ariaLabel="Chat">',
-    target: 'button:text-is("Chat")',
+    target: 'button:has-text("Chat")',
     viewport: low,
     spotlight: true,
   },
@@ -349,7 +349,7 @@ const captures = drawAfresh({
     },
   },
   S07: {
-    source: `${serviceStatus}#{service.managed ? null : <Badge`,
+    source: `${serviceStatus}#title="Not managed by devhost; cannot restart"`,
     target: `${row("database")} [title^="Not managed"]`,
     prepare: openServices,
     spotlight: true,
@@ -400,7 +400,7 @@ const captures = drawAfresh({
   },
   W02: {
     source: `${worktreePicker}#<label className="flex min-w-0`,
-    target: `${testId("WorktreePicker")} fieldset > div:has-text("configured")`,
+    target: `${testId("WorktreePicker")} [role="radiogroup"] > div:has-text("configured")`,
     prepare: openWorktrees,
     spotlight: true,
   },

@@ -1,23 +1,10 @@
-import { useCopy, type CopyStatus } from "@alexgorbatchev/shadcn";
-import { useRef, type JSX, type ReactNode } from "react";
-import { AlertCircleIcon, CheckIcon, CopyIcon, TriangleAlertIcon, XIcon, type LucideIcon } from "lucide-react";
+import { Alert, AlertAction, AlertDescription, AlertTitle, Button, CopyButton } from "@alexgorbatchev/shadcn";
+import { useRef, useState, type JSX, type ReactNode } from "react";
+import { TriangleAlertIcon, XIcon } from "lucide-react";
 
 import { Icon } from "../../../components/ui/Icon";
 
-import { Alert, AlertAction, AlertDescription, AlertTitle } from "../../../components/ui/Alert";
-
 type InlineNoticeTone = "default" | "danger";
-
-interface ICopyControl {
-  glyph: LucideIcon;
-  label: string;
-}
-
-const COPY_CONTROLS: Readonly<Record<CopyStatus, ICopyControl>> = {
-  idle: { glyph: CopyIcon, label: "Copy to clipboard" },
-  copied: { glyph: CheckIcon, label: "Copied" },
-  failed: { glyph: AlertCircleIcon, label: "Copy failed. Copy again" },
-};
 
 interface IInlineNoticeProps {
   action?: ReactNode;
@@ -36,61 +23,58 @@ export function InlineNotice({
   title,
   tone = "default",
 }: IInlineNoticeProps): JSX.Element {
-  const descriptionReference = useRef<HTMLDivElement | null>(null);
+  const descriptionReference = useRef<HTMLSpanElement | null>(null);
   const titleReference = useRef<HTMLDivElement | null>(null);
-  const { copy, status: copyStatus } = useCopy();
-  const copyControl = COPY_CONTROLS[copyStatus];
-
-  const handleCopy = (): void => {
-    const texts = [titleReference.current, descriptionReference.current].map((element) => element?.textContent?.trim());
-    const payload = texts.filter(Boolean).join("\n\n");
-    if (payload.length > 0) void copy(payload);
-  };
-
-  const showCopy = tone === "danger";
-  const hasAction = action !== undefined || onDismiss !== undefined || showCopy;
+  const [hasCopyError, setHasCopyError] = useState(false);
+  const isDanger = tone === "danger";
+  const hasAction = action !== undefined || onDismiss !== undefined || isDanger;
 
   return (
-    <Alert data-testid={testId} variant={tone === "danger" ? "destructive" : "default"}>
-      {tone === "danger" ? <Icon glyph={TriangleAlertIcon} /> : null}
-      {/* Stacks the message under its title so a long message wraps beneath the title instead of beside it. */}
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-        {title !== undefined ? <AlertTitle ref={titleReference}>{title}</AlertTitle> : null}
-        <AlertDescription ref={descriptionReference}>{children}</AlertDescription>
-        {/* Outside the description, so that copying again copies the notice alone. */}
-        {copyStatus === "failed" ? (
+    <Alert data-testid={testId} data-devhost-notice={tone} variant={isDanger ? "destructive" : "default"}>
+      {isDanger ? <Icon glyph={TriangleAlertIcon} /> : null}
+      {title !== undefined ? (
+        <AlertTitle ref={titleReference} data-testid="InlineNotice--title">
+          {title}
+        </AlertTitle>
+      ) : null}
+      <AlertDescription data-testid="InlineNotice--description">
+        <span ref={descriptionReference}>{children}</span>
+        {hasCopyError ? (
           <p className="m-0 text-xs font-normal" data-testid="InlineNotice--copy-error" role="status">
             Copy failed. Select the text to copy it.
           </p>
         ) : null}
-      </div>
+      </AlertDescription>
       {hasAction ? (
         <AlertAction>
           {action}
-          {showCopy ? (
-            <button
-              className="relative touch-target grid size-control place-items-center rounded-sm text-current hover:bg-black/15"
+          {isDanger ? (
+            <CopyButton
               data-testid="InlineNotice--copy"
-              title={copyControl.label}
-              type="button"
-              onClick={handleCopy}
-            >
-              <Icon glyph={copyControl.glyph} />
-              <span className="sr-only">{copyControl.label}</span>
-            </button>
+              label="Copy to clipboard"
+              failedLabel="Copy failed. Copy again"
+              variant="ghost"
+              size="icon-sm"
+              value={() =>
+                [titleReference.current, descriptionReference.current]
+                  .map((element) => element?.textContent?.trim())
+                  .filter(Boolean)
+                  .join("\n\n")
+              }
+              onCopy={(isCopied) => setHasCopyError(!isCopied)}
+            />
           ) : null}
           {onDismiss !== undefined ? (
-            // Inherits the notice color so the control stays legible on the solid danger strip.
-            <button
-              className="relative touch-target grid size-control place-items-center rounded-sm text-current hover:bg-black/15"
+            <Button
+              aria-label="Dismiss"
               data-testid="InlineNotice--dismiss"
               title="Dismiss"
-              type="button"
+              size="icon-sm"
+              variant="ghost"
               onClick={onDismiss}
             >
               <Icon glyph={XIcon} />
-              <span className="sr-only">Dismiss</span>
-            </button>
+            </Button>
           ) : null}
         </AlertAction>
       ) : null}

@@ -1,7 +1,7 @@
+import { Button } from "@alexgorbatchev/shadcn";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, within } from "storybook/test";
 
-import { Button } from "../../../../components/ui/Button";
 import { ToolbarSegment } from "../ToolbarSegment";
 import { readDevtoolsStoryShadowCanvas, renderInDevtoolsStoryShadowRoot, StorybookThemeProvider } from "./helpers";
 
@@ -17,9 +17,9 @@ const meta: Meta<typeof ToolbarSegment> = {
       <StorybookThemeProvider globals={context.globals}>
         <div data-testid="ToolbarSegmentStory--row" style={{ display: "flex", width: 120 }}>
           <ToolbarSegment {...args}>
-            <Button>Router</Button>
-            <Button>Query</Button>
-            <Button>Form</Button>
+            <Button variant="secondary">Router</Button>
+            <Button variant="secondary">Query</Button>
+            <Button variant="secondary">Form</Button>
           </ToolbarSegment>
         </div>
       </StorybookThemeProvider>,

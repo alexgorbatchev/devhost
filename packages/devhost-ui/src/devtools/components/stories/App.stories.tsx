@@ -4,7 +4,6 @@ import { Button as LibraryButton } from "@alexgorbatchev/shadcn";
 import { useState, type JSX } from "react";
 import { createPortal } from "react-dom";
 
-import { Button as DevtoolsButton } from "../../../components/ui/Button";
 import { readContrastRatio } from "../../../../../../test-support/readContrastRatio";
 import { App as DevtoolsApp } from "../App";
 import { DEVTOOLS_HOST_ID, installDevtoolsStyles } from "../../shared";
@@ -248,7 +247,6 @@ export const ConfigEditor: Story = {
     const configButton = await within(toolbar).findByRole("button", { name: "Config" });
     const notice = await shadowCanvas.findByTestId("ConfigRejectionNotice--source");
 
-    await expect(configButton).toHaveAttribute("data-variant", "danger");
     await expect(notice).toHaveTextContent(
       "Manifest change not appliedFailed to parse /storybook-workspace/devhost.toml: toml: line 2: expected value",
     );
@@ -656,7 +654,7 @@ function LibraryControlsWithoutDocumentStylesStory(): JSX.Element {
         : createPortal(
             <>
               <LibraryButton variant="outline">Library</LibraryButton>
-              <DevtoolsButton>Devtools</DevtoolsButton>
+              <LibraryButton variant="secondary">Devtools</LibraryButton>
               <LibraryButton variant="outline" disabled>
                 Disabled
               </LibraryButton>

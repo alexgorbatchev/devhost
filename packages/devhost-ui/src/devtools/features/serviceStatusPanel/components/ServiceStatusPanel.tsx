@@ -1,3 +1,4 @@
+import { Badge, Button, IconText } from "@alexgorbatchev/shadcn";
 import { useRef, useState, type JSX } from "react";
 import {
   ArrowLeftIcon,
@@ -11,10 +12,9 @@ import {
 
 import { Icon } from "../../../../components/ui/Icon";
 
-import { Badge } from "../../../../components/ui/Badge";
 import { cn } from "../../../../lib/utils";
 
-import { Button, InlineNotice } from "../../../shared";
+import { InlineNotice } from "../../../shared";
 import { pristineFetch } from "../../../shared/pristineFetch";
 import { restartServices } from "../../../shared/restartServices";
 import { readRestartTargetServiceName, selectRestartTarget } from "../../../shared/selectRestartTarget";
@@ -133,25 +133,25 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
         }
         headerStartEnhancer={
           isShowingServices ? undefined : (
-            <Button
-              aria-label="Back to services"
-              variant="ghost"
-              startEnhancer={<Icon glyph={ArrowLeftIcon} />}
-              onClick={onBack}
-            />
+            <Button aria-label="Back to services" variant="ghost" onClick={onBack} size="icon">
+              <Icon glyph={ArrowLeftIcon} />
+            </Button>
           )
         }
         headerEndEnhancer={
           isShowingServices && stoppedServices.length > 0 ? (
             <Button
+              variant="secondary"
               ref={stoppedServicesButton}
               disabled={onStartServices === undefined}
-              endEnhancer={<Icon glyph={ChevronRightIcon} size="sm" />}
               onClick={(): void => {
                 setIsChoosingStoppedService(true);
               }}
             >
-              {`Stopped services (${stoppedServices.length})`}
+              <IconText
+                endEnhancer={<Icon glyph={ChevronRightIcon} size="sm" />}
+                gap="sm"
+              >{`Stopped services (${stoppedServices.length})`}</IconText>
             </Button>
           ) : undefined
         }
@@ -269,11 +269,13 @@ export function ServiceStatusPanel(props: IServiceStatusPanelProps): JSX.Element
           title="Restart changed services"
           variant="ghost"
           disabled={isRestartBlocked || changedServiceNames.length === 0}
-          startEnhancer={<Icon glyph={RotateCwIcon} isSpinning={isChangedRestarting} />}
           onClick={() => {
             void handleRestartChanged();
           }}
-        />
+          size="icon"
+        >
+          <Icon glyph={RotateCwIcon} isSpinning={isChangedRestarting} />
+        </Button>
       ) : null}
     </span>
   );
@@ -394,19 +396,25 @@ function ServiceRows({ services, onSetErrorMessage, isBlocked, label }: ILabeled
                 </a>
               )}
             </span>
-            {service.managed ? null : <Badge title="Not managed by devhost; cannot restart">external</Badge>}
+            {service.managed ? null : (
+              <Badge variant="secondary" title="Not managed by devhost; cannot restart">
+                external
+              </Badge>
+            )}
             {isChanged ? <Badge variant="warning">changed</Badge> : null}
             {service.managed ? (
               <Button
                 aria-label={`Restart ${service.name}`}
                 disabled={service.restarting === true || isBlocked}
-                startEnhancer={<Icon glyph={RotateCwIcon} isSpinning={service.restarting === true} />}
                 title={service.restarting === true ? "Restarting…" : `Restart ${service.name}`}
-                variant={isChanged ? "warning" : !service.status ? "danger" : "ghost"}
+                variant={isChanged ? "warning" : !service.status ? "destructive" : "ghost"}
                 onClick={(): void => {
                   void restartServices([service.name], pristineFetch).then((message) => onSetErrorMessage?.(message));
                 }}
-              />
+                size="icon"
+              >
+                <Icon glyph={RotateCwIcon} isSpinning={service.restarting === true} />
+              </Button>
             ) : null}
           </li>
         );

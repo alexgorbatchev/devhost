@@ -1,3 +1,4 @@
+import { Badge, Button, IconText, Input, RadioGroup, RadioGroupItem } from "@alexgorbatchev/shadcn";
 import { useEffect, useId, useRef, useState, type JSX } from "react";
 import { RotateCwIcon } from "lucide-react";
 import fuzzysort from "fuzzysort";
@@ -5,8 +6,7 @@ import fuzzysort from "fuzzysort";
 import { Icon } from "../../../../components/ui/Icon";
 import { cn } from "../../../../lib/utils";
 
-import { Badge } from "../../../../components/ui/Badge";
-import { Button, InlineNotice } from "../../../shared";
+import { InlineNotice } from "../../../shared";
 import { PanelActions } from "../../../shared/components/PanelActions";
 import { ToolbarPopover } from "../../../shared/components/ToolbarPopover";
 import type { IWorktree, IWorktreeRepository } from "../../../shared/types";
@@ -31,7 +31,7 @@ export function WorktreePicker({
   onSwitch,
 }: IWorktreePickerProps): JSX.Element {
   const { homeDirectoryPath } = readInjectedDevtoolsConfig();
-  const name = useId();
+  const checkoutLabelId = useId();
   const [path, setPath] = useState<string>(repository.selectedPath);
   const [query, setQuery] = useState<string>("");
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -112,95 +112,106 @@ export function WorktreePicker({
         ) : null}
 
         <fieldset className="m-0 min-w-0 border-0 p-0">
-          <legend className="sr-only">Choose a checkout for {repository.name}</legend>
-          {worktrees.map((entry) => (
-            <div
-              key={entry.path}
-              className="flex items-start gap-2 px-2.5 py-2 not-first:border-t has-checked:bg-accent"
-            >
-              <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2 has-disabled:cursor-default">
-                <input
-                  aria-label={`${worktreeLabel(entry)} ${formatHomePath(entry.path, homeDirectoryPath)}`}
-                  className="mt-0.5 size-3.5 shrink-0 appearance-none rounded-full border border-input bg-card checked:border-primary checked:bg-primary checked:shadow-[inset_0_0_0_2.5px_var(--card)] disabled:border-dashed disabled:border-border disabled:bg-transparent"
-                  type="radio"
-                  name={name}
-                  value={entry.path}
-                  checked={path === entry.path}
-                  disabled={!entry.available || isBusy || isLoading || !isLoaded}
-                  onChange={(): void => {
-                    setPath(entry.path);
-                    setErrorMessage(null);
-                  }}
-                />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="flex items-center gap-1.5">
-                    <strong
-                      className={cn("min-w-0 flex-1 truncate", !entry.available && "font-normal text-muted-foreground")}
-                    >
-                      {worktreeLabel(entry)}
-                    </strong>
-                    {entry.path === repository.runningPath ? <Badge variant="success">running</Badge> : null}
-                    {entry.path === repository.configuredPath ? <Badge>configured</Badge> : null}
-                  </span>
-                  <span
-                    className={cn(
-                      "block truncate text-left [direction:rtl]",
-                      entry.available ? "text-muted-foreground" : "text-faint",
-                    )}
-                    title={entry.path}
-                  >
-                    <bdi dir="ltr">{formatHomePath(entry.path, homeDirectoryPath)}</bdi>
-                  </span>
-                </span>
-              </label>
-              {!entry.available ? (
-                <ToolbarPopover
-                  panelLabel={`${worktreeLabel(entry)} · Unavailable`}
-                  panelWidth="sm"
-                  testId="WorktreePicker--unavailable"
-                  triggerAppearance="badge"
-                  triggerContent={
-                    <Badge variant="destructive">{entry.owners?.length ? "in use" : "unavailable"}</Badge>
-                  }
-                  triggerLabel={`Why ${worktreeLabel(entry)} is unavailable`}
-                >
-                  <p className="m-0 p-2 [overflow-wrap:anywhere]">{entry.reason ?? "This checkout is unavailable."}</p>
-                  {entry.owners?.map((owner) => (
-                    <div key={owner.id} className="flex flex-col gap-2 border-t p-2 [overflow-wrap:anywhere]">
-                      <strong>
-                        {owner.name} · PID {owner.pid}
-                      </strong>
-                      <span>{formatHomePath(owner.manifestPath, homeDirectoryPath)}</span>
-                      {owner.urls.length === 0 ? (
-                        <p className="m-0">This stack has no routed page.</p>
-                      ) : (
-                        owner.urls.map((url) => (
-                          <a
-                            key={url}
-                            href={url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-primary underline"
-                          >
-                            Open stack · {url}
-                          </a>
-                        ))
-                      )}
-                      <p className="m-0">Stop all services in this stack to free the checkout.</p>
-                      <Button
-                        disabled={isBusy || isLoading || !isLoaded}
-                        onClick={(): void => {
-                          void stopOwner(entry.path, owner.id);
-                        }}
+          <legend className="sr-only" id={checkoutLabelId}>
+            Choose a checkout for {repository.name}
+          </legend>
+          <RadioGroup
+            aria-labelledby={checkoutLabelId}
+            disabled={isBusy || isLoading || !isLoaded}
+            render={<div className="grid-cols-[minmax(0,1fr)] gap-0" />}
+            value={path}
+            onValueChange={(destination): void => {
+              setPath(destination);
+              setErrorMessage(null);
+            }}
+          >
+            {worktrees.map((entry) => (
+              <div
+                key={entry.path}
+                className="flex items-start gap-2 px-2.5 py-2 not-first:border-t has-[[data-checked]]:bg-accent"
+              >
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 has-[[data-disabled]]:cursor-default">
+                  <RadioGroupItem
+                    aria-label={`${worktreeLabel(entry)} ${formatHomePath(entry.path, homeDirectoryPath)}`}
+                    value={entry.path}
+                    disabled={!entry.available}
+                  />
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="flex items-center gap-1.5">
+                      <strong
+                        className={cn(
+                          "min-w-0 flex-1 truncate",
+                          !entry.available && "font-normal text-muted-foreground",
+                        )}
                       >
-                        Stop stack
-                      </Button>
-                    </div>
-                  ))}
-                </ToolbarPopover>
-              ) : null}
-            </div>
-          ))}
+                        {worktreeLabel(entry)}
+                      </strong>
+                      {entry.path === repository.runningPath ? <Badge variant="success">running</Badge> : null}
+                      {entry.path === repository.configuredPath ? <Badge variant="secondary">configured</Badge> : null}
+                    </span>
+                    <span
+                      className={cn(
+                        "block truncate text-left [direction:rtl]",
+                        entry.available ? "text-muted-foreground" : "text-faint",
+                      )}
+                      title={entry.path}
+                    >
+                      <bdi dir="ltr">{formatHomePath(entry.path, homeDirectoryPath)}</bdi>
+                    </span>
+                  </span>
+                </label>
+                {!entry.available ? (
+                  <ToolbarPopover
+                    panelLabel={`${worktreeLabel(entry)} · Unavailable`}
+                    panelWidth="sm"
+                    testId="WorktreePicker--unavailable"
+                    triggerAppearance="badge"
+                    triggerContent={
+                      <Badge variant="destructive">{entry.owners?.length ? "in use" : "unavailable"}</Badge>
+                    }
+                    triggerLabel={`Why ${worktreeLabel(entry)} is unavailable`}
+                  >
+                    <p className="m-0 p-2 [overflow-wrap:anywhere]">
+                      {entry.reason ?? "This checkout is unavailable."}
+                    </p>
+                    {entry.owners?.map((owner) => (
+                      <div key={owner.id} className="flex flex-col gap-2 border-t p-2 [overflow-wrap:anywhere]">
+                        <strong>
+                          {owner.name} · PID {owner.pid}
+                        </strong>
+                        <span>{formatHomePath(owner.manifestPath, homeDirectoryPath)}</span>
+                        {owner.urls.length === 0 ? (
+                          <p className="m-0">This stack has no routed page.</p>
+                        ) : (
+                          owner.urls.map((url) => (
+                            <a
+                              key={url}
+                              href={url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="text-primary underline"
+                            >
+                              Open stack · {url}
+                            </a>
+                          ))
+                        )}
+                        <p className="m-0">Stop all services in this stack to free the checkout.</p>
+                        <Button
+                          variant="secondary"
+                          disabled={isBusy || isLoading || !isLoaded}
+                          onClick={(): void => {
+                            void stopOwner(entry.path, owner.id);
+                          }}
+                        >
+                          Stop stack
+                        </Button>
+                      </div>
+                    ))}
+                  </ToolbarPopover>
+                ) : null}
+              </div>
+            ))}
+          </RadioGroup>
         </fieldset>
         {worktrees.length === 0 && isLoaded && !isLoading ? (
           <p className="m-0 p-2 text-muted-foreground" role="status">
@@ -209,7 +220,7 @@ export function WorktreePicker({
         ) : null}
       </div>
       <footer className="shrink-0 border-t border-border">
-        <div className="flex flex-col gap-2 border-b border-border px-2.5 py-2">
+        <div className="flex flex-col gap-2 border-b border-border px-2.5 py-2 devhost-control-row">
           {isLoading || isBusy ? (
             <p className="m-0 flex items-center gap-1.5 text-warning" role="status">
               <Icon glyph={RotateCwIcon} isSpinning />
@@ -222,7 +233,7 @@ export function WorktreePicker({
           ) : null}
           <div className="flex flex-wrap gap-1.5">
             <Button
-              variant="primary"
+              variant="default"
               disabled={!canSwitch}
               onClick={(): void => {
                 void apply(path);
@@ -234,6 +245,7 @@ export function WorktreePicker({
             </Button>
             {repository.error !== undefined && repository.selectedPath !== repository.configuredPath ? (
               <Button
+                variant="secondary"
                 disabled={
                   isBusy ||
                   isLoading ||
@@ -249,24 +261,25 @@ export function WorktreePicker({
                 Return to configured checkout
               </Button>
             ) : null}
-            <Button onClick={onClose}>{isBusy ? "Close" : "Cancel"}</Button>
+            <Button variant="secondary" onClick={onClose}>
+              {isBusy ? "Close" : "Cancel"}
+            </Button>
           </div>
         </div>
         <PanelActions>
-          <input
+          <Input
             ref={searchReference}
             type="search"
             aria-label="Find worktree"
-            placeholder="Find branch or checkout path…"
-            className="h-control min-w-0 flex-1 rounded-sm border border-input bg-background px-1.5 text-foreground placeholder:text-muted-foreground disabled:opacity-50"
+            placeholder="Find branch or path…"
             disabled={isBusy || isLoading || !isLoaded}
             value={query}
             onChange={(event): void => setQuery(event.currentTarget.value)}
           />
           <Button
+            variant="secondary"
             aria-label="Refresh worktrees"
             disabled={isLoading || isBusy}
-            startEnhancer={<Icon glyph={RotateCwIcon} />}
             onClick={(): void => {
               setIsLoading(true);
               void onRefresh().then((message) => {
@@ -276,7 +289,9 @@ export function WorktreePicker({
               });
             }}
           >
-            Refresh
+            <IconText startEnhancer={<Icon glyph={RotateCwIcon} />} gap="sm">
+              Refresh
+            </IconText>
           </Button>
         </PanelActions>
       </footer>

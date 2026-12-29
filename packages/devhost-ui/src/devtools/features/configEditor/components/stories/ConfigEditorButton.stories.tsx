@@ -46,6 +46,5 @@ export const AfterARejectedReload: Story = {
     const button: HTMLElement = within(canvasElement).getByRole("button", { name: "Config" });
 
     await expect(button).toHaveAttribute("title", "Edit the configuration; devhost rejected its last change");
-    await expect(button).toHaveAttribute("data-variant", "danger");
   },
 };

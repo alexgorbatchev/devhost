@@ -1,6 +1,7 @@
+import { Button } from "@alexgorbatchev/shadcn";
 import type { JSX } from "react";
 
-import { Button, InlineNotice } from "../../../shared";
+import { InlineNotice } from "../../../shared";
 import { HOT_RELOAD_CLIENT_LABELS } from "../constants";
 import type { HotReloadClient } from "../types";
 
@@ -14,7 +15,11 @@ interface IHotReloadNoticeProps {
 export function HotReloadNotice({ client, onDisable, onDismiss }: IHotReloadNoticeProps): JSX.Element {
   return (
     <InlineNotice
-      action={<Button onClick={onDisable}>Disable Reloads</Button>}
+      action={
+        <Button variant="secondary" onClick={onDisable}>
+          Disable Reloads
+        </Button>
+      }
       testId="HotReloadNotice"
       title={`${HOT_RELOAD_CLIENT_LABELS[client]} hot reloading is on`}
       onDismiss={onDismiss}

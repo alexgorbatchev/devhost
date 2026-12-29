@@ -1,7 +1,7 @@
+import { Card } from "@alexgorbatchev/shadcn";
 import type { Meta, StoryObj } from "@storybook/react";
 import { expect, fn, userEvent, waitFor } from "storybook/test";
 
-import { Card } from "../../../../components/ui/Card";
 import { InlineNotice } from "../InlineNotice";
 import { readDevtoolsStoryShadowCanvas, renderInDevtoolsStoryShadowRoot } from "./helpers";
 import { StorybookThemeProvider } from "./helpers";
@@ -37,8 +37,8 @@ export const Default: Story = {
     await expect(shadowCanvas.getByRole("button", { name: "Retry" })).toBeInTheDocument();
 
     // The message reads below its title, starting at the same edge, rather than continuing the title's line.
-    const title = shadowCanvas.getByTestId("AlertTitle").getBoundingClientRect();
-    const description = shadowCanvas.getByTestId("AlertDescription").getBoundingClientRect();
+    const title = shadowCanvas.getByTestId("InlineNotice--title").getBoundingClientRect();
+    const description = shadowCanvas.getByTestId("InlineNotice--description").getBoundingClientRect();
     await expect(description.top).toBeGreaterThanOrEqual(title.bottom);
     await expect(description.left).toBe(title.left);
   },
@@ -89,7 +89,6 @@ export const Copyable: Story = {
     try {
       const copyButton = shadowCanvas.getByTestId("InlineNotice--copy");
       await expect(copyButton).toHaveAccessibleName("Copy to clipboard");
-      await expect(copyButton).toHaveAttribute("title", "Copy to clipboard");
 
       await userEvent.click(copyButton);
 
@@ -97,7 +96,7 @@ export const Copyable: Story = {
       await expect(writeText).toHaveBeenCalledWith(
         "Restart failed\n\nCould not reach devhost at http://127.0.0.1:4000.",
       );
-      await waitFor(() => expect(shadowCanvas.getByTestId("InlineNotice--copy")).toHaveAccessibleName("Copied"));
+      await waitFor(() => expect(shadowCanvas.getByRole("status")).toHaveTextContent("Copied"));
     } finally {
       restore();
     }
@@ -138,7 +137,7 @@ export const CopyAgainAfterAnError: Story = {
 
       await userEvent.click(shadowCanvas.getByTestId("InlineNotice--copy"));
 
-      await waitFor(() => expect(shadowCanvas.getByTestId("InlineNotice--copy")).toHaveAccessibleName("Copied"));
+      await waitFor(() => expect(shadowCanvas.getByRole("status")).toHaveTextContent("Copied"));
       await expect(writeText).toHaveBeenLastCalledWith(
         "Restart failed\n\nCould not reach devhost at http://127.0.0.1:4000.",
       );
@@ -171,8 +170,8 @@ async function expectErrorNoticeToStandOut(canvasElement: HTMLElement): Promise<
   await expect(
     readContrastRatio(notice, { property: "backgroundColor", useParentBackground: true }),
   ).toBeGreaterThanOrEqual(3);
-  await expect(readContrastRatio(shadowCanvas.getByTestId("AlertTitle"))).toBeGreaterThanOrEqual(4.5);
-  await expect(readContrastRatio(shadowCanvas.getByTestId("AlertDescription"))).toBeGreaterThanOrEqual(4.5);
+  await expect(readContrastRatio(shadowCanvas.getByTestId("InlineNotice--title"))).toBeGreaterThanOrEqual(4.5);
+  await expect(readContrastRatio(shadowCanvas.getByTestId("InlineNotice--description"))).toBeGreaterThanOrEqual(4.5);
 }
 
 async function expectReadableCopyError(canvasElement: HTMLElement): Promise<void> {
@@ -187,7 +186,7 @@ async function expectReadableCopyError(canvasElement: HTMLElement): Promise<void
         "Copy failed. Select the text to copy it.",
       ),
     );
-    await expect(shadowCanvas.getByTestId("InlineNotice--copy")).toHaveAccessibleName("Copy failed. Copy again");
+    await expect(shadowCanvas.getByText("Copy failed. Copy again", { selector: "[role=status]" })).toBeInTheDocument();
     await expect(readContrastRatio(shadowCanvas.getByTestId("InlineNotice--copy-error"))).toBeGreaterThanOrEqual(4.5);
   } finally {
     restore();

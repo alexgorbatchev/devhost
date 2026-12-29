@@ -1,4 +1,4 @@
-import { PortalProvider } from "@alexgorbatchev/shadcn";
+import { Button, PortalProvider } from "@alexgorbatchev/shadcn";
 import { useId, useRef, useState, type JSX, type ReactNode, type Ref, type ToggleEvent } from "react";
 
 import { cn } from "../../../lib/utils";
@@ -65,25 +65,32 @@ export function ToolbarPopover({
 
   return (
     <span className="contents" data-testid="ToolbarPopover">
-      <button
+      <Button
         ref={triggerReference}
+        align="start"
         aria-expanded={isOpen}
         aria-label={triggerLabel}
-        className={cn(
-          "flex max-w-full shrink-0 items-center gap-1.5 whitespace-nowrap",
-          triggerAppearance === "segment"
-            ? "min-h-control-lg px-2 shadow-toolbar-divider focus-visible:-outline-offset-2 enabled:hover:bg-secondary aria-expanded:bg-accent aria-expanded:shadow-[-1px_0_0_var(--border),inset_0_-2px_0_var(--primary)] group-data-[position=top-right]/toolbar:aria-expanded:shadow-[-1px_0_0_var(--border),inset_0_2px_0_var(--primary)]"
-            : "rounded-sm p-0 focus-visible:outline-offset-2 enabled:hover:brightness-110 aria-expanded:ring-2 aria-expanded:ring-primary aria-expanded:ring-offset-1 aria-expanded:ring-offset-card",
-          triggerTone === "alert" && "font-semibold",
-        )}
         data-devhost-instance-testid={testId}
         data-testid="ToolbarPopover--trigger"
         popoverTarget={panelId}
+        render={
+          <button
+            className={cn(
+              "max-w-full gap-1.5 font-normal",
+              triggerAppearance === "segment"
+                ? "min-h-control-lg rounded-none px-2 shadow-toolbar-divider focus-visible:-outline-offset-2! enabled:hover:bg-secondary aria-expanded:bg-accent aria-expanded:shadow-[-1px_0_0_var(--border),inset_0_-2px_0_var(--primary)] group-data-[position=top-right]/toolbar:aria-expanded:shadow-[-1px_0_0_var(--border),inset_0_2px_0_var(--primary)]"
+                : "enabled:hover:brightness-110 aria-expanded:ring-2 aria-expanded:ring-primary aria-expanded:ring-offset-1 aria-expanded:ring-offset-card",
+              triggerTone === "alert" && "font-semibold",
+            )}
+          />
+        }
+        size="inline"
         title={title}
         type="button"
+        variant="plain"
       >
         {triggerContent}
-      </button>
+      </Button>
       <section
         aria-label={panelLabel}
         className={cn(
@@ -111,7 +118,14 @@ export function ToolbarPopover({
             )}
           >
             {headerStartEnhancer}
-            <span className="min-w-0 flex-1 truncate text-lg font-bold text-foreground">{panelLabel}</span>
+            <span
+              className={cn(
+                "min-w-0 flex-1 text-lg font-bold text-foreground",
+                triggerAppearance === "badge" ? "wrap-anywhere" : "truncate",
+              )}
+            >
+              {panelLabel}
+            </span>
             {headerEndEnhancer}
           </header>
           {notice}

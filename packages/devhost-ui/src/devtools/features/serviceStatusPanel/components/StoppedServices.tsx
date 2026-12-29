@@ -1,9 +1,10 @@
+import { Button, IconText } from "@alexgorbatchev/shadcn";
 import { useState, type JSX } from "react";
 import { PlayIcon, RotateCwIcon } from "lucide-react";
 
 import { Icon } from "../../../../components/ui/Icon";
 
-import { Button, InlineNotice } from "../../../shared";
+import { InlineNotice } from "../../../shared";
 import type { IStoppedService } from "../../../shared/types";
 
 interface IStoppedServicesProps {
@@ -51,14 +52,19 @@ export function StoppedServices({ services, isBlocked, onStart }: IStoppedServic
             >
               <span className="min-w-0 flex-1 truncate">{service.name}</span>
               <Button
+                variant="secondary"
                 aria-label={`Start ${service.name}`}
                 disabled={isBlocked || startingName !== null}
-                startEnhancer={<Icon glyph={isStarting ? RotateCwIcon : PlayIcon} isSpinning={isStarting} />}
                 onClick={(): void => {
                   void start(service.name);
                 }}
               >
-                {isStarting ? "Starting…" : "Start"}
+                <IconText
+                  startEnhancer={<Icon glyph={isStarting ? RotateCwIcon : PlayIcon} isSpinning={isStarting} />}
+                  gap="sm"
+                >
+                  {isStarting ? "Starting…" : "Start"}
+                </IconText>
               </Button>
             </li>
           );

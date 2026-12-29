@@ -140,7 +140,8 @@ export const entries = [
   {
     code: "T12",
     name: "Chat Button",
-    description: "Opens and closes chat with a coding agent. Its icon spins while the agent works.",
+    description:
+      "Opens and closes chat with a coding agent. The button is highlighted while chat is open, and its icon spins while the agent works.",
     adjustments: [
       ["Busy icon", "A spinner replaces the message icon now; a dot beside it would be calmer."],
       ["New answers", "Nothing marks an answer that came while chat was closed; a dot could."],

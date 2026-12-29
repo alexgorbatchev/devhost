@@ -1,9 +1,10 @@
+import { Button, IconText } from "@alexgorbatchev/shadcn";
 import { RotateCwIcon } from "lucide-react";
 
 import { Icon } from "../../../../components/ui/Icon";
 import { useEffect, useId, useRef, useState, type JSX } from "react";
 
-import { Button, InlineNotice } from "../../../shared";
+import { InlineNotice } from "../../../shared";
 import { STATUS_PAGE_ATTRIBUTE_NAME } from "../../../shared/constants";
 import { pristineFetch } from "../../../shared/pristineFetch";
 import { restartServices } from "../../../shared/restartServices";
@@ -71,13 +72,14 @@ export function ServiceCrashOverlay({ services, entries }: IServiceCrashOverlayP
               </h2>
               <Button
                 disabled={isRestarting || isStackRestarting}
-                startEnhancer={<Icon glyph={RotateCwIcon} />}
-                variant="primary"
+                variant="default"
                 onClick={() => {
                   void handleRestart(service.name);
                 }}
               >
-                {isRestarting ? `Restarting ${service.name}…` : `Restart ${service.name}`}
+                <IconText startEnhancer={<Icon glyph={RotateCwIcon} />} gap="sm">
+                  {isRestarting ? `Restarting ${service.name}…` : `Restart ${service.name}`}
+                </IconText>
               </Button>
             </div>
             <ServiceCrashLog serviceName={service.name} entries={serviceEntries} />
