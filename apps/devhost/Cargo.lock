@@ -839,7 +839,7 @@ dependencies = [
 
 [[package]]
 name = "devhost"
-version = "0.0.38"
+version = "0.0.39"
 dependencies = [
  "agent-harness",
  "agent-watcher",
