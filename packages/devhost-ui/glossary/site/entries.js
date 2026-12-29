@@ -889,7 +889,8 @@ export const entries = [
   {
     code: "P20",
     name: "Idle Shutdown Page",
-    description: "Shows when a stack stopped after inactivity. Restart opens the same URL once the stack is ready.",
+    description:
+      "Shows the idle timeout and a timeline of the last activity and shutdown. Restart opens the same URL once the stack is ready.",
     adjustments: [
       ["Timing", "The last activity and shutdown times use your browser's time zone."],
       ["Restart", "You can retry from the page if a service fails to start."],

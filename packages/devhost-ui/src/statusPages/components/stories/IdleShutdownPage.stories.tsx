@@ -17,6 +17,7 @@ const meta: Meta<typeof IdleShutdownPage> = {
   args: {
     client: idleClient,
     title: "Stack timed out",
+    status: 503,
     idle: { stack: "fernhill", lastActivity, stoppedAt, timeoutMillis: 3_600_000 },
   },
 };

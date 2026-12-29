@@ -294,7 +294,7 @@ Each of these counts as activity and restarts the countdown:
 
 Reloading a page closes its connection for a moment; the countdown restarts then, so a reload never triggers a shutdown. devhost logs `Idle timeout enabled: 1h` at startup and `Idle timeout of 1h reached` before it stops the stack.
 
-Opening a preview URL after an idle shutdown shows which stack stopped, when it was last active, when it shut down, and the configured idle timeout. Select **Restart stack** to bring back the original launch. Devhost reloads the same URL once the services are ready. The page also works through the authenticated gateway for remote previews.
+Opening a preview URL after an idle shutdown shows **Stack timed out** with HTTP 503. The page names the stack, shows its configured idle timeout, and puts the last activity and shutdown times on a timeline. Select **Restart stack** to bring back the original launch. Devhost reloads the same URL once the services are ready. The page also works through the authenticated gateway for remote previews.
 
 The timeout stops managed services and releases their ports. Devhost keeps the preview hostname available while its supervisor is running. If you launched the stack in the foreground, the terminal command returns at timeout and a browser restart runs the stack in the background. Run `devhost stop` to remove the timeout page and release the hostname, or run `devhost start` to launch with different options.
 

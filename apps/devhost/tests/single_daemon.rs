@@ -533,6 +533,14 @@ stop = ["sh", "-c", "kill $(cat '{pid}')"]
     assert!(wait_until(Duration::from_secs(20), || {
         read_live_stacks(&env.caddy_dir()).unwrap().len() == 1
     }));
+    // The stack unregisters before writing its final log line.
+    assert!(
+        wait_until(Duration::from_secs(5), || {
+            fs::read_to_string(&detached_log).is_ok_and(|log| log.contains("Stack stopped."))
+        }),
+        "detached shutdown did not finish: {:?}",
+        fs::read_to_string(&detached_log)
+    );
     let detached_log = fs::read_to_string(detached_log).unwrap();
     for (project, log) in [(&foreground, &foreground_log), (&detached, &detached_log)] {
         for expected in [

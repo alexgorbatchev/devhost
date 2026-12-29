@@ -182,7 +182,7 @@
     "src/statusPages/components/AgentActivityPage.tsx#function ActivityToolCall({": "49eed701e806"
   },
   "P20": {
-    "src/statusPages/components/IdleShutdownPage.tsx": "18aeb346ea92"
+    "src/statusPages/components/IdleShutdownPage.tsx": "bc3f61591cd8"
   },
   "S01": {
     "src/devtools/features/serviceStatusPanel/components/ServiceStatusPanel.tsx#export function ServiceStatusPanel(": "a36b223a4bd6",

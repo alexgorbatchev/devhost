@@ -25,7 +25,7 @@ function StatusPageContent({ data, client }: IStatusPageProps): ReactElement {
   if (data.kind === "recovery" && data.recovery)
     return <RecoveryPage initial={data.recovery} status={data.status} client={client} />;
   if (data.kind === "idle" && data.idle)
-    return <IdleShutdownPage idle={data.idle} title={data.title} client={client} />;
+    return <IdleShutdownPage idle={data.idle} title={data.title} status={data.status} client={client} />;
   if (data.kind === "stacks") return <StackDirectoryPage stacks={data.stacks ?? []} query={data.query ?? ""} />;
   if (data.kind === "files" && data.files) return <FilePage data={data.files} />;
   if (data.kind === "previews") return <PreviewGallery />;

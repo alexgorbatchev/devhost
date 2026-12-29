@@ -1,11 +1,12 @@
-import { Button } from "@alexgorbatchev/shadcn";
+import { Button, IconText } from "@alexgorbatchev/shadcn";
+import { RotateCwIcon } from "lucide-react";
 import { type ReactElement, useEffect, useRef, useState } from "react";
 import type { IRecoveryClient, StatusPageData } from "../types";
-import { StatusFrame } from "./StatusFrame";
 
 interface IIdleShutdownPageProps {
   idle: NonNullable<StatusPageData["idle"]>;
   title: string;
+  status: number;
   client: IRecoveryClient;
 }
 
@@ -38,9 +39,23 @@ interface IShutdownTimeProps {
 
 function ShutdownTime({ label, stamp }: IShutdownTimeProps): ReactElement {
   return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <dt className="text-sm font-medium text-muted-foreground">{label}</dt>
-      <dd>
+    <div className="group/entry flex min-w-0 flex-col gap-1">
+      <dt className="text-sm font-medium text-muted-foreground">
+        <IconText
+          inline={false}
+          line="text"
+          gap="lg"
+          startEnhancer={
+            <span
+              aria-hidden="true"
+              className="block size-2 rounded-full bg-muted-foreground group-last/entry:bg-[var(--dh-warn)]"
+            />
+          }
+        >
+          {label}
+        </IconText>
+      </dt>
+      <dd className="pl-5">
         <time dateTime={new Date(stamp).toISOString()} className="flex flex-col">
           <span className="font-medium tabular-nums">{clock.format(stamp)}</span>
           <span className="text-sm text-muted-foreground">{calendar.format(stamp)}</span>
@@ -50,7 +65,7 @@ function ShutdownTime({ label, stamp }: IShutdownTimeProps): ReactElement {
   );
 }
 
-export function IdleShutdownPage({ idle, title, client }: IIdleShutdownPageProps): ReactElement {
+export function IdleShutdownPage({ idle, title, status, client }: IIdleShutdownPageProps): ReactElement {
   const pending = useRef<AbortController | null>(null);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState("");
@@ -74,22 +89,39 @@ export function IdleShutdownPage({ idle, title, client }: IIdleShutdownPageProps
   }
 
   return (
-    <StatusFrame
-      context={location.hostname}
-      title={title}
-      message={`Devhost stopped ${idle.stack} after its idle timeout of ${describeTimeout(idle.timeoutMillis)}.`}
+    <main
+      data-testid="IdleShutdownPage"
+      aria-labelledby="title"
+      className="page-frame mx-auto flex w-full max-w-3xl flex-col justify-center gap-4 p-4 wrap-anywhere sm:p-8"
     >
-      <div className="flex flex-col items-start gap-5">
-        <dl className="grid w-full grid-cols-1 gap-4 rounded-lg border border-border bg-muted/40 p-4 min-[420px]:grid-cols-2">
+      <header className="flex flex-wrap items-baseline justify-between gap-x-5 gap-y-1">
+        <p>devhost / {location.hostname}</p>
+        <p className="text-sm text-muted-foreground">
+          <strong className="font-semibold text-foreground">{status}</strong> Service unavailable
+        </p>
+      </header>
+      <div className="grid gap-4 min-[520px]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] min-[520px]:gap-x-10">
+        <div className="flex flex-col gap-2">
+          <h1 id="title" className="text-2xl leading-tight font-semibold">
+            {title}
+          </h1>
+          <p id="message" className="text-sm text-muted-foreground" role="status">
+            Devhost stopped {idle.stack} after its idle timeout of {describeTimeout(idle.timeoutMillis)}.
+          </p>
+        </div>
+        <dl className="relative grid gap-3 self-center before:absolute before:top-2 before:bottom-0 before:left-1 before:w-px before:-translate-x-1/2 before:bg-border min-[520px]:col-start-2 min-[520px]:row-span-2 min-[520px]:row-start-1">
           <ShutdownTime label="Last activity" stamp={idle.lastActivity} />
           <ShutdownTime label="Shut down" stamp={idle.stoppedAt} />
         </dl>
-        <Button loading={starting} onClick={() => void restart()}>
-          {starting ? "Restarting stack…" : "Restart stack"}
-        </Button>
-        {starting && <p role="status">Waiting for services to start.</p>}
-        {error && <p role="alert">Could not restart the stack. {error}</p>}
+        <div className="flex flex-col items-start gap-3">
+          <Button loading={starting} onClick={() => void restart()}>
+            <RotateCwIcon aria-hidden="true" data-icon="inline-start" />
+            {starting ? "Restarting stack…" : "Restart stack"}
+          </Button>
+          {starting && <p role="status">Waiting for services to start.</p>}
+          {error && <p role="alert">Could not restart the stack. {error}</p>}
+        </div>
       </div>
-    </StatusFrame>
+    </main>
   );
 }
