@@ -71,6 +71,25 @@ it("does not bundle licenses from unused target packages", async () => {
   expect(await generateRustReleaseNotices(packageMetadata, artifactLog)).not.toContain("unused");
 });
 
+it.each([
+  ["jsonschema-graph", "0.67.0", "https://github.com/Stranger6667/jsonschema", "Dmitry Dygalo"],
+  ["jsonschema-regex", "0.67.0", "https://github.com/Stranger6667/jsonschema", "Dmitry Dygalo"],
+  ["jsonschema-value", "0.67.0", "https://github.com/Stranger6667/jsonschema", "Dmitry Dygalo"],
+  ["uuid-simd", "0.8.0", "https://github.com/Nugine/simd", "Nugine"],
+  ["vsimd", "0.8.0", "https://github.com/Nugine/simd", "Nugine"],
+])("includes the pinned workspace MIT license for %s", async (name, version, repository, copyrightHolder) => {
+  const packageMetadata = metadata();
+  const item = packageMetadata.packages[0];
+  assert(item);
+  Object.assign(item, { name, version, repository, license_file: null });
+  const notices = await generateRustReleaseNotices(packageMetadata, artifactLog);
+  expect(notices).toContain(`${name} ${version}`);
+  expect(notices).toContain(` ${copyrightHolder}\n`);
+  expect(notices).toContain("Permission is hereby granted");
+  item.version = "1.0.0";
+  await expect(generateRustReleaseNotices(packageMetadata, artifactLog)).rejects.toThrow("No bundled license text");
+});
+
 it("includes pinned Apple framework license declarations and the full offered Apache license", async () => {
   for (const name of ["objc2-core-foundation", "objc2-core-services", "objc2-io-kit"]) {
     const packageMetadata = metadata();

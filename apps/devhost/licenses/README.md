@@ -18,6 +18,20 @@ These crates offer `Zlib OR Apache-2.0 OR MIT`. The notices retain the upstream
 declaration, including its Apple SDK notice, and the complete Apache 2.0 text
 from <https://www.apache.org/licenses/LICENSE-2.0.txt>.
 
+The `jsonschema-graph`, `jsonschema-regex`, and `jsonschema-value` 0.67.0
+archives omit their workspace MIT license. Their recorded upstream commit is
+`fbaca1d845dd9a5e74c61c6c87546c6fbe01bc0b`. `jsonschema-0.67.0-MIT.txt` is the
+unchanged root `LICENSE` at that revision and matches the license in the
+`jsonschema` 0.67.0 archive:
+
+<https://github.com/Stranger6667/jsonschema/blob/fbaca1d845dd9a5e74c61c6c87546c6fbe01bc0b/LICENSE>
+
+The `uuid-simd` and `vsimd` 0.8.0 archives omit their workspace MIT license.
+Both record upstream commit `d74c030d9dc4f3cae02146d1f497ff62726ef09a`.
+`simd-0.8.0-MIT.txt` is the unchanged root `LICENSE` at that revision:
+
+<https://github.com/Nugine/simd/blob/d74c030d9dc4f3cae02146d1f497ff62726ef09a/LICENSE>
+
 The candidate packager selects overrides only for the exact package names,
 versions and repositories above. Other compiled dependencies must carry their
 own nonempty license text. Missing texts fail the build.

@@ -94,6 +94,22 @@ export async function generateRustReleaseNotices(metadata: unknown, artifactLog:
       licenseFilePaths.add(join(repositoryDirectoryPath, "apps/devhost/licenses/include_dir-0.7.4-MIT.txt"));
     }
     if (
+      ["jsonschema-graph", "jsonschema-regex", "jsonschema-value"].includes(item.name) &&
+      item.version === "0.67.0" &&
+      item.repository === "https://github.com/Stranger6667/jsonschema" &&
+      item.license === "MIT"
+    ) {
+      licenseFilePaths.add(join(repositoryDirectoryPath, "apps/devhost/licenses/jsonschema-0.67.0-MIT.txt"));
+    }
+    if (
+      ["uuid-simd", "vsimd"].includes(item.name) &&
+      item.version === "0.8.0" &&
+      item.repository === "https://github.com/Nugine/simd" &&
+      item.license === "MIT"
+    ) {
+      licenseFilePaths.add(join(repositoryDirectoryPath, "apps/devhost/licenses/simd-0.8.0-MIT.txt"));
+    }
+    if (
       ["objc2-core-foundation", "objc2-core-services", "objc2-io-kit"].includes(item.name) &&
       item.version === "0.3.2" &&
       item.repository === "https://github.com/madsmtm/objc2" &&
