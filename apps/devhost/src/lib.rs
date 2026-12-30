@@ -5,6 +5,8 @@ pub mod config;
 pub mod daemon;
 pub mod devtools;
 pub mod files;
+#[cfg(target_os = "macos")]
+mod launchd;
 pub mod machine;
 pub mod manifest;
 pub mod paths;

@@ -2,7 +2,6 @@ use std::{
     fmt::Display,
     fs::{self, File, OpenOptions},
     io::{self, IsTerminal, Read, Seek, SeekFrom},
-    os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     time::Duration,
@@ -221,6 +220,9 @@ pub fn stop_in_directory(
     output: &ServiceOutput,
 ) -> Result<(), Failure> {
     let (_lock, running) = read_lifecycle(directory, settings)?;
+    // A start that crashed can leave its launchd job behind.
+    #[cfg(target_os = "macos")]
+    crate::launchd::remove_stale(&directory.join("launchd"));
     stop_locked(directory, &running, output)
 }
 
@@ -812,14 +814,22 @@ fn run_background_command(
     let stdout_dup = ctx(stdout_file.try_clone(), "duplicate stdout log")?;
     let stderr_dup = ctx(stderr_file.try_clone(), "duplicate stderr log")?;
 
-    let status = crate::sockets::inherit_standard_streams_only(command)
-        // The background server outlives the command that starts it. Terminal
-        // interrupts must reach that command without stopping shared routing.
-        .process_group(0)
-        .stdin(Stdio::inherit())
-        .stdout(Stdio::from(stdout_dup))
-        .stderr(Stdio::from(stderr_dup))
-        .status();
+    #[cfg(target_os = "macos")]
+    let status = {
+        drop((stdout_dup, stderr_dup));
+        start_job(command, directory)
+    };
+    #[cfg(not(target_os = "macos"))]
+    let status = std::os::unix::process::CommandExt::process_group(
+        crate::sockets::inherit_standard_streams_only(command),
+        0,
+    )
+    // The background server outlives the command that starts it. Terminal
+    // interrupts must reach that command without stopping shared routing.
+    .stdin(Stdio::inherit())
+    .stdout(Stdio::from(stdout_dup))
+    .stderr(Stdio::from(stderr_dup))
+    .status();
 
     let out = read_file_from(stdout_file, 0)?;
     let mut err_out = read_file_from(stderr_file, 0)?;
@@ -853,6 +863,33 @@ fn run_background_command(
             })
         }
     }
+}
+
+/// How long `caddy start` may take to report that the server it started is ready.
+#[cfg(target_os = "macos")]
+const START_JOB_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// Run `caddy start` as a launchd job, so the server it leaves running never descends from this process: a program
+/// that ran devhost can kill every process descending from it when it ends, whatever their session or process
+/// group. The job ends when `caddy start` returns, and the server outlives it.
+#[cfg(target_os = "macos")]
+fn start_job(command: &Command, directory: &Path) -> io::Result<std::process::ExitStatus> {
+    use std::os::unix::process::ExitStatusExt;
+
+    let code = crate::launchd::run_to_exit(
+        &directory.join("launchd"),
+        "caddy",
+        command,
+        &directory.join("caddy.stdout.log"),
+        &directory.join("caddy.stderr.log"),
+        START_JOB_TIMEOUT,
+    )
+    .map_err(io::Error::other)?;
+    // launchd records no exit code for a process a signal ended.
+    Ok(ExitStatusExt::from_raw(match code {
+        Some(code) => (code & 0xff) << 8,
+        None => libc::SIGKILL,
+    }))
 }
 
 fn open_private_rw(path: &Path) -> Result<File, String> {

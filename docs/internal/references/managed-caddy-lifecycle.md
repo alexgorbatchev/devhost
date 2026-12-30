@@ -1,6 +1,6 @@
 ---
 created_on: 2026-12-26 05:23
-last_modified: 2026-12-26 05:23
+last_modified: 2026-12-29 17:40
 status: current
 ---
 
@@ -77,6 +77,7 @@ Maintained internal reference for `apps/devhost/src/caddy/`. Covers shared liste
 
 - Generated managed Caddyfiles retain runtime logs in `caddy.runtime.log` using Caddy's native rotating file writer.
 - Capture `caddy start` stdout/stderr in per-instance `caddy.stdout.log` and `caddy.stderr.log`, replaced on each start, so inherited background handles never leak into the terminal or keep command-output pipes open. Surface only the current startup's runtime diagnostics.
+- On macOS `run_background_command` never runs `caddy start` as a child: `start_job` (`src/caddy.rs`) runs it as a transient launchd job through `launchd::run_to_exit` (label `local.devhost.caddy.<16 hex>`, property list under `<caddy>/launchd/`, the same settings, environment and open file limit as the supervisor's job in [the daemon reference](daemon-and-detached-lifecycle.md)), so the `caddy run` server it leaves behind never descends from the devhost command; a program that ran that command can SIGKILL every recorded descendant when it ends. The job's stdout and stderr are the truncated `caddy.stdout.log` and `caddy.stderr.log`. devhost waits up to 60 s for `caddy start` to exit, keeps Caddy's own pingback readiness, then boots the job out; the server survives because of `AbandonProcessGroup`. launchd records an exit code for a normal exit only, so an exit by signal is reported as `SIGKILL`. Start and stop both remove stale Caddy jobs left by a crash.
 - Route displayed Caddy lifecycle, setup, and reload output through `ServiceOutput`. Lines Caddy writes use the `caddy` label via `src/caddy/output.rs`; devhost's own messages about Caddy use the `devhost` label. Caddy functions accept the `ServiceOutput` they report to; register `caddy` in each layout that can display Caddy output.
 - Screen Caddy output before showing it: after a successful command show only warnings, errors, and unrecognized lines; after a failure show the rest too. Lines devhost reports itself or that no user setting changes belong in the screened list in `src/caddy/output.rs` with the reason each is omitted. Replace known cases with a devhost message explaining what it means rather than showing raw contextless Caddy lines.
 - Do not print successful Caddy reload chatter during default `devhost start` runs; surface successful reload output only for `devhost start --debug` or explicit `devhost caddy ...` commands. Surface Caddy output on failure.

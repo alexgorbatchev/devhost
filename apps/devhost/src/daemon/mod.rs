@@ -58,6 +58,11 @@ pub fn daemon_record_path(state_dir: &Path) -> PathBuf {
     state_dir.join("daemon.json")
 }
 
+/// Property lists of the launchd jobs that start this state directory's supervisor on macOS.
+pub fn launchd_directory(state_dir: &Path) -> PathBuf {
+    state_dir.join("launchd")
+}
+
 pub fn daemon_log_path(state_dir: &Path) -> PathBuf {
     state_dir.join("daemon.log")
 }

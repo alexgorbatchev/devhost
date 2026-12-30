@@ -326,7 +326,24 @@ impl OutputSink {
     }
 }
 
-pub fn run_daemon(state_dir: &Path, version: &str) -> Result<(), String> {
+/// Run the supervisor until its last stack stops. `launchd_label` names the launchd job that started it on macOS,
+/// which it removes when it exits.
+pub fn run_daemon(
+    state_dir: &Path,
+    version: &str,
+    launchd_label: Option<&str>,
+) -> Result<(), String> {
+    let result = serve(state_dir, version);
+    #[cfg(target_os = "macos")]
+    if let Some(label) = launchd_label {
+        crate::launchd::release_own_job(&super::launchd_directory(&paths::clean(state_dir)), label);
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = launchd_label;
+    result
+}
+
+fn serve(state_dir: &Path, version: &str) -> Result<(), String> {
     // Set an explicit umask so the daemon never inherits a restrictive or permissive
     // umask from whichever client launched it first; socket and state dirs enforce 0700/0600.
     // SAFETY: umask takes a scalar mode_t and is called before spawning worker threads.

@@ -5,10 +5,9 @@ use std::{
     os::unix::{
         fs::{DirBuilderExt, OpenOptionsExt, PermissionsExt},
         net::UnixStream,
-        process::CommandExt,
     },
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::Command,
     sync::{
         Arc,
         atomic::{AtomicI32, Ordering},
@@ -298,7 +297,105 @@ fn spawn_daemon(state_dir: &Path, executable: &Path) -> Result<DaemonEndpoint, F
         .current_dir("/")
         .env_remove(crate::services::containment::SERVICE_CONTAINMENT_TOKEN_ENV)
         .env_remove(crate::services::detach::DETACHED_LOG_ENV)
-        .env_remove(crate::services::detach::STACK_LOG_ENV)
+        .env_remove(crate::services::detach::STACK_LOG_ENV);
+    #[cfg(target_os = "macos")]
+    {
+        drop((log_file, stderr_log));
+        launch_daemon_job(state_dir, command, &log_path)
+    }
+    #[cfg(not(target_os = "macos"))]
+    spawn_daemon_child(state_dir, command, log_file, stderr_log, &log_path)
+}
+
+/// Have launchd start the supervisor, so it never descends from this process: a program that ran this command can
+/// kill every process descending from it when it ends, whatever their session or process group.
+#[cfg(target_os = "macos")]
+fn launch_daemon_job(
+    state_dir: &Path,
+    mut command: Command,
+    log_path: &Path,
+) -> Result<DaemonEndpoint, Failure> {
+    use crate::launchd::{self, JobState};
+
+    let launched = |detail: String| {
+        Failure::from(format!(
+            "the stack supervisor could not be launched: {detail}"
+        ))
+    };
+    let jobs = super::launchd_directory(state_dir);
+    // The daemon lock is held, so no other supervisor of this state directory is starting.
+    launchd::remove_stale(&jobs);
+    let label = launchd::new_label("supervisor");
+    command.arg("--launchd-label").arg(&label);
+    let job = launchd::submit(&jobs, &label, &command, log_path, log_path).map_err(launched)?;
+    let deadline = Instant::now() + DAEMON_START_TIMEOUT;
+    let mut pid = None;
+    let mut next_check = Instant::now();
+    loop {
+        if Instant::now() >= next_check || pid.is_none() {
+            next_check = Instant::now() + Duration::from_millis(200);
+            match job.state() {
+                JobState::Running(0) => {}
+                JobState::Running(job_pid) => pid = Some(job_pid),
+                JobState::Exited(code) => {
+                    job.remove();
+                    let status =
+                        code.map_or_else(String::new, |code| format!(" (exit code {code})"));
+                    return Err(launched(format!(
+                        "daemon exited early{status}; see {}",
+                        log_path.display()
+                    )));
+                }
+                JobState::Missing => {
+                    job.remove();
+                    return Err(launched(format!(
+                        "daemon exited early; see {}",
+                        log_path.display()
+                    )));
+                }
+            }
+        }
+        if let Some(pid) = pid {
+            let socket_path = daemon_socket_path(state_dir, pid);
+            if let Ok(HelloReply::Ready {
+                pid: hello_pid,
+                version,
+                exe_identity,
+                ..
+            }) = send_hello(&socket_path)
+            {
+                return Ok(DaemonEndpoint {
+                    pid: hello_pid,
+                    socket_path,
+                    exe_identity,
+                    version,
+                });
+            }
+        }
+        if Instant::now() >= deadline {
+            job.remove();
+            let which = pid.map_or_else(String::new, |pid| format!(" PID {pid}"));
+            return Err(launched(format!(
+                "daemon{which} did not become ready within {}s; see {}",
+                DAEMON_START_TIMEOUT.as_secs(),
+                log_path.display()
+            )));
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+fn spawn_daemon_child(
+    state_dir: &Path,
+    mut command: Command,
+    log_file: fs::File,
+    stderr_log: fs::File,
+    log_path: &Path,
+) -> Result<DaemonEndpoint, Failure> {
+    use std::{os::unix::process::CommandExt, process::Stdio};
+
+    command
         .stdin(Stdio::null())
         .stdout(Stdio::from(log_file))
         .stderr(Stdio::from(stderr_log));

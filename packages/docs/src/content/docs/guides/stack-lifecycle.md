@@ -273,6 +273,8 @@ All stacks in a state directory share one supervisor, started by whichever comma
 
 A supervisor started from a login session, such as SSH, stays in that session. Its processes outlive the logout unless logind is configured with `KillUserProcesses=yes`.
 
+On macOS, a program that runs devhost, such as an agent harness, can record every process that descends from the command it ran and kill them when that command's session ends, whatever their process group or session. launchd therefore starts the supervisor and the shared Caddy, so neither descends from the command that asked for them. Each is a launchd job in your login session (`gui/<uid>`, or `user/<uid>` without one) with a unique `local.devhost.supervisor.<id>` or `local.devhost.caddy.<id>` label, no restart policy, and a property list under the state directory. The job carries the starting command's environment and open file limit, and its output goes to the same logs as before. The supervisor removes its job when it exits; the Caddy job ends as soon as `devhost caddy start` returns, and Caddy keeps running. A job a crash leaves behind is removed by the next start. If launchd refuses a job, the start fails with `the stack supervisor could not be launched: launchd refused job ...` or a Caddy start error naming both domains.
+
 ## Stop automatically when idle
 
 Idle shutdown is off by default. To stop a stack after a period without activity, set an idle timeout in its manifest.

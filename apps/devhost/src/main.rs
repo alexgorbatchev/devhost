@@ -97,12 +97,15 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
             ),
         )
         .subcommand(
-            Command::new("_daemon").hide(true).arg(
-                Arg::new("state-dir")
-                    .long("state-dir")
-                    .required(true)
-                    .value_parser(value_parser!(PathBuf)),
-            ),
+            Command::new("_daemon")
+                .hide(true)
+                .arg(
+                    Arg::new("state-dir")
+                        .long("state-dir")
+                        .required(true)
+                        .value_parser(value_parser!(PathBuf)),
+                )
+                .arg(Arg::new("launchd-label").long("launchd-label")),
         );
     // Help, completion scripts, and command results are data, not log lines.
     #[expect(
@@ -143,10 +146,13 @@ fn main() -> Result<ExitCode, Box<dyn Error>> {
                     let state = args
                         .get_one::<PathBuf>("state-dir")
                         .expect("required state directory");
-                    return Ok(match run_daemon(state, VERSION) {
-                        Ok(()) => ExitCode::SUCCESS,
-                        Err(error) => write_failure(mode, error.into())?,
-                    });
+                    let launchd_label = args.get_one::<String>("launchd-label");
+                    return Ok(
+                        match run_daemon(state, VERSION, launchd_label.map(String::as_str)) {
+                            Ok(()) => ExitCode::SUCCESS,
+                            Err(error) => write_failure(mode, error.into())?,
+                        },
+                    );
                 }
                 Some(("serve", serve_matches)) => {
                     drop(stdout);
