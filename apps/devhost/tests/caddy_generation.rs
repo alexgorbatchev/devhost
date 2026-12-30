@@ -22,7 +22,7 @@ fn cli(root: &Path, action: &str) -> Output {
     let stderr_path = root.join(format!("cli-{invocation}.stderr"));
     let stdout_file = File::create(&stdout_path).unwrap();
     let stderr_file = File::create(&stderr_path).unwrap();
-    let status = Command::new(
+    let mut child = Command::new(
         std::env::var_os("DEVHOST_CADDY_TEST_BINARY")
             .unwrap_or_else(|| env!("CARGO_BIN_EXE_devhost").into()),
     )
@@ -33,8 +33,22 @@ fn cli(root: &Path, action: &str) -> Output {
     .stdin(Stdio::null())
     .stdout(Stdio::from(stdout_file))
     .stderr(Stdio::from(stderr_file))
-    .status()
+    .spawn()
     .unwrap();
+    // The OS service manager also runs during startup. Bound the subprocess
+    // separately from the HTTP readiness deadline tested in caddy.rs.
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let status = loop {
+        if let Some(status) = child.try_wait().unwrap() {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("devhost caddy {action} did not exit within 30 seconds");
+        }
+        thread::sleep(Duration::from_millis(20));
+    };
     Output {
         status,
         stdout: fs::read(&stdout_path).unwrap(),
@@ -95,16 +109,12 @@ fn native_cli_restart_receipt_and_settings_contract_matches_go() {
         fs::set_permissions(&launcher, fs::Permissions::from_mode(0o700)).unwrap();
     };
     write_launcher("#!/bin/sh\nexit 0\n");
-    let started = Instant::now();
     let unreachable = cli(root, "start");
-    let elapsed = started.elapsed();
     assert!(!unreachable.status.success(), "{unreachable:?}");
     assert!(
         String::from_utf8_lossy(&unreachable.stderr).contains("did not become ready"),
         "{unreachable:?}"
     );
-    assert!(elapsed >= Duration::from_millis(1500), "{elapsed:?}");
-    assert!(elapsed < Duration::from_secs(6), "{elapsed:?}");
     assert!(!directory.join("runtime.json").exists());
     assert!(!directory.join("applied.json").exists());
     fs::remove_file(&launcher).unwrap();

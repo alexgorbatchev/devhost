@@ -6,7 +6,7 @@ status: current
 
 # UI testing, coverage, and third-party browser fixtures
 
-Maintained internal reference for `packages/devhost-ui/`. Covers unified line coverage, Chromium browser/hook tests (`bun-browser-test`), Storybook play tests (`storybook-react-rsbuild`), owned browser environments, native tab capture, and real-library third-party fixtures (TanStack, Jotai, Vue 9, Redux).
+Maintained internal reference for `packages/devhost-ui/`. Covers unified line coverage, Chromium browser/hook tests (`bun-browser-test`), Storybook play tests (`bun-browser-test`), owned browser environments, native tab capture, and real-library third-party fixtures (TanStack, Jotai, Vue 9, Redux).
 
 See also: [Test artifact ownership](test-artifacts.md) and [External devtools internals](external-devtools-internals.md).
 
@@ -35,7 +35,7 @@ See also: [Test artifact ownership](test-artifacts.md) and [External devtools in
 
 ## Storybook play tests (`just ui test-stories`)
 
-- Storybook 11 uses `storybook-react-rsbuild` (`rsbuild.config.ts`) with `@tailwindcss/postcss`. Preserve lazy mounting, abort/disposal behavior, original browser assertions, and lookup budgets; never substitute warmed stories, private imports, or longer waits.
+- Storybook 11 uses the shared Bun preview builder with `@tailwindcss/postcss`. Preserve lazy mounting, abort/disposal behavior, original browser assertions, and lookup budgets; never substitute warmed stories, private imports, or longer waits.
 - `just ui test-stories` runs through Bun and Playwright with command-scoped `NODE_ENV=development` (native TanStack event clients/panels become no-ops under `NODE_ENV=test`).
 - `preview.beforeAll` sets a shared 5-second budget for Testing Library async queries/assertions; wait on observable readiness and popover visibility without sleeps, retries, or per-story timeout overrides.
 - Storybook discovers stories in both `src/**` and `scripts/**`, and clears only the devhost settings storage namespace between stories.

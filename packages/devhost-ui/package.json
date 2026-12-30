@@ -60,7 +60,7 @@
     "zustand": "5.1.1"
   },
   "devDependencies": {
-    "@alexgorbatchev/bun-browser-test": "github:alexgorbatchev/bun-browser-test#a69dcff206394cd2b01009e8d1c1341f792b48b5",
+    "@alexgorbatchev/bun-browser-test": "github:alexgorbatchev/bun-browser-test#6d799968692cd52ba8481689bc86773bd7df3c4c",
     "@alexgorbatchev/storybook-test-runner-bun": "1.1.6",
     "@elevenlabs/elevenlabs-js": "2.86.0",
     "@friedemannsommer/lcov-parser": "8.0.0",
@@ -68,8 +68,6 @@
     "@playwright/test": "1.66.0",
     "@redux-devtools/core": "5.0.1",
     "@reduxjs/toolkit": "2.17.0",
-    "@rsbuild/core": "2.3.10",
-    "@rsbuild/plugin-react": "2.1.1",
     "@storybook/react": "11.1.0",
     "@tailwindcss/postcss": "4.3.5",
     "@tanstack/pacer": "0.23.2",
@@ -94,6 +92,7 @@
     "@types/react-dom": "^19.3.0",
     "@types/ws": "8.18.2",
     "@vue/devtools-kit": "9.0.0-beta.1",
+    "es-module-lexer": "^3.0.6",
     "gsap": "3.15.1",
     "jotai": "3.1.1",
     "jotai-devtools": "0.15.1",
@@ -102,7 +101,6 @@
     "postcss": "^8.5.10",
     "react-hook-form": "7.94.0",
     "storybook": "11.1.0",
-    "storybook-react-rsbuild": "4.1.0",
     "tailwindcss": "^4.3.5",
     "typescript": "6.0.3",
     "ws": "8.23.4"

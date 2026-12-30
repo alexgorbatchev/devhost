@@ -1,5 +1,21 @@
-import { mergeRsbuildConfig } from "@rsbuild/core";
-import type { StorybookConfig } from "storybook-react-rsbuild";
+import { defineStorybookConfig } from "@alexgorbatchev/bun-browser-test/storybook";
+import tailwindcss from "@tailwindcss/postcss";
+import { fileURLToPath } from "node:url";
+import postcss from "postcss";
+import { eagerDevtoolsImports } from "./eagerDevtoolsImports";
+
+const devtoolsStylesheetPath = fileURLToPath(new URL("../src/devtools/shared/devtools.css", import.meta.url));
+
+const inlineDevtoolsStylesheet: Bun.BunPlugin = {
+  name: "devhost-inline-devtools-stylesheet",
+  setup(builder): void {
+    builder.onLoad({ filter: /\/src\/devtools\/shared\/devtoolsCssText\.ts$/ }, async () => {
+      const rawCss = await Bun.file(devtoolsStylesheetPath).text();
+      const result = await postcss([tailwindcss()]).process(rawCss, { from: devtoolsStylesheetPath });
+      return { contents: `export default ${JSON.stringify(result.css)};`, loader: "js" };
+    });
+  },
+};
 
 function readStorybookAllowedHosts(): string[] {
   const allowedHostsText = process.env.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS;
@@ -19,17 +35,9 @@ function readStorybookAllowedHosts(): string[] {
 
 const storybookAllowedHosts: string[] = readStorybookAllowedHosts();
 
-const config: StorybookConfig = {
+export default defineStorybookConfig({
   core: {
     allowedHosts: storybookAllowedHosts,
-  },
-  framework: {
-    name: "storybook-react-rsbuild",
-    options: {
-      builder: {
-        rsbuildConfigPath: "rsbuild.config.ts",
-      },
-    },
   },
   stories: [
     "../src/**/*.stories.@(ts|tsx)",
@@ -37,34 +45,7 @@ const config: StorybookConfig = {
     "../test-support/**/*.stories.@(ts|tsx)",
   ],
   addons: [],
-  rsbuildFinal(existingConfig) {
-    return mergeRsbuildConfig(existingConfig, {
-      dev:
-        process.env.SB_RSBUILD_TEST_MINIMAL_DEV === "true"
-          ? {
-              hmr: false,
-              liveReload: false,
-            }
-          : {},
-      server: {
-        cors: true,
-      },
-      tools: {
-        rspack: {
-          module: {
-            rules: [
-              {
-                parser: {
-                  dynamicImportMode: "eager",
-                },
-                test: /[/\\]@tanstack[/\\].*devtools/,
-              },
-            ],
-          },
-        },
-      },
-    });
+  bunFinal(config) {
+    return { ...config, plugins: [...(config.plugins ?? []), inlineDevtoolsStylesheet, eagerDevtoolsImports] };
   },
-};
-
-export default config;
+});

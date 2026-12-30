@@ -1036,6 +1036,22 @@ mod tests {
     }
 
     #[test]
+    fn readiness_waits_for_the_deadline_when_admin_never_answers() {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap().to_string();
+        // Keep the listening socket open without serving an HTTP response.
+        let limit = Duration::from_millis(200);
+        let start = std::time::Instant::now();
+        assert!(!is_running_within(&address, limit));
+        let elapsed = start.elapsed();
+        assert!(
+            elapsed >= limit.saturating_sub(Duration::from_millis(20)),
+            "{elapsed:?}"
+        );
+        assert!(elapsed < Duration::from_secs(2), "{elapsed:?}");
+    }
+
+    #[test]
     fn background_command_reads_runtime_log_delta_and_handles_missing_binary() {
         let fixture = tempfile::tempdir().unwrap();
         let dir = fixture.path();

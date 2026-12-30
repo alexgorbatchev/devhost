@@ -44,14 +44,15 @@ live_groups() {
 }
 
 cleanup() {
-  local result=$? groups="" group attempt signal sent
+  local result=$? groups="" group deadline signal sent
   trap - EXIT
   trap '' HUP INT TERM PIPE
   set +m
   if [[ -n "$TEST_PID" ]]; then
     for signal in TERM KILL; do
       sent=" "
-      for ((attempt = 0; attempt < 50; attempt++)); do
+      deadline=$((SECONDS + 5))
+      while ((SECONDS < deadline)); do
         groups=$(live_groups "$groups") || {
           printf 'ERROR: could not inspect test processes; preserving %s\n' "$RUN_DIRECTORY" >&2
           kill -TERM -- "-$TEST_PID" 2>/dev/null || true
