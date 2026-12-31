@@ -189,10 +189,7 @@
 }
 
 [data-devhost-notice] > [data-slot="alert-action"] {
-  align-self: center;
   gap: var(--spacing);
-  grid-row: 1 / span 2;
-  height: auto;
 }
 
 /* The source menu floats over arbitrary host colors, so the card needs both edges of the devtools frame. */

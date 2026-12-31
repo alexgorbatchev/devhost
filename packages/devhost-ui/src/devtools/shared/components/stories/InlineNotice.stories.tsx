@@ -162,6 +162,27 @@ export const Dismissible: Story = {
   },
 };
 
+// A button beside the message would squeeze it into a narrow column on a phone, so it takes a row of its own below.
+export const ActionBelowMessage: Story = {
+  args: {
+    action: <button type="button">Disable Reloads</button>,
+    children: "Agent edits can refresh this page while you use it.",
+    onDismiss: fn(),
+    title: "Vite hot reloading is on",
+  },
+  play: async ({ canvasElement }): Promise<void> => {
+    const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);
+
+    const description = shadowCanvas.getByTestId("InlineNotice--description").getBoundingClientRect();
+    const action = shadowCanvas.getByRole("button", { name: "Disable Reloads" }).getBoundingClientRect();
+    const dismiss = shadowCanvas.getByRole("button", { name: "Dismiss" }).getBoundingClientRect();
+    await expect(action.top).toBeGreaterThanOrEqual(description.bottom);
+    await expect(action.left).toBe(description.left);
+    await expect(dismiss.left).toBeGreaterThanOrEqual(description.right);
+    await expect(dismiss.top).toBeLessThan(description.bottom);
+  },
+};
+
 // WCAG 2.2 minimums: 4.5:1 for text (1.4.3) and 3:1 for a component against its surroundings (1.4.11).
 async function expectErrorNoticeToStandOut(canvasElement: HTMLElement): Promise<void> {
   const shadowCanvas = await readDevtoolsStoryShadowCanvas(canvasElement);

@@ -1910,6 +1910,12 @@
           color: var(--dh-fg);
           font-weight: 400;
         }
+        .notice-actions {
+          display: flex;
+          flex-wrap: wrap;
+          gap: var(--dh-space-2);
+          margin-top: var(--dh-space-2);
+        }
         .notice-title {
           display: block;
         }
@@ -3250,7 +3256,7 @@
 
       // A danger notice with a title and a message, as InlineNotice renders one; danger notices offer a copy.
       function renderTitledNotice(title, message, actions) {
-        return `<div class="notice" role="alert">${icon("alert")}<span class="grow"><strong class="notice-title">${esc(title)}</strong><span class="notice-body">${esc(message)}</span></span>${actions}<button class="btn icon ghost" type="button" data-action="config-copy" aria-label="Copy to clipboard" title="Copy to clipboard">${icon("copy")}</button></div>`;
+        return `<div class="notice" role="alert">${icon("alert")}<span class="grow"><strong class="notice-title">${esc(title)}</strong><span class="notice-body">${esc(message)}</span>${actions && `<span class="notice-actions">${actions}</span>`}</span><button class="btn icon ghost" type="button" data-action="config-copy" aria-label="Copy to clipboard" title="Copy to clipboard">${icon("copy")}</button></div>`;
       }
 
       function routeLabel(url) {

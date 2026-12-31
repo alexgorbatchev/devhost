@@ -1,4 +1,12 @@
-import { Alert, AlertAction, AlertDescription, AlertTitle, Button, CopyButton } from "@alexgorbatchev/shadcn";
+import {
+  Alert,
+  AlertAction,
+  AlertActions,
+  AlertDescription,
+  AlertTitle,
+  Button,
+  CopyButton,
+} from "@alexgorbatchev/shadcn";
 import { useRef, useState, type JSX, type ReactNode } from "react";
 import { TriangleAlertIcon, XIcon } from "lucide-react";
 
@@ -27,7 +35,7 @@ export function InlineNotice({
   const titleReference = useRef<HTMLDivElement | null>(null);
   const [hasCopyError, setHasCopyError] = useState(false);
   const isDanger = tone === "danger";
-  const hasAction = action !== undefined || onDismiss !== undefined || isDanger;
+  const hasCornerControls = onDismiss !== undefined || isDanger;
 
   return (
     <Alert data-testid={testId} data-devhost-notice={tone} variant={isDanger ? "destructive" : "default"}>
@@ -45,9 +53,8 @@ export function InlineNotice({
           </p>
         ) : null}
       </AlertDescription>
-      {hasAction ? (
+      {hasCornerControls ? (
         <AlertAction>
-          {action}
           {isDanger ? (
             <CopyButton
               data-testid="InlineNotice--copy"
@@ -78,6 +85,7 @@ export function InlineNotice({
           ) : null}
         </AlertAction>
       ) : null}
+      {action !== undefined ? <AlertActions>{action}</AlertActions> : null}
     </Alert>
   );
 }

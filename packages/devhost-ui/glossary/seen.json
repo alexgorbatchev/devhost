@@ -287,7 +287,7 @@
     "src/devtools/features/serviceStatusPanel/components/WorktreePicker.tsx#<footer className=\"shrink-0": "a2a47d80f895"
   },
   "shared": {
-    "src/devtools/shared/devtools.css": "2609f375874c",
+    "src/devtools/shared/devtools.css": "363e06ed576c",
     "src/statusPages/statusPages.css": "0c595301b26e",
     "../design/tokens.css": "e77bae2545fa"
   }

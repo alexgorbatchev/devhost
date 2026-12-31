@@ -102,23 +102,23 @@ export const screens = [
       {
         "code": "N01",
         "x": 888,
-        "y": 653,
+        "y": 601,
         "width": 384,
-        "height": 44
+        "height": 70
       },
       {
         "code": "N02",
         "x": 888,
-        "y": 701,
+        "y": 675,
         "width": 384,
-        "height": 61
+        "height": 87
       },
       {
         "code": "N03",
         "x": 888,
-        "y": 572,
+        "y": 511,
         "width": 384,
-        "height": 77
+        "height": 87
       }
     ]
   },
@@ -285,9 +285,9 @@ export const screens = [
       {
         "code": "W05",
         "x": 548,
-        "y": 440,
+        "y": 442,
         "width": 440,
-        "height": 322
+        "height": 320
       }
     ]
   },
@@ -387,9 +387,9 @@ export const screens = [
       {
         "code": "C06",
         "x": 849,
-        "y": 356,
+        "y": 348,
         "width": 398,
-        "height": 99
+        "height": 103
       },
       {
         "code": "C13",
@@ -482,7 +482,7 @@ export const screens = [
       },
       {
         "code": "A02",
-        "x": 199,
+        "x": 205,
         "y": 280,
         "width": 408,
         "height": 26
@@ -491,7 +491,7 @@ export const screens = [
         "code": "A03",
         "x": 120,
         "y": 238,
-        "width": 133,
+        "width": 145,
         "height": 44
       }
     ]
@@ -506,7 +506,7 @@ export const screens = [
         "code": "A04",
         "x": 120,
         "y": 238,
-        "width": 133,
+        "width": 145,
         "height": 44
       },
       {
@@ -570,7 +570,7 @@ export const screens = [
     "parts": [
       {
         "code": "E05",
-        "x": 186,
+        "x": 192,
         "y": 260,
         "width": 400,
         "height": 113
@@ -714,7 +714,7 @@ export const screens = [
         "x": 25,
         "y": 423,
         "width": 730,
-        "height": 318
+        "height": 319
       }
     ]
   },
@@ -814,9 +814,9 @@ export const screens = [
       {
         "code": "P19",
         "x": 300,
-        "y": 173,
+        "y": 174,
         "width": 656,
-        "height": 179
+        "height": 183
       }
     ]
   }
